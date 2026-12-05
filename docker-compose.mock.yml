@@ -1,0 +1,33 @@
+# Self-contained local stack with the fake ChurchTools server.
+#   docker compose -f docker-compose.mock.yml up --build
+# Open http://localhost:3000 and sign in with demo/demo (or totp/totp, code 123456).
+name: clicktrack-mock
+
+services:
+  mock-churchtools:
+    image: node:24-alpine
+    volumes:
+      - ./scripts:/scripts:ro
+    command: node /scripts/mock-churchtools.mjs
+    environment:
+      MOCK_PORT: "4000"
+      MOCK_PUBLIC_URL: http://mock-churchtools:4000
+    ports:
+      - "4000:4000"
+
+  app:
+    build: .
+    ports:
+      - "${MOCK_APP_PORT:-3000}:3000"
+    environment:
+      CHURCHTOOLS_URL: http://mock-churchtools:4000
+      # DEV ONLY value, never use this in a real deployment
+      SESSION_SECRET: dev-only-insecure-session-secret-0123456789abcde
+      COOKIE_SECURE: "false"
+    volumes:
+      - data:/data
+    depends_on:
+      - mock-churchtools
+
+volumes:
+  data:

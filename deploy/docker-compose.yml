@@ -1,0 +1,46 @@
+# Production compose for a server with host-mode Traefik and its Docker-label provider.
+#
+# References a PRE-LOADED image (no `build:`), joins NO shared network and publishes
+# NO host port: Traefik (network_mode: host) reaches the container via its bridge IP
+# using the labels below.
+#
+# Place this in the deploy directory on the server as docker-compose.yml, next to a `.env` file
+# (APP_DOMAIN, CHURCHTOOLS_URL, SESSION_SECRET). APP_DOMAIN is the public name of the app, for
+# example click.example.org; it is read from `.env` here and nowhere else.
+# Works with Compose v1 (docker-compose).
+services:
+  app:
+    image: clicktrack:latest
+    container_name: clicktrack
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      # SQLite track store (DATA_DIR=/data in the image): tracks, their history and per-song options.
+      # Docker names the volume clicktrack_data. It survives redeploys; back it up.
+      - data:/data
+    labels:
+      - "traefik.enable=true"
+
+      # Main router: the whole app on APP_DOMAIN
+      - "traefik.http.routers.clicktrack.entrypoints=websecure"
+      - "traefik.http.routers.clicktrack.rule=Host(`${APP_DOMAIN:?set APP_DOMAIN in .env}`)"
+      - "traefik.http.routers.clicktrack.tls=true"
+      - "traefik.http.routers.clicktrack.tls.certresolver=production"
+      - "traefik.http.routers.clicktrack.service=clicktrack"
+
+      # Sign-in + 2FA routes get a rate limit per client IP (brute-force protection)
+      - "traefik.http.routers.clicktrack-auth.entrypoints=websecure"
+      - "traefik.http.routers.clicktrack-auth.rule=Host(`${APP_DOMAIN:?set APP_DOMAIN in .env}`) && (Path(`/api/auth/login`) || Path(`/api/auth/totp`))"
+      - "traefik.http.routers.clicktrack-auth.priority=100"
+      - "traefik.http.routers.clicktrack-auth.tls=true"
+      - "traefik.http.routers.clicktrack-auth.tls.certresolver=production"
+      - "traefik.http.routers.clicktrack-auth.middlewares=clicktrack-auth-ratelimit"
+      - "traefik.http.routers.clicktrack-auth.service=clicktrack"
+      - "traefik.http.middlewares.clicktrack-auth-ratelimit.ratelimit.average=10"
+      - "traefik.http.middlewares.clicktrack-auth-ratelimit.ratelimit.period=1m"
+      - "traefik.http.middlewares.clicktrack-auth-ratelimit.ratelimit.burst=5"
+
+      - "traefik.http.services.clicktrack.loadbalancer.server.port=3000"
+
+volumes:
+  data:

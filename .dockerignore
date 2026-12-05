@@ -1,0 +1,23 @@
+node_modules
+.next
+.git
+.gitignore
+.env*
+!.env.example
+npm-debug.log*
+Dockerfile*
+docker-compose*
+*.md
+deploy
+AGENTS.md
+CLAUDE.md
+.claude
+*.tsbuildinfo
+scripts
+# needed by `npm run build` (writes public/sw.js)
+!scripts/build-sw.mjs
+!scripts/sw.src.js
+prototype
+reference
+.impeccable
+data
