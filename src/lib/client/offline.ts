@@ -1,0 +1,59 @@
+// Offline copies of opened events: the whole setlist with tracks is kept in IndexedDB, so a service
+// works with the network off once the event was opened at home.
+
+import type { Setlist } from '@/lib/types';
+import { appConfig } from '@/lib/app-config';
+import { idbClear, idbDelete, idbGet, idbGetAll, idbPut } from './idb';
+
+export interface SavedSetlist extends Setlist { savedAt: string }
+
+export async function saveSetlist(setlist: Setlist): Promise<void> {
+  await idbPut('events', { ...setlist, savedAt: new Date().toISOString() } satisfies SavedSetlist, setlist.event.id);
+}
+
+export const loadSavedSetlist = (eventId: number) => idbGet<SavedSetlist>('events', eventId);
+
+/** Saved events, upcoming first, then the most recent past ones. */
+export async function listSavedSetlists(): Promise<SavedSetlist[]> {
+  const all = await idbGetAll<SavedSetlist>('events').catch(() => []);
+  return all.sort((a, b) => a.event.startDate.localeCompare(b.event.startDate));
+}
+
+/** Pref key of the tempo changes made for an event on this device (see bpmOverrides.ts). */
+export const bpmPrefKey = (eventId: number) => `bpmOverride:${eventId}`;
+
+/** Forgets the offline copy of an event, with the tempo changes made for it on this device. */
+export async function forgetSetlist(eventId: number): Promise<void> {
+  await idbDelete('events', eventId);
+  await idbDelete('prefs', bpmPrefKey(eventId)).catch(() => undefined);
+}
+
+/**
+ * Removes everything that belongs to the signed-in people from this device: all saved setlists (event names, songs,
+ * tracks, lyrics) and the remembered song position. Call it on an explicit sign-out only: a 401 or being offline must
+ * keep the data, because offline play depends on it. Voice recordings and preferences stay.
+ */
+export async function clearOfflineData(): Promise<void> {
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i);
+      if (k?.startsWith('ct-song-')) keys.push(k);
+    }
+    keys.forEach((k) => sessionStorage.removeItem(k));
+  } catch { /* sessionStorage unavailable */ }
+  await idbClear('events').catch(() => undefined);
+}
+
+/** Drops saved events that ended more than `days` ago. */
+export async function pruneSetlists(days: number = appConfig.device.savedServiceRetentionDays): Promise<void> {
+  const cutoff = Date.now() - days * 86_400_000;
+  for (const s of await listSavedSetlists()) {
+    if (Date.parse(s.event.endDate || s.event.startDate) < cutoff) await forgetSetlist(s.event.id);
+  }
+}
+
+export async function getPref<T>(key: string, fallback: T): Promise<T> {
+  try { return (await idbGet<T>('prefs', key)) ?? fallback; } catch { return fallback; }
+}
+export const setPref = (key: string, value: unknown) => idbPut('prefs', value, key).catch(() => undefined);
