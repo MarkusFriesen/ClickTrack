@@ -1,0 +1,215 @@
+// Product settings: values that are the same for every deployment of this build.
+//
+// Importable from client and server code. No secrets, no environment variables (per-deployment settings such as
+// CHURCHTOOLS_URL, SESSION_SECRET or PORT stay in src/lib/server/config.ts). Only `import type` from other
+// modules, so nothing can import back into a cycle (src/lib/track.ts imports this file).
+//
+// Not here on purpose: the audio scheduler timing in src/lib/audio/engine.ts (look-ahead, timer, join margin, start
+// delay, fade), storage keys and identifiers, domain vocabulary and parsing rules, and everything in scripts/
+// (the service worker is plain JavaScript built separately).
+
+import type { MeterName } from './track';
+
+export const appConfig = {
+  /** What is kept on a phone and for how long. */
+  device: {
+    /** Saved services are deleted this many days after the service ended. Unit: days. */
+    savedServiceRetentionDays: 45,
+    /** After "Not now" the install hint stays hidden this long. Unit: days. */
+    installHintHideDays: 30,
+    /** The app looks for a new version at most this often. Unit: ms. */
+    updateCheckIntervalMs: 10 * 60_000,
+    /** Fallback reload after "Update now" if the new version did not take over by itself. Unit: ms. */
+    updateReloadDelayMs: 4000,
+    /** How long the "ready for flight mode" check waits for the service worker to answer. Unit: ms. */
+    appFilesStatusTimeoutMs: 3000,
+    /** While the app files are still downloading, the "ready for flight mode" line asks again this often. Unit: ms. */
+    readyCheckRetryMs: 3000,
+  },
+
+  /** The services list. */
+  services: {
+    /** Weekdays shown by default, 0 = Sunday as in Date.getDay. */
+    defaultDays: [0],
+    /** Weeks ahead shown by default; must be one of `weeksChoices`. Unit: weeks. */
+    defaultWeeks: 4,
+    /** Weeks-ahead buttons in the filter. Unit: weeks. */
+    weeksChoices: [1, 2, 3, 4, 6, 8],
+    /** Order of the weekday buttons (Monday first), 0 = Sunday. */
+    weekdayOrder: [1, 2, 3, 4, 5, 6, 0],
+    /** The list starts this many days before today. Unit: days. */
+    daysBack: 1,
+    /** A service disappears from the list this long after it ended. Unit: hours. */
+    hideAfterEndHours: 6,
+    /** Largest date range the server accepts for the events request; must cover the largest weeks choice. Unit: days. */
+    maxRangeDays: 62,
+    /** The events request reads this many agendas at once to leave out services without songs. */
+    agendaConcurrency: 6,
+  },
+
+  /** How the click and the voice behave. */
+  playback: {
+    /** A section is announced this many bars before it starts. Unit: bars. */
+    cueLeadBars: 1,
+    /** The count-in speaks every 8th only when an 8th lasts at least this long. Unit: seconds. */
+    minCountGapSeconds: 0.5,
+    /** Fast 6/8 counts "6 · · 4 5 6" while an 8th lasts at least this long; faster, two bars are counted as "4 2 3 4". Unit: seconds. */
+    minPickupGapSeconds: 0.28,
+    /** Player settings of a device that has not changed them. countIn unit: bars (0 = off). */
+    playerDefaults: { countIn: 2, subdivision: true, voice: true, cues: true, slideTempo: true },
+    /**
+     * Sliding across the beat plates changes a playing song's tempo. armPx: sideways travel before anything changes
+     * (a brush is not a slide). pxPerBpm: distance per BPM in a slow slide. Between slowSpeed and fastSpeed (px per ms)
+     * a pixel counts for more, up to fastGain times.
+     */
+    tempoSlide: { armPx: 24, pxPerBpm: 12, slowSpeed: 0.25, fastSpeed: 1.2, fastGain: 4 },
+    /** Options of a song that has none saved. eighths: click every 8th; countIn: null = the player's setting; clicks: null = first accented. */
+    songDefaults: { eighths: true, countIn: null, clicks: null },
+    /** Tempo of a new song, of free play and of the recorder. Unit: BPM. */
+    defaultBpm: 90,
+    /** Time signature of a new song, of free play and of the recorder. */
+    defaultMeter: '4/4' as MeterName,
+    /** The recorded click (public/clicks/beat.wav, accent.wav), indexed [subdivision, beat, accent]. */
+    clickSample: {
+      /** Volume per level, 0 to 1. The samples themselves peak just under full scale. */
+      gains: [0.35, 1, 1],
+    },
+    /** Synthesized fallback click (until the samples are loaded), indexed [subdivision, beat, accent]. */
+    click: {
+      /** Pitch per level. Unit: Hz. */
+      frequencies: [1000, 1000, 1600],
+      /** Start volume per level, 0 to 1. */
+      gains: [0.18, 0.6, 0.9],
+      /** The click fades out over this long. Unit: seconds. */
+      decaySeconds: 0.03,
+      /** The oscillator is stopped this long after the click starts. Unit: seconds. */
+      stopSeconds: 0.04,
+    },
+    /** Volume of the spoken words, 0 to 1. */
+    voiceGain: 0.9,
+    /** A count-in number fades out over this long where the next one starts. Unit: seconds. */
+    voiceCutFadeSeconds: 0.015,
+    /** Tempo +/- buttons while held. */
+    repeatButton: {
+      /** Wait before the first repeat. Unit: ms. */
+      firstRepeatMs: 400,
+      /** Time between repeats. Unit: ms. */
+      repeatMs: 80,
+      /** After this many repeats the step grows. Unit: repeats. */
+      fastAfterRepeats: 25,
+      /** Step size once fast. Unit: BPM. */
+      fastStep: 5,
+    },
+  },
+
+  /** What a track may contain. */
+  limits: {
+    /** Slowest tempo. Unit: BPM. */
+    minBpm: 30,
+    /** Fastest tempo. Unit: BPM. */
+    maxBpm: 300,
+    /** Most bars in one section. Unit: bars. */
+    maxBars: 999,
+    /** Most sections in a track. */
+    maxSections: 100,
+    /** Longest lyrics text kept per section. Unit: characters. */
+    maxLyricsChars: 4000,
+    /** Most marks in one recording (one per section). */
+    maxMarks: 100,
+    /** Lengths a gradual tempo change at the end of a section may have (capped at the section's length). Unit: bars. */
+    rampBarsChoices: [1, 2, 4],
+  },
+
+  /** The track editor. */
+  editor: {
+    /** End tempo proposed for a gradual change at the end of the song, as a share of the last section's tempo. Unit: fraction (0.8 = 80 %). */
+    endTempoShare: 0.8,
+  },
+
+  /** The recorder (tapping section starts while a click plays). */
+  recorder: {
+    /** Size of one nudge of the click against the music. Unit: seconds. */
+    nudgeSeconds: 0.02,
+    /** Tap tempo (recorder and free play) forgets earlier taps after a pause this long. Unit: ms. */
+    tapResetMs: 2000,
+  },
+
+  /** Automatic track proposals. */
+  generator: {
+    /** Bars per lyric line. Unit: bars. */
+    barsPerLine: 2,
+    /** Length of an intro (or a section without lyrics). Unit: bars. */
+    introBars: 4,
+    /** A lyric line matches a transcript line from this similarity on, 0 to 1. */
+    matchThreshold: 0.6,
+  },
+
+  /** Client requests. */
+  network: {
+    /** Request timeouts; a request that takes longer counts as offline. Unit: ms. */
+    timeoutMs: {
+      /** Used when nothing else is given. */
+      default: 15_000,
+      /** Quick checks: is the server there, is the session valid, sign out. */
+      short: 8_000,
+      /** The server gathers data from several ChurchTools calls: setlist, song. */
+      long: 45_000,
+      /** Church name on the sign-in screen. */
+      branding: 12_000,
+      /** Sign in, two-factor code, events list, save track, reset track. */
+      standard: 30_000,
+      /** Saving a song's options. */
+      saveOptions: 10_000,
+    },
+    /** The app re-checks that the sign-in is still valid this often. Unit: ms. */
+    authCheckIntervalMs: 20_000,
+    /** The launch screen waits at most this long for the first sign-in check. Unit: ms. */
+    launchWaitMs: 1000,
+  },
+
+  /** Limits for talking to ChurchTools and for accepting requests. No secrets. */
+  server: {
+    churchTools: {
+      /** Timeout of one ChurchTools request. Unit: ms. */
+      requestTimeoutMs: 20_000,
+      /** Events fetched per page. */
+      eventsPageSize: 100,
+      /** Most pages fetched for one events request. */
+      eventsMaxPages: 20,
+      /** Timeout of the best-effort ChurchTools request at sign-out. Unit: ms. */
+      logoutTimeoutMs: 3000,
+    },
+    songFile: {
+      /** Largest song text file (.sng) downloaded. Unit: bytes. */
+      maxBytes: 512 * 1024,
+      /** Time limit for that download. Unit: ms. */
+      timeoutMs: 10_000,
+    },
+    download: {
+      /** Largest file downloaded unless the caller sets another limit. Unit: bytes. */
+      maxFileBytes: 50 * 1024 * 1024,
+      /** Time limit of a download including redirects. Unit: ms. */
+      timeoutMs: 30_000,
+      /** Most redirects followed. */
+      maxRedirects: 3,
+      /** Longest file URL accepted. Unit: characters. */
+      maxUrlLength: 2000,
+    },
+    /** Largest JSON request body accepted. Unit: bytes. */
+    maxJsonBytes: 1024 * 1024,
+    branding: {
+      /** The church name read from ChurchTools is remembered this long. Unit: ms. */
+      successCacheMs: 60 * 60 * 1000,
+      /** After a failed read, ChurchTools is not asked again for this long. Unit: ms. */
+      failureCacheMs: 60 * 1000,
+      /** Time limit for reading the church name. Unit: ms. */
+      timeoutMs: 5_000,
+      /** Largest answer read. Unit: bytes. */
+      maxBytes: 256 * 1024,
+      /** Longest church name kept. Unit: characters. */
+      maxNameLength: 200,
+    },
+    /** Longest user name or password accepted at sign-in. Unit: characters. */
+    maxLoginFieldLength: 200,
+  },
+} as const;
