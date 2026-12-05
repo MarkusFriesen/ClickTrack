@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Click Track</title>
+<style>
+  :root { --bg:#14161a; --panel:#1e2127; --line:#2e333c; --text:#e8eaee; --dim:#8b93a1; --accent:#ffb020; --go:#35c46a; --stop:#e5484d; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.4 system-ui, "Segoe UI", sans-serif; }
+  main { max-width:640px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:18px; font-weight:600; margin:0 0 16px; color:var(--dim); letter-spacing:.04em; text-transform:uppercase; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .row { display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end; }
+  label { display:flex; flex-direction:column; gap:6px; font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:.06em; }
+  label.check { flex-direction:row; align-items:center; gap:8px; text-transform:none; letter-spacing:0; font-size:14px; color:var(--text); padding-bottom:10px; }
+  input[type=number], select { background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:9px 10px; font:inherit; font-variant-numeric:tabular-nums; }
+  input[type=number] { width:90px; font-size:20px; font-weight:600; }
+  input[type=range] { width:100%; accent-color:var(--accent); margin-top:14px; }
+  button { font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:10px 14px; cursor:pointer; }
+  button:hover { border-color:var(--dim); }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  #play { width:100%; font-size:20px; font-weight:700; padding:16px; background:var(--go); border-color:var(--go); color:#06210f; }
+  #play.on { background:var(--stop); border-color:var(--stop); color:#fff; }
+  #beats { display:flex; gap:8px; margin:4px 0 14px; }
+  .dot { flex:1; height:44px; border-radius:8px; background:var(--bg); border:1px solid var(--line); display:grid; place-items:center; color:var(--dim); font-weight:600; font-variant-numeric:tabular-nums; }
+  .dot.hit { background:var(--text); color:var(--bg); border-color:var(--text); }
+  .dot.hit.one { background:var(--accent); border-color:var(--accent); }
+  #status { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:12px; }
+  #section { font-size:28px; font-weight:700; }
+  #bar { color:var(--dim); font-variant-numeric:tabular-nums; }
+  #cues { display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:8px; }
+  #cues button.current, #arr button.current { border-color:var(--text); }
+  #cues button.pending, #arr button.pending { border-color:var(--accent); color:var(--accent); }
+  #arr { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  #arr:empty { display:none; }
+  #arr button small { color:var(--dim); margin-left:6px; font-variant-numeric:tabular-nums; }
+  #arr button.current { background:var(--text); color:var(--bg); }
+  #arr button.current small { color:var(--bg); }
+  [hidden] { display:none !important; }
+  .hint { color:var(--dim); font-size:13px; margin:10px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Click Track</h1>
+
+  <div class="panel">
+    <div id="status"><div id="section">Intro</div><div id="bar">stopped</div></div>
+    <div id="beats"></div>
+    <button id="play">Play</button>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <label>Tempo (BPM)<input id="bpm" type="number" min="30" max="300" value="98"></label>
+      <label>Time
+        <select id="meter">
+          <option>2/4</option><option>3/4</option><option selected>4/4</option><option>5/4</option>
+          <option>6/8</option><option>9/8</option><option>12/8</option>
+        </select>
+      </label>
+      <label>Count-in
+        <select id="countin"><option value="0">Off</option><option value="1">1 bar</option><option value="2" selected>2 bars</option></select>
+      </label>
+      <button id="tap" title="Tap repeatedly to set the tempo">Tap tempo</button>
+    </div>
+    <input id="bpmRange" type="range" min="30" max="300" value="98" aria-label="Tempo">
+    <div class="row" style="margin-top:8px">
+      <label class="check"><input id="subdiv" type="checkbox" checked> 8th-note clicks</label>
+      <label class="check"><input id="voice" type="checkbox" checked> Voice (count-in and cues)</label>
+    </div>
+    <div class="row">
+      <label>Your recordings<input id="voiceFiles" type="file" accept="audio/*" multiple></label>
+    </div>
+    <p class="hint" id="voiceHint"></p>
+    <p class="hint" id="meterHint"></p>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <label>Song<select id="song"><option value="">Free play (cue by hand)</option></select></label>
+    </div>
+    <div id="arr"></div>
+    <p class="hint" id="songHint"></p>
+  </div>
+
+  <div class="panel" id="cuePanel">
+    <div id="cues"></div>
+    <p class="hint">While playing, press a section: its name is spoken on beat 1 of the next bar, and the section starts two bars after that. Keys: Space = play/stop, 1–9, 0 = sections.</p>
+  </div>
+</main>
+
+<script src="voices.js"></script>
+<script>
+const SECTIONS = [
+  ['intro','Intro'], ['verse','Verse'], ['prechorus','Pre-Chorus'], ['chorus','Chorus'], ['bridge','Bridge'],
+  ['instrumental','Instrumental'], ['interlude','Interlude'], ['tag','Tag'], ['outro','Outro'], ['ending','Ending'],
+];
+// A song is tempo + meter + an ordered list of sections with their length in bars.
+// The cue for each section is spoken on beat 1, two bars before it starts (its number, if any, on beat 2).
+const SONGS = [
+  { title: 'Shepherd (CityAlight)', bpm: 75, meter: '6/8', sections: [
+    { id: 'intro', bars: 12 },
+    { id: 'verse', n: 1, bars: 24 }, { id: 'prechorus', bars: 6 }, { id: 'chorus', bars: 24 },
+    { id: 'verse', n: 2, bars: 12 }, { id: 'prechorus', bars: 6 }, { id: 'chorus', bars: 24 },
+    { id: 'bridge', bars: 24 },      // sung twice, 12 bars each
+    { id: 'chorus', bars: 24 },
+    { id: 'tag', bars: 12 },         // last chorus line twice
+  ] },
+];
+const $ = id => document.getElementById(id);
+const sectionLabel = s => SECTIONS.find(x => x[0] === s.id)[1] + (s.n ? ' ' + s.n : '');
+let song = null, songPos = 0, startPos = 0, barInSection = 0, pendingIdx = null, ended = false;
+const LOOKAHEAD = 0.12;      // seconds of audio scheduled ahead of the clock
+const TIMER_MS = 25;
+
+let ctx = null, buffers = {}, timer = null, playing = false;
+let meter, tickInBar, barNumber, nextTickTime;   // barNumber <= 0 during the count-in
+let countInBars = 0;
+const CUE_LEAD_BARS = 2;     // a cue is spoken this many bars before its section starts
+let current = 'intro', pending = null, cueBars = 0;   // cueBars: bars left until an announced manual cue takes effect
+let visualQueue = [];
+
+// ---- meter ------------------------------------------------------------
+// Everything runs on a grid of 8th-note "ticks".
+// Simple meters (x/4):  beat = quarter        = 2 ticks, BPM counts quarters.
+// Compound (6/8, 9/8, 12/8): beat = dotted quarter = 3 ticks, BPM counts dotted quarters.
+function readMeter() {
+  const [num, den] = $('meter').value.split('/').map(Number);
+  const compound = den === 8 && num % 3 === 0;
+  const ticksPerBeat = compound ? 3 : 2;
+  const beats = compound ? num / 3 : num;
+  // What gets counted out loud: every 8th in 6/8 ("1 2 3 4 5 6"), otherwise the beats.
+  const countEvery = (compound && num <= 8) ? 1 : ticksPerBeat;
+  return { num, den, compound, ticksPerBeat, beats, ticks: beats * ticksPerBeat, countEvery, counts: beats * ticksPerBeat / countEvery };
+}
+const bpm = () => Math.min(300, Math.max(30, Number($('bpm').value) || 98));
+const tickSeconds = m => 60 / bpm() / m.ticksPerBeat;
+
+// ---- audio ------------------------------------------------------------
+async function initAudio() {
+  if (ctx) return;
+  ctx = new AudioContext({ latencyHint: 'interactive' });
+}
+// Your own recordings: pick audio files named after what they say (1.wav … 8.wav or one.wav … eight.wav,
+// chorus.wav, pre-chorus.wav, …). Silence before the word is skipped so the word lands on the beat.
+let builtInLoaded = false;
+async function loadBuiltInVoice() {        // voices.js: the generated "Nova" voice; your own files replace it word by word
+  if (builtInLoaded || !window.VOICES) return;
+  builtInLoaded = true;
+  await Promise.all(Object.entries(window.VOICES).map(async ([name, b64]) => {
+    const bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const buffer = await ctx.decodeAudioData(bytes.buffer);
+    if (!buffers[name]) buffers[name] = { buffer, offset: 0, builtIn: true };
+  }));
+}
+const NUMBER_WORDS ={ one:'1', two:'2', three:'3', four:'4', five:'5', six:'6', seven:'7', eight:'8' };
+const VOICE_NAMES = ['1','2','3','4','5','6','7','8', ...['intro','verse','prechorus','chorus','bridge','instrumental','interlude','tag','outro','ending']];
+async function loadVoiceFiles(files) {
+  await initAudio();
+  const skipped = [];
+  for (const file of files) {
+    let name = file.name.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    name = NUMBER_WORDS[name] || name;
+    if (!VOICE_NAMES.includes(name)) { skipped.push(file.name); continue; }
+    try {
+      const buffer = await ctx.decodeAudioData(await file.arrayBuffer());
+      const data = buffer.getChannelData(0);
+      let peak = 0; for (let i = 0; i < data.length; i++) peak = Math.max(peak, Math.abs(data[i]));
+      let first = 0; while (first < data.length && Math.abs(data[first]) < peak * 0.04) first++;
+      buffers[name] = { buffer, offset: Math.max(0, first / buffer.sampleRate - 0.004) };
+    } catch { skipped.push(file.name); }
+  }
+  describeVoices(skipped);
+}
+function describeVoices(skipped = []) {
+  const own = VOICE_NAMES.filter(n => buffers[n] && !buffers[n].builtIn);
+  const missing = VOICE_NAMES.filter(n => !own.includes(n));
+  const fallback = window.VOICES ? 'the built-in Nova voice is used' : 'no voice';
+  $('voiceHint').textContent =
+    (own.length ? `Your recordings: ${own.length} of ${VOICE_NAMES.length}. ` : `No recordings of your own loaded; ${fallback}. `) +
+    (own.length && missing.length ? `Still ${fallback} for: ${missing.join(', ')}. ` : '') +
+    (skipped.length ? 'Not recognised: ' + skipped.join(', ') + '. ' : '') +
+    'Name each file after its word, e.g. 1.wav or one.wav, chorus.wav, pre-chorus.wav.';
+}
+function click(time, level) {            // level: 2 = bar accent, 1 = beat, 0 = subdivision
+  const osc = ctx.createOscillator(), gain = ctx.createGain();
+  osc.frequency.value = [1000, 1000, 1600][level];
+  const vol = [0.18, 0.6, 0.9][level];
+  gain.gain.setValueAtTime(vol, time);
+  gain.gain.exponentialRampToValueAtTime(0.001, time + 0.03);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(time); osc.stop(time + 0.04);
+}
+function say(name, time) {
+  const voice = buffers[name];
+  if (!$('voice').checked || !voice) return;
+  const src = ctx.createBufferSource(), gain = ctx.createGain();
+  src.buffer = voice.buffer; gain.gain.value = 0.9;
+  src.connect(gain).connect(ctx.destination);
+  src.start(time, voice.offset);
+}
+
+// ---- scheduler --------------------------------------------------------
+function scheduleTick(time) {
+  if (tickInBar === 0) {
+    meter = readMeter();                 // meter changes take effect on the next bar line
+    if (barNumber > 0 && song) {
+      const list = song.sections;
+      if (cueBars > 0 && --cueBars === 0) { songPos = pendingIdx; barInSection = 0; pendingIdx = null; }   // jump you asked for
+      if (++barInSection > list[songPos].bars) { songPos++; barInSection = 1; }
+      if (songPos >= list.length) {                       // song over: stop on the bar line
+        ended = true;
+        setTimeout(() => { if (playing) stop(); }, Math.max(0, (time - ctx.currentTime) * 1000));
+        return;
+      }
+      const cueBar = barInSection === Math.max(1, list[songPos].bars - CUE_LEAD_BARS + 1);
+      const target = pendingIdx ?? (cueBar && songPos + 1 < list.length ? songPos + 1 : null);
+      if (target !== null && cueBars === 0) {
+        say(list[target].id, time);
+        if (list[target].n) say(String(list[target].n), time + tickSeconds(meter) * meter.ticksPerBeat);
+        if (pendingIdx !== null) cueBars = CUE_LEAD_BARS;
+      }
+    } else if (barNumber > 0) {
+      if (cueBars > 0 && --cueBars === 0) { current = pending; pending = null; }
+      if (pending && cueBars === 0) { say(pending, time); cueBars = CUE_LEAD_BARS; }
+    }
+  }
+  const onBeat = tickInBar % meter.ticksPerBeat === 0;
+  if (tickInBar === 0) click(time, 2);
+  else if (onBeat) click(time, 1);
+  else if ($('subdiv').checked) click(time, 0);
+
+  // Spoken count-in. With two bars, the first is counted at half speed ("1 . 2 .") when the bar divides evenly.
+  if (barNumber <= 0 && tickInBar % meter.countEvery === 0) {
+    const n = tickInBar / meter.countEvery;
+    const half = countInBars === 2 && barNumber === -1 && meter.counts % 2 === 0 && meter.counts >= 4;
+    if (!half) say(String(n + 1), time);
+    else if (n % (meter.counts / 2) === 0) say(String(n / (meter.counts / 2) + 1), time);
+  }
+
+  visualQueue.push({ time, tick: tickInBar, bar: barNumber, meter, section: current, pending, songPos, barInSection });
+  nextTickTime += tickSeconds(meter);    // tempo changes take effect on the next tick
+  if (++tickInBar >= meter.ticks) { tickInBar = 0; barNumber++; }
+}
+function pump() {
+  while (!ended && nextTickTime < ctx.currentTime + LOOKAHEAD) scheduleTick(nextTickTime);
+}
+
+async function start() {
+  await initAudio();
+  await loadBuiltInVoice();
+  await ctx.resume();
+  meter = readMeter();
+  countInBars = Number($('countin').value);
+  barNumber = 1 - countInBars; tickInBar = 0;
+  cueBars = 0; pending = null; visualQueue = [];
+  ended = false; songPos = startPos; barInSection = 0; pendingIdx = null;
+  nextTickTime = ctx.currentTime + 0.1;
+  playing = true;
+  pump(); timer = setInterval(pump, TIMER_MS);
+  $('play').textContent = 'Stop'; $('play').classList.add('on');
+  requestAnimationFrame(draw);
+}
+function stop() {
+  playing = false; clearInterval(timer);
+  ctx.suspend();                          // cuts off anything already scheduled
+  pending = null; cueBars = 0; pendingIdx = null;
+  $('play').textContent = 'Play'; $('play').classList.remove('on');
+  $('bar').textContent = 'stopped';
+  renderDots(readMeter(), -1); renderCues(); renderSong();
+}
+
+// ---- song -------------------------------------------------------------
+function renderSong(pos = startPos, pend = pendingIdx) {
+  if (!song) return;
+  $('section').textContent = sectionLabel(song.sections[pos]);
+  [...$('arr').children].forEach((b, i) => { b.classList.toggle('current', i === pos); b.classList.toggle('pending', i === pend); });
+}
+function chooseSong(index) {
+  if (playing) stop();
+  song = SONGS[index] || null; startPos = 0;
+  $('cuePanel').hidden = !!song;
+  $('arr').innerHTML = '';
+  if (!song) { $('songHint').textContent = ''; renderCues(); return; }
+  $('bpm').value = song.bpm; $('bpm').oninput();
+  $('meter').value = song.meter; $('subdiv').checked = true; describeMeter();
+  song.sections.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.innerHTML = sectionLabel(s) + '<small>' + s.bars + '</small>';
+    b.onclick = () => jumpTo(i); $('arr').append(b);
+  });
+  const bars = song.sections.reduce((n, s) => n + s.bars, 0), m = readMeter();
+  const secs = Math.round(bars * m.beats * 60 / song.bpm);
+  $('songHint').textContent = `${bars} bars, about ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} at ${song.bpm} BPM. ` +
+    'Cues play by themselves, two bars before each section. Stopped: press a section to start from there. Playing: press a section to cue it on the next bar and jump two bars later.';
+  renderSong();
+}
+function jumpTo(i) {
+  if (!playing) { startPos = i; renderSong(); return; }
+  if (cueBars) return;
+  pendingIdx = (pendingIdx === i) ? null : i;
+}
+
+// ---- UI ---------------------------------------------------------------
+function renderDots(m, activeTick) {
+  const box = $('beats');
+  if (box.children.length !== m.beats) {
+    box.innerHTML = '';
+    for (let i = 0; i < m.beats; i++) { const d = document.createElement('div'); d.className = 'dot'; d.textContent = i + 1; box.append(d); }
+  }
+  const beat = activeTick < 0 ? -1 : Math.floor(activeTick / m.ticksPerBeat);
+  [...box.children].forEach((d, i) => { d.className = 'dot' + (i === beat ? ' hit' + (i === 0 ? ' one' : '') : ''); });
+}
+function renderCues(shown = current, pend = pending) {
+  $('section').textContent = SECTIONS.find(s => s[0] === shown)[1];
+  for (const b of $('cues').children) {
+    b.classList.toggle('current', b.dataset.id === shown);
+    b.classList.toggle('pending', b.dataset.id === pend);
+  }
+}
+function draw() {
+  if (!playing) return;
+  let ev = null;
+  while (visualQueue.length && visualQueue[0].time <= ctx.currentTime) ev = visualQueue.shift();
+  if (ev) {
+    renderDots(ev.meter, ev.tick);
+    if (song) {
+      $('bar').textContent = ev.bar <= 0 ? 'count-in' : `bar ${ev.barInSection} of ${song.sections[ev.songPos].bars}`;
+      renderSong(ev.songPos, pendingIdx);
+    } else {
+      $('bar').textContent = ev.bar <= 0 ? 'count-in' : 'bar ' + ev.bar;
+      renderCues(ev.section, pending);
+    }
+  }
+  requestAnimationFrame(draw);
+}
+function cue(id) {
+  if (!playing) { current = id; pending = null; renderCues(); return; }
+  if (cueBars) return;                  // a cue is already announced for the next bar
+  pending = (id === pending) ? null : id; // press again to cancel
+  renderCues(undefined, pending);
+}
+function describeMeter() {
+  const m = readMeter();
+  $('meterHint').textContent = m.compound
+    ? `${m.num}/8: tempo counts the dotted quarter, ${m.beats} beats per bar, three 8ths each.`
+    : `${m.num}/4: tempo counts the quarter note, ${m.beats} beats per bar.`;
+  if (!playing) renderDots(m, -1);
+}
+
+for (const [id, label] of SECTIONS) {
+  const b = document.createElement('button'); b.dataset.id = id; b.textContent = label;
+  b.onclick = () => cue(id); $('cues').append(b);
+}
+$('play').onclick = () => playing ? stop() : start();
+$('bpm').oninput = () => { $('bpmRange').value = bpm(); };
+$('bpmRange').oninput = () => { $('bpm').value = $('bpmRange').value; };
+$('meter').onchange = describeMeter;
+
+let taps = [];
+$('tap').onclick = () => {
+  const now = performance.now();
+  if (taps.length && now - taps[taps.length - 1] > 2000) taps = [];
+  taps.push(now); if (taps.length > 6) taps.shift();
+  if (taps.length >= 2) {
+    const avg = (taps[taps.length - 1] - taps[0]) / (taps.length - 1);
+    $('bpm').value = Math.round(60000 / avg); $('bpm').oninput();
+  }
+};
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input[type=number], select')) return;
+  if (e.code === 'Space') { e.preventDefault(); $('play').click(); }
+  else if (/^[0-9]$/.test(e.key)) { const s = SECTIONS[(Number(e.key) + 9) % 10]; if (s) cue(s[0]); }
+});
+SONGS.forEach((s, i) => $('song').add(new Option(s.title, i)));
+$('song').onchange = () => chooseSong($('song').value === '' ? -1 : Number($('song').value));
+$('voiceFiles').onchange = e => loadVoiceFiles([...e.target.files]);
+describeMeter(); renderCues(); describeVoices();
+</script>
+</body>
+</html>
