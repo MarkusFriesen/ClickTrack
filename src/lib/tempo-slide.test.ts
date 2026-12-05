@@ -34,10 +34,12 @@ test('a slow slide changes the tempo by about one BPM per pxPerBpm; right is fas
 });
 
 test('the same distance changes more when the finger moves quickly', () => {
-  const slow = slideBpm(slide(120, 0.1));
-  const quick = slideBpm(slide(120, 2));
-  assert.ok(quick > slow * 2, `quick ${quick} against slow ${slow}`);
-  assert.ok(quick <= Math.ceil((120 / c.pxPerBpm) * c.fastGain), 'never more than the fastest gain allows');
+  const far = 10 * c.pxPerBpm;
+  const slow = slideBpm(slide(far, c.slowSpeed / 2));
+  const quick = slideBpm(slide(far, c.fastSpeed * 2));
+  assert.equal(slow, 10);
+  assert.ok(quick > slow, `quick ${quick} against slow ${slow}`);
+  assert.ok(quick <= Math.ceil(10 * c.fastGain), 'never more than the fastest gain allows');
 });
 
 test('the gain rises from 1 to fastGain between the slow and the fast speed', () => {

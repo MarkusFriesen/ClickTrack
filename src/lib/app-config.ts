@@ -60,9 +60,10 @@ export const appConfig = {
     /**
      * Sliding across the beat plates changes a playing song's tempo. armPx: sideways travel before anything changes
      * (a brush is not a slide). pxPerBpm: distance per BPM in a slow slide. Between slowSpeed and fastSpeed (px per ms)
-     * a pixel counts for more, up to fastGain times.
+     * a pixel counts for more, up to fastGain times. Tuned for fine adjustment: a slide across a whole phone screen
+     * is about 10 BPM at a normal pace, and at most about twice that when flicked.
      */
-    tempoSlide: { armPx: 24, pxPerBpm: 12, slowSpeed: 0.25, fastSpeed: 1.2, fastGain: 4 },
+    tempoSlide: { armPx: 24, pxPerBpm: 32, slowSpeed: 0.6, fastSpeed: 2.4, fastGain: 2 },
     /** Options of a song that has none saved. eighths: click every 8th; countIn: null = the player's setting; clicks: null = first accented. */
     songDefaults: { eighths: true, countIn: null, clicks: null },
     /** Tempo of a new song, of free play and of the recorder. Unit: BPM. */
