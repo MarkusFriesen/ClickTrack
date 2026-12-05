@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { withTimeout } from './recover';
 import assert from 'node:assert/strict';
 import { clockMoved, keptRunning, silentWavDataUri } from './recover';
 
@@ -35,4 +36,10 @@ test('the silent kick sound is a valid, silent WAV', () => {
   assert.equal(bytes.readUInt32LE(40), bytes.length - 44);
   assert.ok(bytes.subarray(44).every((b) => b === 0x80), 'only silence');
   assert.equal(silentWavDataUri(), uri, 'built once');
+});
+
+test('withTimeout passes an answer through and gives up on a request that never answers', async () => {
+  assert.equal(await withTimeout(Promise.resolve(7), 50, 'x'), 7);
+  await assert.rejects(withTimeout(Promise.reject(new Error('refused')), 50, 'x'), /refused/);
+  await assert.rejects(withTimeout(new Promise(() => undefined), 20, 'starting the audio output'), /starting the audio output did not answer within 20 ms/);
 });

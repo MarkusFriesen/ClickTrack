@@ -247,7 +247,8 @@ export function Stage({ setlist, state, online, onRefresh, onSignOut, onSongChan
   };
 
   // A tempo changed while the song plays (slide below, or back to the saved tempo) reaches the running click as a
-  // factor on the track it was started with; the next start hands in the changed track itself.
+  // factor on what it was started with (a track, or just a tempo for a song that is click only); the next start
+  // hands in the changed tempo itself.
   const songBpmNow = song?.track?.bpm;
   useEffect(() => {
     if (!player.playing || songBpmNow === undefined) return;
@@ -256,7 +257,8 @@ export function Stage({ setlist, state, online, onRefresh, onSignOut, onSongChan
   }, [player.playing, songBpmNow]);
 
   /**
-   * Sliding across the beat plates while a song plays: right is faster, left is slower (see lib/tempo-slide.ts).
+   * Sliding across the beat plates while a song plays, with sections or click only: right is faster, left is slower
+   * (see lib/tempo-slide.ts).
    * The click follows at once; when the finger lifts, the tempo is kept for this service on this device, like a
    * typed tempo. slideBpm is the tempo shown while (and just after) sliding.
    */

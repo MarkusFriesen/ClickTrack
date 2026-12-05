@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 import { clampBpm, METERS, SECTION_KINDS, type ClickLevel, type MeterName, type SectionKind } from '@/lib/track';
 import { getEngine, useEngineFrame, usePlayer, usePlayerSettings } from '@/lib/client/usePlayer';
 import { getPref, setPref } from '@/lib/client/offline';
+import { useTempoSlide } from '@/lib/client/useTempoSlide';
 import { useI18n } from '@/lib/i18n';
 import { go } from './App';
 import { BeatPlates, Transport } from './Stage';
-import { LanguageGroup, SettingsGroup, VoiceGroup } from './StageMenu';
+import { AudioLogGroup, LanguageGroup, SettingsGroup, VoiceGroup } from './StageMenu';
 import { Segmented, Sheet } from './Sheet';
 import { RepeatButton } from './RepeatButton';
 import { IconBack, IconEighth, IconMenu, IconMinus, IconPlus } from './Icons';
@@ -49,6 +50,15 @@ export function FreePlay() {
     if (n >= 2) setBpm(clampBpm(60000 / ((taps.current[n - 1] - taps.current[0]) / (n - 1))));
   };
 
+  /** Sliding across the beat plates while the click runs: right is faster, left is slower (see lib/tempo-slide.ts). */
+  const slideFrom = useRef(bpm);
+  const tempoSlide = useTempoSlide({
+    enabled: settings.slideTempo && player.playing,
+    begin: () => { slideFrom.current = bpm; return true; },
+    change: (delta) => setBpm(clampBpm(slideFrom.current + delta)),
+    end: () => undefined,
+  });
+
   const cueOrSet = (k: SectionKind) => {
     if (player.playing) player.cue(k);
     else { setKind(k); getEngine().setFreeKind(k); }
@@ -77,7 +87,10 @@ export function FreePlay() {
         <button className="icon-btn" onClick={() => setMenu(true)} aria-label={t('menu')}><IconMenu /></button>
       </header>
       <main style={{ flex: 1, width: '100%', maxWidth: 720, margin: '0 auto' }}>
-        <BeatPlates meter={meter} frame={live} eighths={settings.subdivision} clicks={clicks} onToggle={setClicks} />
+        {/* while the click runs, a sideways slide across the plates changes the tempo (taps still set the accents) */}
+        <div className={`slide-zone${settings.slideTempo && player.playing ? ' on' : ''}${tempoSlide.sliding ? ' sliding' : ''}`} {...tempoSlide.handlers}>
+          <BeatPlates meter={meter} frame={live} eighths={settings.subdivision} clicks={clicks} onToggle={setClicks} />
+        </div>
         <div className="now">
           <h1>{section(showKind)}</h1>
           <div className="where">
@@ -109,6 +122,7 @@ export function FreePlay() {
           <SettingsGroup settings={settings} updateSettings={updateSettings} />
           <VoiceGroup />
           <LanguageGroup />
+          <AudioLogGroup />
         </Sheet>
       )}
     </div>

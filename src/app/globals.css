@@ -102,6 +102,18 @@ p { margin: 0; }
 }
 .audio-notice > svg { flex: none; margin-top: 1px; color: var(--enamel); }
 .audio-notice > span { flex: 1; min-width: 0; }
+.audio-notice .dismiss {
+  flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin: -6px -6px -6px 0;
+  background: none; border: 0; border-radius: var(--r-small); color: var(--enamel-dim);
+}
+.audio-notice .dismiss:active { background: var(--groove); }
+/* the sound log in the menu: lines of what the phone's audio output reported, to copy and pass on */
+.audio-log {
+  margin: 0; padding: 8px 10px; max-height: 40vh; overflow: auto; border-radius: var(--r-small);
+  background: var(--board); color: var(--enamel-dim); font: inherit; font-size: 12px; line-height: 1.5;
+  font-variant-numeric: tabular-nums; white-space: pre-wrap; overflow-wrap: anywhere;
+  user-select: text; -webkit-user-select: text;
+}
 
 /* ---- plates ------------------------------------------------------------- */
 

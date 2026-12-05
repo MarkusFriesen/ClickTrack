@@ -436,7 +436,7 @@ test('replacing the context cancels a start that was still waiting on the old on
   let gate!: () => void;
   engine.voices.ready = () => new Promise<void>((resolve) => { gate = resolve; });
   const slow = engine.start(opts);
-  await Promise.resolve();                 // start() is now waiting for the voices
+  await new Promise<void>((resolve) => setTimeout(resolve, 5));   // start() has its audio and is now waiting for the voices
   made[0].set('interrupted');
   await engine.unlock();                   // a touch: the interrupted context is replaced
   gate();
@@ -497,13 +497,23 @@ test('a phone that refuses to start the audio device is reported, and Play can b
   engine.stop();
 });
 
-test('a start whose audio clock never moves is called off instead of playing in silence', async () => {
+test('a start whose audio clock never moves is called off instead of playing in silence, and the app tries to get the sound back', async () => {
   const { engine, opts, made } = interruptible();
   assert.equal(await engine.start(opts), true);
   assert.equal(made[0].currentTime, 0);    // the fake clock stands still, like a device that did not start
   await wait(950);
+  assert.equal(engine.playing, false, 'no silent "playing" screen');
+  assert.equal(engine.audioStatus, 'recovering');
+  // every rebuilt output stands still too: after the last one the app says so
+  await wait(3600);
   assert.equal(engine.playing, false);
   assert.equal(engine.audioStatus, 'blocked');
+  assert.ok(made.length >= 3, 'the audio output was rebuilt, more than once');
+  assert.ok(made.slice(0, -1).every((c) => c.closed), 'and each one let go of before the next');
+  assert.equal(engine.blockedInARow, 1);
+  assert.equal(await engine.start(opts), true, 'it begins again, still silent');
+  assert.equal(engine.blockedInARow, 1, 'which does not count as sound');
+  engine.stop();
 });
 
 test('a start whose audio clock moves is left alone', async () => {
@@ -516,12 +526,167 @@ test('a start whose audio clock moves is left alone', async () => {
   engine.stop();
 });
 
+// ---- the app gets the sound back by itself -------------------------------------------------------
+
+type Behaviour = 'refuse' | 'hang' | 'frozen' | 'shakeable' | 'runs';
+interface FakeLike { state: string; closed: boolean; currentTime: number; set(state: string): void; resume(): Promise<void>; close(): Promise<void> }
+
+/**
+ * The contexts made from now on behave as listed (the last entry for all further ones):
+ * 'refuse': resume() fails like an iPhone that does not start its audio device; 'hang': resume() never answers;
+ * 'frozen': says running, the clock stands still; 'shakeable': the same until it was suspended and resumed;
+ * 'runs': the clock moves. Returns what happened, in order.
+ */
+function contexts(kinds: Behaviour[]): string[] {
+  const events: string[] = [];
+  const Fake = (globalThis as unknown as { AudioContext: new () => FakeLike }).AudioContext;
+  let made = 0;
+  const moving = (ctx: FakeLike) => Object.defineProperty(ctx, 'currentTime', { get: () => performance.now() / 1000, set: () => undefined, configurable: true });
+  (globalThis as unknown as Record<string, unknown>).AudioContext = class extends Fake {
+    private kind: Behaviour;
+    private wasSuspended = false;
+    constructor() {
+      super();
+      this.kind = kinds[Math.min(made++, kinds.length - 1)];
+      events.push('new');
+      if (this.kind === 'runs') moving(this);
+    }
+    async resume() {
+      if (this.kind === 'refuse') throw new Error('Failed to start the audio device');
+      if (this.kind === 'hang') return new Promise<void>(() => undefined);
+      if (this.kind === 'shakeable' && this.wasSuspended) moving(this);
+      return super.resume();
+    }
+    async suspend() { this.wasSuspended = true; this.set('suspended'); }
+    async close() { events.push('close'); return super.close(); }
+  };
+  return events;
+}
+
+test('a refused start is repeated by the app itself on a rebuilt audio output, and the click starts', async () => {
+  const { engine, opts, made } = interruptible();
+  contexts(['refuse', 'runs']);
+  const seen: string[] = [];
+  engine.onAudioStatus((s) => seen.push(s));
+  assert.equal(await engine.start(opts), true, 'the same Play ends with a running click');
+  assert.equal(engine.playing, true);
+  assert.equal(made.length, 2);
+  assert.equal(made[0].closed, true, 'the refused output was let go of before the new one was made');
+  assert.deepEqual(seen, ['recovering', 'ok']);
+  assert.equal(engine.blockedInARow, 0);
+  assert.ok(engine.audioLog().some((l) => l.includes('Failed to start the audio device')), 'the log says what the phone answered');
+  engine.stop();
+});
+
+test('a start the phone never answers is not waited for for ever', async () => {
+  const { engine, opts, made } = interruptible();
+  contexts(['hang', 'runs']);
+  assert.equal(await engine.start(opts), true);
+  assert.equal(made.length, 2);
+  assert.equal(engine.audioStatus, 'ok');
+  engine.stop();
+});
+
+test('a click that started in silence starts again by itself once the sound is back', async () => {
+  const { engine, opts, made } = interruptible();
+  contexts(['frozen', 'runs']);
+  const seen: string[] = [];
+  engine.onAudioStatus((s) => seen.push(s));
+  assert.equal(await engine.start(opts), true);
+  await wait(2700);                        // noticed, suspend and resume tried, rebuilt, started
+  assert.equal(engine.playing, true);
+  assert.equal(made.length, 2);
+  assert.deepEqual(seen, ['recovering', 'ok']);
+  engine.stop();
+});
+
+test('an audio output whose clock stands still is first suspended and resumed, and kept when that helps', async () => {
+  const { engine, opts, made } = interruptible();
+  contexts(['shakeable']);
+  assert.equal(await engine.start(opts), true);
+  await wait(1700);
+  assert.equal(engine.playing, true);
+  assert.equal(made.length, 1, 'no rebuild needed');
+  assert.equal(engine.audioStatus, 'ok');
+  engine.stop();
+});
+
+test('Stop while the sound is being brought back calls it off', async () => {
+  const { engine, opts } = interruptible();
+  contexts(['refuse', 'refuse', 'runs']);
+  const starting = engine.start(opts);
+  await wait(100);
+  assert.equal(engine.audioStatus, 'recovering');
+  engine.stop();
+  assert.equal(engine.audioStatus, 'ok', 'no notice left behind');
+  assert.equal(await starting, false);
+  await wait(1500);
+  assert.equal(engine.playing, false, 'and nothing starts later');
+});
+
+test('starts that end without sound are counted until one works', async () => {
+  const { engine, opts } = interruptible();
+  contexts(['refuse']);
+  assert.equal(await engine.start(opts), false);
+  assert.equal(engine.blockedInARow, 1);
+  engine.setAudioStatus('ok');             // the notice was dismissed
+  assert.equal(await engine.start(opts), false);
+  assert.equal(engine.blockedInARow, 2, 'the notice now also offers to reload');
+  contexts(['runs']);
+  assert.equal(await engine.start(opts), true);
+  assert.equal(engine.blockedInARow, 2, 'a start alone proves nothing yet');
+  await wait(750);
+  assert.equal(engine.blockedInARow, 0, 'its clock moves: there is sound');
+  engine.stop();
+});
+
+test('on an iPhone a rebuild lets go of everything first: session type, then the old output, then a new one', async () => {
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const { engine, opts, made } = interruptible();
+  const events = contexts(['frozen']);
+  let type = 'auto';
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: {
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X)', platform: 'iPhone', maxTouchPoints: 5,
+      audioSession: { get type() { return type; }, set type(v: string) { type = v; events.push(`session ${v}`); } },
+    },
+  });
+  try {
+    assert.equal(await engine.start(opts), true);
+    engine.stop();
+    made[0].set('interrupted');            // another app took the sound
+    events.length = 0;
+    assert.equal(await engine.start(opts), true);
+    assert.deepEqual(events, ['session auto', 'close', 'session playback', 'new']);
+    assert.match(engine.audioLog()[0], /iOS 18\.5/);
+    engine.stop();
+  } finally {
+    if (before) Object.defineProperty(globalThis, 'navigator', before);
+    else delete (globalThis as unknown as Record<string, unknown>).navigator;
+  }
+});
+
+test('free play: a new tempo is heard from the next click, a new time from the next bar line', () => {
+  const h = loaded(null, { bpm: 100, meter: '4/4' });
+  h.ticks(3);
+  h.engine.setFree(120, '4/4');
+  h.ticks(5);                              // the rest of the bar
+  h.engine.setFree(120, '3/4');
+  h.ticks(4);
+  const f = h.frames();
+  for (const x of f.slice(0, 3)) near(x.gap, 0.3, 'at 100');
+  for (const x of f.slice(3, 8)) near(x.gap, 0.25, 'at 120, in the same bar');
+  assert.equal(f[7].meter.num, 4);
+  assert.equal(f[8].meter.num, 3, 'the new time starts with the next bar');
+});
+
 // ---- time and tempo changes per section -------------------------------------------------------
 
 type QueuedFrame = Frame & { time: number };
 
 /** A harness whose song was set up by load() itself (start section, its meter and tempo), with the clicks recorded. */
-function loaded(track: Track, extra: Partial<PlayOptions> = {}) {
+function loaded(track: Track | null, extra: Partial<PlayOptions> = {}) {
   const opts: PlayOptions = { track, bpm: 120, meter: '4/4', countIn: 0, subdivision: false, voice: true, startIndex: 0, ...extra };
   const h = harness(opts);
   const e = h.engine as unknown as { load: (o: PlayOptions) => void; queue: QueuedFrame[]; click: (t: number, l: number) => void };
@@ -726,7 +891,21 @@ test('a live tempo factor keeps the proportions of sections with their own tempo
   ramp.forEach((x, k) => near(x.gap, 30 / (RAMP_TEMPOS[k] * 2), `ramp tick ${k} at twice its written tempo`));
 });
 
-test('a live tempo factor is limited, ignored for nonsense and for free play, and reset by the next start', async () => {
+test('a live tempo factor also changes a click without sections, from the next scheduled click', () => {
+  // a song that is "click only" plays without a track, at the tempo and time handed in
+  const h = loaded(null, { bpm: 190, meter: '6/8' });
+  assert.equal(h.engine.writtenBpm, 190);
+  h.ticks(6);
+  h.engine.setTempoScale(200 / 190);       // slid up to 200
+  h.ticks(12);                             // across a bar line: the tempo handed in is read again there, the factor stays
+  const f = h.frames();
+  for (const x of f.slice(0, 6)) { near(x.gap, 60 / 190, 'as started, 190'); assert.equal(x.bpm, 190); }
+  for (const x of f.slice(6, 18)) { near(x.gap, 60 / 200, 'at 200'); near(x.bpm, 200); near(x.beatBpm, 200); }
+  assert.equal(h.engine.writtenBpm, 190, 'the tempo it was started with');
+  near(h.engine.tempoFactor, 200 / 190);
+});
+
+test('a live tempo factor is limited, ignored for nonsense and when nothing plays, and reset by the next start', async () => {
   const t: Track = { bpm: 120, meter: '4/4', sections: [{ kind: 'verse', bars: 4 }] };
   const h = loaded(t);
   h.engine.setTempoScale(100);
@@ -735,10 +914,10 @@ test('a live tempo factor is limited, ignored for nonsense and for free play, an
   assert.equal(h.engine.tempoFactor, 0.25);
   for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) h.engine.setTempoScale(bad);
   assert.equal(h.engine.tempoFactor, 0.25, 'unchanged by nonsense');
-  const free = harness({ track: null, countIn: 0 });
-  free.engine.setTempoScale(2);
-  assert.equal(free.engine.tempoFactor, 1);
-  assert.equal(free.engine.writtenBpm, null);
+  const stopped = new ClickEngine();
+  stopped.setTempoScale(2);
+  assert.equal(stopped.tempoFactor, 1);
+  assert.equal(stopped.writtenBpm, null);
   // a real start hands in the track anew: the factor is back to 1
   const { engine, opts } = interruptible();
   await engine.start({ ...opts, track: t });

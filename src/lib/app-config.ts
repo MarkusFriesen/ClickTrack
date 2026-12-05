@@ -64,6 +64,15 @@ export const appConfig = {
      * is about 10 BPM at a normal pace, and at most about twice that when flicked.
      */
     tempoSlide: { armPx: 24, pxPerBpm: 32, slowSpeed: 0.6, fastSpeed: 2.4, fastGain: 2 },
+    /**
+     * Getting the sound back when the phone does not give it (see lib/audio/recover.ts). All in ms.
+     * resumeTimeoutMs: how long the phone may take to start the sound before that counts as refused.
+     * startWatchMs: after a start, the audio clock must have moved by then, or the start is repeated.
+     * clockCheckMs: how long a rebuilt audio output gets to show that its clock moves.
+     * nudgeMs: pause between suspending and resuming an output whose clock stands still.
+     * rebuildPausesMs: the app rebuilds the audio output this many times by itself, waiting this long before each.
+     */
+    audioRecovery: { resumeTimeoutMs: 1500, startWatchMs: 600, clockCheckMs: 500, nudgeMs: 250, rebuildPausesMs: [300, 1000] },
     /** Options of a song that has none saved. eighths: click every 8th; countIn: null = the player's setting; clicks: null = first accented. */
     songDefaults: { eighths: true, countIn: null, clicks: null },
     /** Tempo of a new song, of free play and of the recorder. Unit: BPM. */

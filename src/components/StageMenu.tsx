@@ -26,12 +26,8 @@ export function SettingsGroup({ settings, updateSettings, forAllSongs = false }:
       <Toggle label={t('voice')} checked={settings.voice} onChange={(v) => updateSettings({ voice: v })} />
       <Toggle label={t('cues')} checked={settings.cues} onChange={(v) => updateSettings({ cues: v })} />
       {!settings.cues && <p className="hint">{t('cues_hint')}</p>}
-      {forAllSongs && (
-        <>
-          <Toggle label={t('slideTempo')} checked={settings.slideTempo} onChange={(v) => updateSettings({ slideTempo: v })} />
-          <p className="hint">{t('slideTempo_hint')}</p>
-        </>
-      )}
+      <Toggle label={t('slideTempo')} checked={settings.slideTempo} onChange={(v) => updateSettings({ slideTempo: v })} />
+      <p className="hint">{t(forAllSongs ? 'slideTempo_hint' : 'slideTempo_hint_free')}</p>
     </div>
   );
 }
@@ -65,6 +61,32 @@ export function VoiceGroup() {
       <input ref={input} type="file" accept="audio/*" multiple hidden onChange={(e) => { void load([...(e.target.files ?? [])]); e.target.value = ''; }} />
       {note && <p className="hint" role="status">{note}</p>}
       <p className="hint">{t('voices_hint')}</p>
+    </div>
+  );
+}
+
+/**
+ * What the audio output reported lately (see ClickEngine.audioLog). For the day a phone stays silent after another
+ * app had the sound: the lines say what the phone answered, which no one can see from outside.
+ */
+export function AudioLogGroup() {
+  const { t } = useI18n();
+  const [lines, setLines] = useState<string[] | null>(null);
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    const text = getEngine().audioLog().join('\n');
+    try { await navigator.clipboard.writeText(text); setCopied(true); } catch { setLines(getEngine().audioLog()); }
+  };
+  return (
+    <div className="group">
+      <span className="group-label">{t('audio_log')}</span>
+      <p className="hint">{t('audio_log_hint')}</p>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <button className="btn small" onClick={() => { setLines(getEngine().audioLog()); setCopied(false); }}>{t(lines ? 'audio_log_refresh' : 'audio_log_show')}</button>
+        <button className="btn small quiet" onClick={() => void copy()}>{t('audio_log_copy')}</button>
+      </div>
+      {copied && <p className="hint" role="status">{t('audio_log_copied')}</p>}
+      {lines && <pre className="audio-log" tabIndex={0}>{lines.join('\n')}</pre>}
     </div>
   );
 }
@@ -135,6 +157,7 @@ export function StageMenu({ onClose, settings, updateSettings, online, song, onE
       </div>
       <VoiceGroup />
       <LanguageGroup />
+      <AudioLogGroup />
       <div className="group">
         <button className="menu-item danger" onClick={onSignOut} disabled={!online}><IconSignOut />{t('signOut')}</button>
       </div>

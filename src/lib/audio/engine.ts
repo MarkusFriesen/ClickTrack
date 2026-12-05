@@ -9,13 +9,17 @@ import {
 import { appConfig } from '../app-config';
 import { VoiceBank } from './voices';
 import { ClickSounds } from './clicks';
-import { clockMoved, keptRunning, kickAudioOutput, type ClockSample } from './recover';
+import {
+  audioEnvironment, clockMoved, dropKicker, isIOS, keptRunning, kickAudioOutput, setAudioSessionType, sleep, withTimeout, type ClockSample,
+} from './recover';
 
 /**
  * 'interrupted': the phone took the sound away while the click ran (another app played, a call, the background);
- * the click was stopped. 'blocked': the phone would not start the sound at all. 'ok': a start produced running audio.
+ * the click was stopped. 'recovering': a start got no sound and the app is rebuilding the audio output by itself; the
+ * click starts when that succeeds. 'blocked': it did not succeed, the phone will not give the sound. 'ok': a start
+ * produced running audio.
  */
-export type AudioStatus = 'ok' | 'interrupted' | 'blocked';
+export type AudioStatus = 'ok' | 'recovering' | 'interrupted' | 'blocked';
 
 export type CountIn = 0 | 1 | 2;
 
@@ -85,11 +89,10 @@ const JOIN_MARGIN = 0.05;
 // A worker timer keeps ticking at ~25 ms when the main thread's timers are throttled.
 const WORKER_SOURCE = `let id=null;onmessage=e=>{if(e.data==='start'){clearInterval(id);id=setInterval(()=>postMessage(0),${TIMER_MS});}else{clearInterval(id);id=null;}}`;
 
-/** iPhone and iPad (which calls itself a Mac): every browser there runs on WebKit. */
-function isIOS(): boolean {
-  if (typeof navigator === 'undefined') return false;
-  return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-}
+/** The sound log keeps this many lines (see ClickEngine.audioLog). */
+const AUDIO_LOG_LINES = 80;
+
+const errorText = (err: unknown) => (err instanceof Error ? `${err.name}: ${err.message}` : String(err));
 
 export class ClickEngine {
   readonly voices = new VoiceBank();
@@ -114,6 +117,14 @@ export class ClickEngine {
   private troubleTimer: ReturnType<typeof setTimeout> | null = null;
   private audioListeners = new Set<(status: AudioStatus) => void>();
   audioStatus: AudioStatus = 'ok';
+  /**
+   * Starts in a row that ended without sound ('blocked'); the notice offers more drastic help as it grows. Back to 0
+   * only when a start is known to make sound (its clock moves), not when it merely began.
+   */
+  blockedInARow = 0;
+  /** A start is bringing the sound up (possibly rebuilding it): touches elsewhere must not replace the context under it. */
+  private bringing = 0;
+  private logLines: string[] = [];
 
   private opts: PlayOptions | null = null;
   private meter: Meter = parseMeter('4/4');
@@ -135,7 +146,7 @@ export class ClickEngine {
    * where it is) when the endless click is switched on or a jump is asked for; a new section starts at its own tempo.
    */
   private ramp: RampInfo | null = null;
-  /** Song mode: how much faster (> 1) or slower (< 1) than written the song plays right now (see setTempoScale). */
+  /** How much faster (> 1) or slower (< 1) than it was started the click plays right now (see setTempoScale). */
   private tempoScale = 1;
   /** Tempo at the first tick of the current beat plate (Frame.beatBpm). */
   private beatBpm = 90;
@@ -161,10 +172,8 @@ export class ClickEngine {
 
   /** Creates and unlocks the audio context. Must run inside a user gesture on iOS. */
   async unlock(): Promise<AudioContext> {
-    // The sound is being brought (back) to life: first use, or after the phone took it away. On iOS a fresh context
-    // alone often stays silent then, so the phone's media output is woken too. It has to happen right here, before
-    // anything is awaited, to count as part of the touch.
-    if (isIOS() && (!this.ctx || this.stale || this.ctx.state !== 'running')) kickAudioOutput();
+    // The sound is being brought (back) to life: first use, or after the phone took it away. Everything up to the
+    // resume() call has to happen right here, before anything is awaited, to count as part of the touch.
     this.renew();
     const ctx = this.ctx ?? this.createContext();
     if (ctx.state !== 'running') {
@@ -175,16 +184,15 @@ export class ClickEngine {
   }
 
   private createContext(): AudioContext {
-    // iOS: play through the ringer switch like a media app.
-    const nav = navigator as Navigator & { audioSession?: { type: string } };
-    if (nav.audioSession) {
-      try { nav.audioSession.type = 'playback'; } catch { /* older Safari */ }
-    }
+    // iOS: play through the ringer switch like a media app. Set anew for every context: a rebuild takes it back first.
+    setAudioSessionType('playback');
     const ctx = new AudioContext({ latencyHint: 'interactive' });
     this.ctx = ctx;
     this.stale = false;
-    // We never suspend the context ourselves: any state but 'running' after this is an interruption.
+    this.note(`new audio output (${ctx.state}; ${audioEnvironment()})`);
+    // Any state but 'running' after this is an interruption (the app suspends a context only to shake it loose, see shakeLoose).
     ctx.addEventListener('statechange', () => {
+      if (ctx === this.ctx) this.note(`audio output: ${ctx.state}`);
       if (ctx !== this.ctx || ctx.state === 'running' || ctx.state === 'closed') return;
       this.stale = true;
       // A click that is running may only be hiccuping (headphones plugged in): give it a moment, then call it off.
@@ -211,6 +219,10 @@ export class ClickEngine {
     if (document.hidden) {
       // Date.now(), not performance.now(): it also counts the time the phone was asleep
       this.hiddenAt = { wallMs: Date.now(), audio: ctx.currentTime };
+      this.note(`app hidden (${this.playing ? 'click running' : 'stopped'}, audio output ${ctx.state})`);
+      // iOS, nothing playing: let go of the sound completely while the app is away, as a closed app would. What
+      // comes back from the background is not to be trusted there, and holding on to it is what keeps it dead.
+      if (isIOS() && !this.playing && !this.bringing) { this.stale = true; this.renew(); }
       return;
     }
     const before = this.hiddenAt;
@@ -218,19 +230,35 @@ export class ClickEngine {
     // Measured, not believed: did the audio clock keep pace while the page was away? (A desktop or Android tab in
     // the background does; iOS stops it, and so does any app that takes the sound.)
     const kept = before ? keptRunning(before, { wallMs: Date.now(), audio: ctx.currentTime }, ctx.state) : ctx.state === 'running';
+    this.note(`app back (audio output ${ctx.state}, ${kept ? 'kept running' : 'did not keep running'})`);
     // iOS can hand the context back 'running' and silent with nothing to tell: there it is never trusted again.
     if (kept && !isIOS()) return;
     this.stale = true;
     // A click that did not really keep running is out of step with the band at best and silent at worst: stop it
-    // and say so. The next touch wakes the output, the next start gets a fresh context.
+    // and say so. The next start builds the audio output anew, inside the touch that asks for it.
     if (!kept) this.interrupted();
+    if (isIOS() && !this.playing && !this.bringing) this.renew();
   };
 
   /** The sound was taken away while the click ran: stop, and tell the screen why. */
   private interrupted(): void {
     if (!this.playing) return;
+    this.note('the sound was taken away while the click ran: stopped');
     this.stop(false);
     this.setAudioStatus('interrupted');
+  }
+
+  /** One line for the sound log: what the audio output did, with the time. Shown in the menu ("Ton-Diagnose"). */
+  private note(text: string): void {
+    const d = new Date();
+    const time = [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':');
+    this.logLines.push(`${time}.${String(d.getMilliseconds()).padStart(3, '0')} ${text}`);
+    if (this.logLines.length > AUDIO_LOG_LINES) this.logLines.shift();
+  }
+
+  /** What the audio output did lately, oldest first, with a first line saying where the app runs. */
+  audioLog(): string[] {
+    return [audioEnvironment(), ...this.logLines];
   }
 
   /** Tells the screen when the sound was interrupted, could not be started, or is fine again. */
@@ -243,22 +271,39 @@ export class ClickEngine {
   setAudioStatus(status: AudioStatus): void {
     if (status === this.audioStatus) return;
     this.audioStatus = status;
+    if (status === 'blocked') this.blockedInARow++;
     for (const l of this.audioListeners) l(status);
   }
 
   /**
    * Replaces a context that was interrupted (see `stale`) while nothing plays. The decoded voices carry over.
-   * Cancels a start() that is still waiting on the old context.
+   * Cancels a start() that is still waiting on the old context. Left alone while a start is bringing the sound up:
+   * that start decides for itself when to rebuild.
    */
   private renew(): void {
-    if (!this.ctx || !this.stale || this.playing) return;
+    if (!this.ctx || !this.stale || this.playing || this.bringing) return;
+    this.release();
+    this.run++;
+  }
+
+  /**
+   * Lets go of the audio output; the next unlock() makes a new one. On iOS everything that holds the phone's audio
+   * goes first and at once, in this order (see recover.ts): the session type, the media element, the context.
+   */
+  private release(): void {
     const old = this.ctx;
     this.ctx = null;
     this.out = null;
     this.stale = false;
-    this.run++;
-    // after the fade-out of a stop() that came just before
-    setTimeout(() => { void old.close().catch(() => undefined); }, 100);
+    if (isIOS()) {
+      setAudioSessionType('auto');
+      dropKicker();
+      if (old) void old.close().catch(() => undefined);
+    } else if (old) {
+      // after the fade-out of a stop() that came just before
+      setTimeout(() => { void old.close().catch(() => undefined); }, 100);
+    }
+    if (old) this.note('audio output released');
   }
 
   subscribe(listener: Listener): () => void {
@@ -272,15 +317,89 @@ export class ClickEngine {
     if (this.playing) this.stop(false);
     this.renew();                  // before the token: replacing the context cancels older starts, not this one
     const token = ++this.run;
-    let ctx: AudioContext;
+    // Must be reached without awaiting anything: the context is made and resumed inside the touch that asked.
+    const ctx = await this.bringUp(token, false);
+    if (!ctx) return false;        // cancelled, or the phone does not give the sound (audioStatus says which)
+    if (!(await this.begin(ctx, opts, token))) return false;
+    this.watchStart(ctx, token, opts);
+    return true;
+  }
+
+  /**
+   * A running audio output, or null (the start was cancelled, or the phone will not give the sound: 'blocked').
+   *
+   * Round 0 is the ordinary case: resume what is there or make a new context, at once. When the phone refuses or
+   * does not answer, the app does what closing and reopening it would do, by itself: it lets go of all its audio,
+   * waits a moment and builds the output again, more patiently each round (audioRecovery.rebuildPausesMs), and
+   * checks that the clock of what it got really moves. `verify` asks for that check in round 0 too.
+   */
+  private async bringUp(token: number, verify: boolean): Promise<AudioContext | null> {
+    const cfg = appConfig.playback.audioRecovery;
+    const gone = () => token !== this.run;
+    this.bringing++;
     try {
-      ctx = await this.unlock();
-    } catch {
-      // e.g. iOS: "Failed to start the audio device". Not trusted again; the next Play tries with a fresh one.
-      if (token === this.run) { this.stale = true; this.setAudioStatus('blocked'); }
+      for (let round = 0; round <= cfg.rebuildPausesMs.length; round++) {
+        if (round > 0) {
+          this.setAudioStatus('recovering');
+          this.release();
+          await sleep(cfg.rebuildPausesMs[round - 1]);
+          if (gone()) return null;
+          // last resort from the second rebuild on: also wake the phone's media output
+          if (round > 1 && isIOS()) kickAudioOutput();
+        }
+        try {
+          const ctx = await withTimeout(this.unlock(), cfg.resumeTimeoutMs, 'starting the audio output');
+          if (gone()) return null;
+          if (round === 0 && !verify) return ctx;
+          if (await this.clockRuns(ctx) || await this.shakeLoose(ctx)) {
+            if (gone()) return null;
+            this.stale = false;
+            this.note(`the sound is back (${round === 0 ? 'same audio output' : `rebuild ${round}`})`);
+            return ctx;
+          }
+          this.note(`${round === 0 ? 'audio output' : `rebuild ${round}`}: says ${ctx.state}, but its clock stands still`);
+        } catch (err) {
+          this.note(`${round === 0 ? 'start' : `rebuild ${round}`} refused: ${errorText(err)}`);
+        }
+        if (gone()) return null;
+      }
+      // Not trusted again: the next Play starts over with a fresh one, inside its own touch.
+      this.stale = true;
+      this.note('no sound: the phone does not give the audio output');
+      this.setAudioStatus('blocked');
+      return null;
+    } finally {
+      this.bringing--;
+    }
+  }
+
+  /** True when the context's clock moves: sound is really being produced, whatever state it reports. */
+  private async clockRuns(ctx: AudioContext): Promise<boolean> {
+    const first = ctx.currentTime;
+    const until = Date.now() + appConfig.playback.audioRecovery.clockCheckMs;
+    while (Date.now() < until) {
+      await sleep(25);
+      if (clockMoved(first, ctx.currentTime)) return true;
+    }
+    return false;
+  }
+
+  /** A context that says 'running' with a clock that stands still: suspending and resuming it often shakes it loose. */
+  private async shakeLoose(ctx: AudioContext): Promise<boolean> {
+    const cfg = appConfig.playback.audioRecovery;
+    try {
+      await withTimeout(ctx.suspend(), cfg.resumeTimeoutMs, 'suspending the audio output');
+      await sleep(cfg.nudgeMs);
+      await withTimeout(ctx.resume(), cfg.resumeTimeoutMs, 'resuming the audio output');
+      return await this.clockRuns(ctx);
+    } catch (err) {
+      this.note(`suspend and resume did not help: ${errorText(err)}`);
       return false;
     }
-    if (token !== this.run) return false;
+  }
+
+  /** Starts the click on a running audio output. False when a stop() or a newer start() cancelled this one. */
+  private async begin(ctx: AudioContext, opts: PlayOptions, token: number): Promise<boolean> {
     await Promise.all([this.voices.ready(), this.clicks.ready()]);
     if (token !== this.run) return false;
     this.out = ctx.createGain();
@@ -297,24 +416,31 @@ export class ClickEngine {
     cancelAnimationFrame(this.raf);
     this.raf = requestAnimationFrame(this.draw);
     this.setAudioStatus('ok');
-    this.watchStart(ctx, token);
     return true;
   }
 
   /**
    * A phone that will not start its audio device leaves the context 'running' with a clock that stands still:
-   * the screen would show a playing click in silence. Checked once, shortly after the start.
+   * the screen would show a playing click in silence. Checked once, shortly after the start. Then the app gets
+   * the sound back by itself (bringUp) and starts the same thing again from its beginning.
    */
-  private watchStart(ctx: AudioContext, token: number): void {
+  private watchStart(ctx: AudioContext, token: number, opts: PlayOptions): void {
     const startedAt = ctx.currentTime;
     const timer = setTimeout(() => {
       if (token !== this.run || !this.playing || ctx !== this.ctx) return;
-      if (clockMoved(startedAt, ctx.currentTime)) return;
-      this.stale = true;
+      if (clockMoved(startedAt, ctx.currentTime)) { this.blockedInARow = 0; return; }   // sound for certain
+      this.note('started, but the clock of the audio output stands still');
       this.stop(false);
-      this.setAudioStatus('blocked');
-    }, 800);
+      void this.recoverAndStart(opts);
+    }, appConfig.playback.audioRecovery.startWatchMs);
     (timer as unknown as { unref?: () => void }).unref?.();
+  }
+
+  private async recoverAndStart(opts: PlayOptions): Promise<void> {
+    const token = ++this.run;
+    this.setAudioStatus('recovering');
+    const ctx = await this.bringUp(token, true);
+    if (ctx && (await this.begin(ctx, opts, token))) this.blockedInARow = 0;   // bringUp saw its clock move
   }
 
   /** Sets up the playback state of a song (or free play) from its first bar (count-in included). */
@@ -356,6 +482,7 @@ export class ClickEngine {
     if (this.switchTimer) clearTimeout(this.switchTimer);
     this.switchTimer = null;
     this.run++;                    // also cancels a start() that is still waiting for audio or voices
+    if (this.audioStatus === 'recovering') this.setAudioStatus('ok');   // stopped while the sound was being brought back
     if (!this.playing) return;
     this.playing = false;
     this.stopTimer();
@@ -409,24 +536,35 @@ export class ClickEngine {
   }
   get holding(): boolean { return this.hold; }
 
-  /** Free play: tempo and meter changes apply at the next bar line. */
+  /**
+   * Free play: a new tempo is heard from the next click that is scheduled, so that sliding or stepping it can be
+   * followed by ear; a new time waits for the next bar line (and brings its tempo with it).
+   */
   setFree(bpm: number, meter: MeterName): void {
     if (!this.opts || this.opts.track) return;
+    if (this.playing && meter === this.opts.meter) this.bpm = bpm;
     this.opts.bpm = bpm;
     this.opts.meter = meter;
   }
 
-  /** Song mode while playing: the song tempo as written in the track that was started (before setTempoScale). */
-  get writtenBpm(): number | null { return this.playing && this.opts?.track ? this.opts.track.bpm : null; }
+  /**
+   * While playing: the tempo the click was started with, before setTempoScale. A song: its tempo as written in the
+   * track; a click without sections (track: null): the tempo that was handed in.
+   */
+  get writtenBpm(): number | null {
+    if (!this.playing || !this.opts) return null;
+    return this.opts.track ? this.opts.track.bpm : this.opts.bpm;
+  }
   get tempoFactor(): number { return this.tempoScale; }
 
   /**
-   * Song mode while playing: from the next click that is scheduled, everything plays this much faster (> 1) or
-   * slower (< 1) than written. Sections with a tempo of their own and gradual changes keep their proportions.
-   * Clicks already scheduled (the look-ahead, a few tenths of a second) keep their time. Every start resets it.
+   * While playing: from the next click that is scheduled, everything plays this much faster (> 1) or slower (< 1)
+   * than it was started. In a song, sections with a tempo of their own and gradual changes keep their proportions;
+   * a click without sections simply runs at the new tempo. Clicks already scheduled (the look-ahead, a few tenths
+   * of a second) keep their time. Every start resets it.
    */
   setTempoScale(factor: number): void {
-    if (!this.playing || !this.opts?.track || !Number.isFinite(factor) || factor <= 0) return;
+    if (!this.playing || !this.opts || !Number.isFinite(factor) || factor <= 0) return;
     this.tempoScale = Math.min(4, Math.max(0.25, factor));
   }
 

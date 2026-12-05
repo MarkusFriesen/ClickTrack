@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ClickEngine, type AudioStatus, type CountIn, type Frame } from '@/lib/audio/engine';
+import { isIOS } from '@/lib/audio/recover';
 import type { ClickLevel, MeterName, SectionKind, Track } from '@/lib/track';
 import { getPref, setPref } from './offline';
 import { appConfig } from '@/lib/app-config';
@@ -114,7 +115,12 @@ export function usePlayer(settings: PlayerSettings, onEnded?: () => void) {
     const e = getEngine();
     e.onEnded = () => { setPlaying(false); endedRef.current?.(); };
     // the engine stopped the click itself because the phone took the sound away: show Play again
-    const offAudio = e.onAudioStatus((status) => { if (status !== 'ok') setPlaying(false); });
+    // ('recovering': the engine is getting the sound back by itself and then starts; the button stays as it is.
+    // 'ok' again: it did, or the notice was dismissed, so show what the engine is really doing.)
+    const offAudio = e.onAudioStatus((status) => {
+      if (status === 'ok') setPlaying(e.playing);
+      else if (status !== 'recovering') setPlaying(false);
+    });
     return () => {
       offAudio();
       e.onEnded = null;
@@ -154,8 +160,10 @@ export function usePlayer(settings: PlayerSettings, onEnded?: () => void) {
   // resumes a running click, or replaces the interrupted context while stopped). Cheap when audio is fine.
   useEffect(() => {
     const unlock = () => { void getEngine().unlock().then(() => getEngine().voices.ready()).catch(() => undefined); };
-    window.addEventListener('pointerdown', unlock);
-    window.addEventListener('click', unlock, true);   // iOS counts the click, not the touch going down
+    // iOS counts the click, not the touch going down: asking there is not honoured, and a request left hanging from
+    // it gets in the way of the one the click makes. Elsewhere the touch going down gives a head start.
+    if (!isIOS()) window.addEventListener('pointerdown', unlock);
+    window.addEventListener('click', unlock, true);
     return () => {
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('click', unlock, true);
