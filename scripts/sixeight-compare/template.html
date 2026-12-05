@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6/8 Count-in Compare</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --card: #fffdf8; --ink: #1d1b16; --muted: #6b665c; --line: #ddd6c8;
+    --brass: #a8741a; --brass-soft: #f1e3c4; --spoken: #2f5d8a; --spoken-soft: #dce7f2; --now: #8a8578;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #16150f; --card: #201e17; --ink: #efe9dc; --muted: #a39d8f; --line: #3a362b;
+            --brass: #e0a640; --brass-soft: #4a3a1a; --spoken: #8db8e3; --spoken-soft: #22364a; --now: #8a8578; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .lede { color: var(--muted); margin: 0 0 16px; max-width: 70ch; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; padding: 10px 14px; background: var(--card);
+              border: 1px solid var(--line); border-radius: 10px; margin-bottom: 16px; }
+  .controls label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  .controls select { font: inherit; padding: 2px 6px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; }
+  .grid { display: grid; grid-template-columns: 150px repeat(3, 1fr); gap: 10px; }
+  .head { font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 0 4px; }
+  .head small { display: block; text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .tempo { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .tempo b { font-size: 17px; display: block; }
+  .tempo input { width: 64px; font: inherit; font-weight: 600; padding: 2px 4px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; }
+  .tempo .meta { color: var(--muted); font-size: 12.5px; }
+  .cell { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .cell.playing { border-color: var(--brass); box-shadow: 0 0 0 1px var(--brass); }
+  .row1 { display: flex; gap: 10px; align-items: center; }
+  button.play { width: 38px; height: 38px; flex: none; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; font-size: 15px; }
+  button.play:hover { border-color: var(--brass); }
+  .cell.playing button.play { background: var(--brass); color: var(--card); border-color: var(--brass); }
+  .note { font-size: 12.5px; color: var(--muted); }
+  .note.warn { color: var(--brass); }
+  .bars { display: flex; gap: 6px; flex-wrap: wrap; }
+  .bar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; padding: 3px; border-radius: 6px; border: 1px dashed var(--line); flex: 1 1 120px; min-width: 120px; }
+  .bar.song { border-style: solid; opacity: .75; }
+  .tick { height: 30px; border-radius: 4px; background: var(--bg); display: grid; place-items: center; font-weight: 700; font-size: 14px; color: var(--spoken); position: relative; }
+  .tick.said { background: var(--spoken-soft); }
+  .tick.acc::after { content: ""; position: absolute; top: 2px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--muted); }
+  .tick.on { background: var(--brass); color: var(--card); }
+  .legend { color: var(--muted); font-size: 12.5px; margin-top: 14px; }
+  @media (max-width: 760px) {
+    .grid { grid-template-columns: 1fr; }
+    .head { display: none; }
+    .cell::before { content: attr(data-label); font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>6/8 count-in: Now vs A vs B</h1>
+  <p class="lede">Each cell plays the count-in, then 2 bars of song clicks so you can feel the landing. It uses the team's
+    recorded count voice and the app's click sounds, with all six 8ths clicking and the first one accented.
+    Tempo means 8ths per minute, as in the app. Click a tempo number to change it.</p>
+
+  <div class="controls">
+    <label>Count-in bars
+      <select id="countIn"><option value="1">1</option><option value="2" selected>2</option></select></label>
+    <label><input type="checkbox" id="cut" checked> A: each count word cuts off the one before</label>
+    <label><input type="checkbox" id="noFallback"> A: no fallback to B when very fast</label>
+    <label><input type="checkbox" id="loop"> Loop</label>
+  </div>
+
+  <div class="grid" id="grid">
+    <div></div>
+    <div class="head">Now<small>dotted quarters above 120</small></div>
+    <div class="head">A: pickup<small>6 · · 4 5 6 | 1 · · 4 5 6</small></div>
+    <div class="head">B: two-bar unit<small>4 · · 2 · · | 3 · · 4 · ·</small></div>
+  </div>
+  <p class="legend">Blue numbers are spoken. The dot marks the accented click. The dashed boxes are the count-in, the solid ones the first song bars.
+    Space bar stops playback.</p>
+</main>
+
+<script>
+const VOICE = /*VOICE*/{};
+const CLICK = { freq: [1000, 1000, 1600], gain: [0.18, 0.6, 0.9], decay: 0.03, stop: 0.04 };
+const MIN_COUNT_GAP = 0.5;    // the app's minCountGapSeconds
+const A_MIN_GAP = 0.28;       // below this A falls back to B
+const SONG_BARS = 2;
+const TEMPOS = [
+  { name: 'Slow', bpm: 100 },
+  { name: 'Medium', bpm: 140 },
+  { name: 'Fast', bpm: 190 },
+  { name: 'Very fast', bpm: 240 },
+];
+
+let ctx = null, buffers = {}, current = null;
+const $ = (id) => document.getElementById(id);
+
+async function audio() {
+  if (ctx) return ctx;
+  ctx = new AudioContext();
+  await Promise.all(Object.entries(VOICE.words).map(async ([w, b64]) => {
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    buffers[w] = await ctx.decodeAudioData(bytes.buffer);
+  }));
+  return ctx;
+}
+
+/** Spoken word per 8th tick of the count-in, as a list per bar (null = silent), plus how many count-in bars. */
+function plan(scheme, bpm, countIn, opts) {
+  const tick = 60 / bpm;
+  const slow = tick >= MIN_COUNT_GAP;
+  let bars = countIn, note = '', kind = scheme;
+  if (scheme === 'A' && !slow && tick < A_MIN_GAP && !opts.noFallback) { kind = 'B'; note = `8th is ${(tick * 1000).toFixed(0)} ms, less than ${A_MIN_GAP * 1000}: falls back to B`; }
+  const words = [];
+  if (slow) {
+    // all three schemes: today's behaviour, every 8th spoken, the first bar opens with "6"
+    for (let b = 0; b < bars; b++) words.push([1, 2, 3, 4, 5, 6].map((n, i) => (b === 0 && i === 0 ? '6' : String(n))));
+    if (scheme !== 'now') note ||= 'Unchanged: slow enough to speak every 8th';
+  } else if (kind === 'now') {
+    for (let b = 0; b < bars; b++) words.push([b === 0 ? '2' : '1', null, null, '2', null, null]);
+  } else if (kind === 'A') {
+    for (let b = 0; b < bars; b++) words.push([b === 0 ? '6' : '1', null, null, '4', '5', '6']);
+  } else {
+    if (bars < 2) { bars = 2; note ||= '1-bar count-in becomes 2 bars'; }
+    let n = 0;
+    for (let b = 0; b < bars; b++) {
+      const row = [null, null, null, null, null, null];
+      for (const i of [0, 3]) { const c = (n % 4) + 1; row[i] = n === 0 ? '4' : String(c); n++; }
+      words.push(row);
+    }
+  }
+  return { words, bars, tick, note, cut: kind === 'A' && !slow && opts.cut };
+}
+
+function click(t, level) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.value = CLICK.freq[level];
+  g.gain.setValueAtTime(CLICK.gain[level], t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + CLICK.decay);
+  o.connect(g).connect(ctx.destination);
+  o.start(t); o.stop(t + CLICK.stop);
+  return o;
+}
+
+function say(word, t, prev, cut) {
+  const buf = buffers[word]; if (!buf) return null;
+  const s = ctx.createBufferSource(), g = ctx.createGain();
+  s.buffer = buf; g.gain.value = 0.9;
+  s.connect(g).connect(ctx.destination);
+  const lead = Math.min(0.3, Math.max(0, VOICE.lead[word] ?? 0));
+  const when = Math.max(ctx.currentTime, t - lead);
+  s.start(when);
+  // cut the previous word with a short fade where this one starts
+  if (cut && prev) { prev.g.gain.setValueAtTime(0.9, when - 0.015); prev.g.gain.linearRampToValueAtTime(0, when); prev.s.stop(when + 0.01); }
+  return { s, g };
+}
+
+function stop() {
+  if (!current) return;
+  current.nodes.forEach((n) => { try { n.stop(); } catch {} });
+  cancelAnimationFrame(current.raf);
+  clearTimeout(current.loopTimer);
+  current.cell.classList.remove('playing');
+  current.cell.querySelector('button.play').textContent = '▶';
+  current.cell.querySelectorAll('.tick.on').forEach((e) => e.classList.remove('on'));
+  current = null;
+}
+
+async function play(cell, scheme, row) {
+  const wasMe = current?.cell === cell;
+  stop();
+  if (wasMe) return;
+  await audio();
+  if (ctx.state === 'suspended') await ctx.resume();
+  const p = plan(scheme, row.bpm, Number($('countIn').value), { cut: $('cut').checked, noFallback: $('noFallback').checked });
+  render(cell, p);
+  const start = ctx.currentTime + 0.25, nodes = [], ticks = [];
+  let prev = null;
+  const total = (p.bars + SONG_BARS) * 6;
+  for (let k = 0; k < total; k++) {
+    const t = start + k * p.tick, i = k % 6, b = Math.floor(k / 6);
+    nodes.push(click(t, i === 0 ? 2 : 1));
+    if (b < p.bars) {
+      const w = p.words[b][i];
+      if (w) { const v = say(w, t, prev, p.cut); if (v) { nodes.push(v.s); prev = v; } }
+    }
+    ticks.push(t);
+  }
+  const els = cell.querySelectorAll('.tick');
+  cell.classList.add('playing');
+  cell.querySelector('button.play').textContent = '■';
+  current = { cell, nodes, raf: 0, loopTimer: 0 };
+  const end = start + total * p.tick;
+  const frame = () => {
+    const now = ctx.currentTime - (ctx.outputLatency || 0);
+    let k = -1; while (k + 1 < ticks.length && ticks[k + 1] <= now) k++;
+    els.forEach((e, j) => e.classList.toggle('on', j === k));
+    if (now < end) current.raf = requestAnimationFrame(frame);
+  };
+  current.raf = requestAnimationFrame(frame);
+  current.loopTimer = setTimeout(() => {
+    const c = current?.cell; stop();
+    if ($('loop').checked && c) play(c, scheme, row);
+  }, (end - ctx.currentTime + 0.1) * 1000);
+}
+
+function render(cell, p) {
+  cell.querySelector('.note').textContent = p.note;
+  cell.querySelector('.note').className = 'note' + (p.note.includes('falls back') || p.note.includes('becomes') ? ' warn' : '');
+  const box = cell.querySelector('.bars');
+  box.innerHTML = '';
+  for (let b = 0; b < p.bars + SONG_BARS; b++) {
+    const bar = document.createElement('div');
+    bar.className = 'bar' + (b >= p.bars ? ' song' : '');
+    for (let i = 0; i < 6; i++) {
+      const t = document.createElement('div');
+      const w = b < p.bars ? p.words[b][i] : null;
+      t.className = 'tick' + (w ? ' said' : '') + (i === 0 ? ' acc' : '');
+      t.textContent = w ?? '';
+      bar.appendChild(t);
+    }
+    box.appendChild(bar);
+  }
+}
+
+function build() {
+  const grid = $('grid');
+  for (const row of TEMPOS) {
+    const head = document.createElement('div');
+    head.className = 'tempo';
+    head.innerHTML = `<b>${row.name}</b><input type="number" min="40" max="320" value="${row.bpm}"> <span class="meta">BPM</span><div class="meta"></div>`;
+    const meta = head.querySelector('div.meta');
+    const cells = [];
+    const refresh = () => {
+      const tick = 60 / row.bpm;
+      meta.textContent = `8th = ${(tick * 1000).toFixed(0)} ms · felt in 2 at ${(row.bpm / 3).toFixed(0)}`;
+      const opts = { cut: $('cut').checked, noFallback: $('noFallback').checked };
+      cells.forEach(([cell, s]) => render(cell, plan(s, row.bpm, Number($('countIn').value), opts)));
+    };
+    head.querySelector('input').addEventListener('change', (e) => { row.bpm = Math.min(320, Math.max(40, Number(e.target.value) || row.bpm)); e.target.value = row.bpm; stop(); refresh(); });
+    grid.appendChild(head);
+    for (const [s, label] of [['now', 'Now'], ['A', 'A: pickup'], ['B', 'B: two-bar unit']]) {
+      const cell = document.createElement('div');
+      cell.className = 'cell'; cell.dataset.label = `${label} · ${row.name}`;
+      cell.innerHTML = `<div class="row1"><button class="play" aria-label="Play ${label} at ${row.name}">▶</button><span class="note"></span></div><div class="bars"></div>`;
+      cell.querySelector('button').addEventListener('click', () => play(cell, s, row));
+      grid.appendChild(cell);
+      cells.push([cell, s]);
+    }
+    row.refresh = refresh;
+    refresh();
+  }
+  for (const id of ['countIn', 'cut', 'noFallback']) $(id).addEventListener('change', () => { stop(); TEMPOS.forEach((r) => r.refresh()); });
+  document.addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); stop(); } });
+}
+build();
+</script>
+</body>
+</html>

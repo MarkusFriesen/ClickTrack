@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your voice in ClickTrack: before and after</title>
+<style>
+  :root {
+    --bg: #f6f3ec; --card: #fffdf8; --ink: #24201a; --soft: #6b6357; --line: #ddd5c6;
+    --before: #5f6b7a; --after: #a1561c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1b1915; --card: #25221d; --ink: #efe9dc; --soft: #a59c8c; --line: #3a352d; --before: #9fb0c4; --after: #e39a55; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 28px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 6px; text-wrap: balance; }
+  h2 { font-size: 1.15rem; margin: 36px 0 4px; }
+  p { margin: 6px 0; max-width: 68ch; }
+  .soft { color: var(--soft); }
+  .note { border-left: 3px solid var(--after); padding: 6px 12px; margin: 14px 0; background: var(--card); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-top: 12px; overflow-x: auto; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .row:first-child { border-top: 0; }
+  .num { font-size: 1.7rem; font-weight: 700; width: 1.4ch; text-align: center; font-variant-numeric: tabular-nums; }
+  .name { width: 8.5ch; color: var(--soft); }
+  .name b { color: var(--ink); font-weight: 600; }
+  .name.wide { width: 13ch; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; padding: 8px 14px; min-height: 42px; border: 2px solid var(--c); background: transparent; color: var(--c); font-weight: 600; }
+  button small { display: block; font-weight: 400; font-size: .72rem; line-height: 1.2; }
+  button.before { --c: var(--before); }
+  button.after { --c: var(--after); }
+  button:hover { background: color-mix(in srgb, var(--c) 12%, transparent); }
+  button:focus-visible { outline: 3px solid color-mix(in srgb, var(--c) 55%, transparent); outline-offset: 2px; }
+  button.playing { background: var(--c); color: var(--card); }
+  button.stop { --c: var(--soft); }
+  label.toggle { display: inline-flex; gap: 8px; align-items: center; margin: 10px 0 0; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-color: var(--after); flex: none; }
+  .tones { position: sticky; top: 0; z-index: 1; background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--after); border-radius: 0 10px 10px 0; padding: 10px 14px; margin: 16px 0 0; }
+  .tones strong { display: block; margin-bottom: 4px; }
+  .tones label { display: inline-flex; gap: 8px; align-items: center; margin: 4px 18px 4px 0; cursor: pointer; }
+  .tones small { color: var(--soft); }
+  .tempo { width: 13ch; }
+  .tempo b { font-variant-numeric: tabular-nums; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 10px; text-align: right; border-top: 1px solid var(--line); white-space: nowrap; }
+  th { font-weight: 600; color: var(--soft); border-top: 0; vertical-align: bottom; white-space: normal; }
+  th:first-child, td:first-child { text-align: left; }
+  td.b { color: var(--before); } td.a { color: var(--after); font-weight: 600; }
+  tr.first td { border-top: 2px solid var(--line); }
+  #error { display: none; color: #b3261e; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Your voice in ClickTrack: before and after</h1>
+  <p class="soft">Your two recordings, cut into words: the numbers one to eight and the ten section names. <b>After</b> is what <code>scripts/split-countdown.mjs</code> makes from them. For the numbers, <b>Before</b> is the first cut the app used; for the section names it is the generated voice “Nova” that your recording replaces.</p>
+  <p class="note">Nobody but you can hear these files. Every change was made by measuring, so your ear decides. Headphones or the in-ears you use on stage are best.</p>
+  <p id="error">The audio data is missing. Run <code>node scripts/count-compare/build.mjs</code> in the project folder, then reload.</p>
+
+  <div class="tones" id="tones"><strong>How clear should “After” sound?</strong></div>
+  <p class="soft">This choice applies to every After button on the page. Your recordings hold very little above 4 kHz, which is why they sound duller than the generated voice; the treble can be lifted, but what was never recorded cannot be added.</p>
+
+  <h2>Each number on its own</h2>
+  <p class="soft">With the click on, it sounds where the app puts the beat.</p>
+  <label class="toggle"><input type="checkbox" id="withClick"> Play a click on the beat</label>
+  <div class="card" id="words"></div>
+
+  <h2>Each section name on its own</h2>
+  <p class="soft">The click toggle above applies here too. A section name is spoken on the first beat of the bar before the section starts.</p>
+  <div class="card" id="sections"></div>
+
+  <h2>In tempo, as the app counts in</h2>
+  <p class="soft">Two bars the way the app speaks them (“4 2 3 4 | 1 2 3 4”), then one bar of click. Listen for whether each number sits on its click and whether the words run into each other. “Two” and “three” start earlier than in Before: there, their vowels came 75 and 42 ms after the click. The last row counts in once and then speaks all ten section names, one per bar: listen for whether numbers and names sound like one voice at one level.</p>
+  <div class="card" id="tempo"></div>
+  <p><button class="stop" id="stop">Stop</button></p>
+
+  <h2>What was measured</h2>
+  <p class="soft">After = the version in the app now. Consonant = the sound before the first vowel (“f” in four, “k” in chorus). Its level is given against the loudest part of the word. Loudness is a perceived-loudness figure for the vowel; equal numbers should sound equally loud. Beat offset is how long before the click the app starts the file; the last column is where the vowel then lands (0 = on the click).</p>
+  <div class="card"><table id="figures"></table></div>
+  <p class="soft" id="built"></p>
+</main>
+
+<script src="data.js"></script>
+<script>
+(() => {
+  const D = window.COUNT_DATA;
+  if (!D) { document.getElementById('error').style.display = 'block'; return; }
+  const NAMES = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight',
+    intro: 'Intro', verse: 'Verse', prechorus: 'Pre-Chorus', chorus: 'Chorus', bridge: 'Bridge', instrumental: 'Instrumental',
+    interlude: 'Interlude', tag: 'Tag', outro: 'Outro', ending: 'Ending' };
+  const VERSIONS = [{ id: 'before', label: 'Before', cls: 'before' }, { id: 'after', label: 'After', cls: 'after' }];
+  const NAME_VERSIONS = [{ ...VERSIONS[0], note: 'generated voice' }, { ...VERSIONS[1], note: 'your voice' }];
+  const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
+
+  // which tone "After" plays in; the first one is what the app ships
+  let tone = D.tones[0];
+  const tones = document.getElementById('tones');
+  D.tones.forEach((t, i) => {
+    const label = el('label', '', `<input type="radio" name="tone"${i ? '' : ' checked'}> <span><b>${t.label}</b> <small>${t.note}</small></span>`);
+    label.querySelector('input').onchange = () => { tone = t; stop(); };
+    tones.append(label);
+  });
+  const entry = (version, word) => (version === 'before' ? D.before : tone.words)[word];
+
+  let ctx = null, live = [], timer = 0, lit = null;
+  const decoded = new Map();
+  const decode = (e) => {
+    if (!decoded.has(e)) {
+      const bin = atob(e.audio), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      decoded.set(e, ctx.decodeAudioData(bytes.buffer));
+    }
+    return decoded.get(e);
+  };
+  function stop() {
+    for (const node of live) { try { node.stop(); } catch { /* already ended */ } }
+    live = [];
+    clearTimeout(timer);
+    lit?.classList.remove('playing');
+    lit = null;
+  }
+  // same click and voice level as the app (src/lib/audio/engine.ts, voices.ts)
+  function click(time, downbeat) {
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.frequency.value = downbeat ? 1600 : 1000;
+    gain.gain.setValueAtTime(downbeat ? 0.9 : 0.6, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.03);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(time); osc.stop(time + 0.04);
+    live.push(osc);
+  }
+  function say(buffer, time, beatOffset) {
+    const src = ctx.createBufferSource(), gain = ctx.createGain();
+    src.buffer = buffer;
+    gain.gain.value = 0.9;
+    src.connect(gain).connect(ctx.destination);
+    src.start(time - beatOffset);
+    live.push(src);
+  }
+  /** events: [{ beat, word?, downbeat? }], spb: seconds per beat */
+  async function play(button, version, events, spb, withClick) {
+    stop();
+    ctx ??= new AudioContext();
+    await ctx.resume();
+    const spoken = events.filter((e) => e.word).map((e) => ({ ...e, entry: entry(version, e.word) }));
+    const buffers = await Promise.all(spoken.map((e) => decode(e.entry)));
+    stop();
+    lit = button; button.classList.add('playing');
+    const t0 = ctx.currentTime + 0.4;
+    spoken.forEach((e, i) => say(buffers[i], t0 + e.beat * spb, e.entry.beatOffset));
+    if (withClick) events.forEach((e) => click(t0 + e.beat * spb, e.downbeat));
+    const last = Math.max(...events.map((e) => e.beat));
+    timer = setTimeout(stop, (0.4 + last * spb + 0.9) * 1000);
+  }
+
+  // each word on its own
+  const withClick = document.getElementById('withClick');
+  const wordRows = (target, list, versions, head) => {
+    for (const word of list) {
+      const row = el('div', 'row');
+      row.append(...head(word));
+      for (const v of versions) {
+        const b = el('button', v.cls, v.label + (v.note ? `<small>${v.note}</small>` : ''));
+        b.onclick = () => play(b, v.id, [{ beat: 0, word, downbeat: true }], 1, withClick.checked);
+        row.append(b);
+      }
+      target.append(row);
+    }
+  };
+  wordRows(document.getElementById('words'), D.numbers, VERSIONS, (n) => [el('div', 'num', n), el('div', 'name', `<b>${NAMES[n]}</b>`)]);
+  wordRows(document.getElementById('sections'), D.sections, NAME_VERSIONS, (w) => [el('div', 'name wide', `<b>${NAMES[w] ?? w}</b>`)]);
+
+  // in tempo
+  const countIn = ['4', '2', '3', '4', '1', '2', '3', '4'].map((word, beat) => ({ beat, word, downbeat: beat % 4 === 0 }))
+    .concat([8, 9, 10, 11, 12].map((beat) => ({ beat, downbeat: beat % 4 === 0 })));
+  const allEight = D.numbers.map((word, beat) => ({ beat, word, downbeat: beat === 0 })).concat([{ beat: 8, downbeat: true }]);
+  const allNames = ['1', '2', '3', '4'].map((word, beat) => ({ beat, word, downbeat: beat === 0 }));
+  for (let bar = 1; bar <= D.sections.length + 1; bar++) {
+    for (let beat = 0; beat < (bar > D.sections.length ? 1 : 4); beat++) allNames.push({ beat: bar * 4 + beat, word: beat === 0 ? D.sections[bar - 1] : undefined, downbeat: beat === 0 });
+  }
+  const tempo = document.getElementById('tempo');
+  const tempoRow = (title, sub, events, bpm) => {
+    const row = el('div', 'row');
+    row.append(el('div', 'name tempo', `<b>${title}</b><br>${sub}`));
+    for (const v of VERSIONS) {
+      const b = el('button', v.cls, v.label);
+      b.onclick = () => play(b, v.id, events, 60 / bpm, true);
+      row.append(b);
+    }
+    tempo.append(row);
+  };
+  for (const bpm of [80, 120, 160]) tempoRow(`${bpm} BPM`, '4 2 3 4 | 1 2 3 4', countIn, bpm);
+  tempoRow('110 BPM', '1 to 8 in a row', allEight, 110);
+  tempoRow('120 BPM', '1 2 3 4, then every section name', allNames, 120);
+  document.getElementById('stop').onclick = stop;
+
+  // figures
+  const ms = (v) => Math.round(v * 1000), dB = (v) => (v == null ? '–' : v.toFixed(1));
+  const late = (e) => { const d = ms(e.measured.vowelOnset - e.beatOffset); return `${d > 0 ? '+' : ''}${d} ms`; };
+  const cells = (e) => [`${ms(e.measured.onsetLength)} ms`, e.measured.onsetDb == null ? '–' : `${dB(e.measured.onsetDb)} dB`, `${dB(e.measured.loudnessDb)} dB`, `${ms(e.measured.duration)} ms`, `${ms(e.beatOffset)} ms`, late(e)];
+  const table = document.getElementById('figures');
+  table.append(el('tr', '', '<th></th><th></th><th>Consonant length</th><th>Consonant level</th><th>Loudness</th><th>Word length</th><th>Beat offset</th><th>Vowel after the click</th>'));
+  for (const n of [...D.numbers, ...D.sections]) {
+    [['Before', 'b', D.before[n]], ['After', 'a', D.tones[0].words[n]]].forEach(([label, cls, e], i) => {
+      const name = D.numbers.includes(n) ? `<b>${n}</b> ${NAMES[n]}` : `<b>${NAMES[n] ?? n}</b>`;
+      table.append(el('tr', i ? '' : 'first', `<td>${i ? '' : name}</td><td class="${cls}">${label}</td>` + cells(e).map((c) => `<td class="${cls}">${c}</td>`).join('')));
+    });
+  }
+  document.getElementById('built').textContent = `Built ${new Date(D.built).toLocaleString()}. Rebuild with: node scripts/count-compare/build.mjs`;
+})();
+</script>
+</body>
+</html>
