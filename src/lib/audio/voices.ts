@@ -13,21 +13,53 @@ export const BUILT_IN_VOICE_URL = '/voices/nova/';
 export const COUNT_VOICE_URL = '/voices/count/';
 export const SECTION_VOICE_URL = '/voices/sections/';
 const isNumber = (word: string) => /^[1-8]$/.test(word);
-/** manifest.json of a folder of the team's voice: seconds from each file's start to its vowel, which goes on the beat. */
-interface VoiceManifest { beatOffset?: Record<string, number> }
+/**
+ * manifest.json of a folder of the team's voice: seconds from each file's start to its vowel, which goes on the beat.
+ */
+interface VoiceManifest {
+  beatOffset?: Record<string, number>;
+}
 
 const NUMBER_WORDS: Record<string, string> = {
-  one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8',
-  eins: '1', zwei: '2', drei: '3', vier: '4', fuenf: '5', funf: '5', sechs: '6', sieben: '7', acht: '8',
+  one: '1',
+  two: '2',
+  three: '3',
+  four: '4',
+  five: '5',
+  six: '6',
+  seven: '7',
+  eight: '8',
+  eins: '1',
+  zwei: '2',
+  drei: '3',
+  vier: '4',
+  fuenf: '5',
+  funf: '5',
+  sechs: '6',
+  sieben: '7',
+  acht: '8',
 };
 
 /** offset: seconds skipped at the start; lead: seconds of the file played before the beat (soft consonants). */
-interface Voice { buffer: AudioBuffer; offset: number; lead: number; own: boolean }
-interface StoredRecording { word: string; fileName: string; bytes: ArrayBuffer }
+interface Voice {
+  buffer: AudioBuffer;
+  offset: number;
+  lead: number;
+  own: boolean;
+}
+interface StoredRecording {
+  word: string;
+  fileName: string;
+  bytes: ArrayBuffer;
+}
 
 /** Maps a file name ("Pre-Chorus.wav", "one.m4a", "3.wav") to the word it should replace, or null. */
 export function wordForFileName(fileName: string): string | null {
-  let name = fileName.replace(/\.[^.]+$/, '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+  let name = fileName
+    .replace(/\.[^.]+$/, '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[^a-z0-9]/g, '');
   name = NUMBER_WORDS[name] ?? name;
   return (VOICE_WORDS as readonly string[]).includes(name) ? name : null;
 }
@@ -62,43 +94,58 @@ export class VoiceBank {
   ready(): Promise<void> {
     const ctx = this.ctx;
     if (!ctx) return Promise.resolve();
-    this.loading ??= this.loadAll().then(() => { if (ctx === this.ctx) this.loaded = true; });
+    this.loading ??= this.loadAll().then(() => {
+      if (ctx === this.ctx) this.loaded = true;
+    });
     return this.loading;
   }
 
   private async loadAll(): Promise<void> {
     const ctx = this.ctx!;
     const manifest = (url: string): Promise<VoiceManifest | null> =>
-      fetch(`${url}manifest.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      fetch(`${url}manifest.json`)
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
     const [count, sections] = await Promise.all([manifest(COUNT_VOICE_URL), manifest(SECTION_VOICE_URL)]);
     const decode = async (url: string) => {
       const res = await fetch(url);
       if (!res.ok) throw new Error(String(res.status));
       return ctx.decodeAudioData(await res.arrayBuffer());
     };
-    await Promise.all(VOICE_WORDS.map(async (word) => {
-      try {
-        let voice: Voice;
-        const folder = isNumber(word) ? COUNT_VOICE_URL : SECTION_VOICE_URL;
-        const lead = (isNumber(word) ? count : sections)?.beatOffset?.[word];
-        if (typeof lead === 'number') {
-          try {
-            voice = { buffer: await decode(`${folder}${word}.wav`), offset: 0, lead: Math.min(0.3, Math.max(0, lead)), own: false };
-          } catch {
+    await Promise.all(
+      VOICE_WORDS.map(async (word) => {
+        try {
+          let voice: Voice;
+          const folder = isNumber(word) ? COUNT_VOICE_URL : SECTION_VOICE_URL;
+          const lead = (isNumber(word) ? count : sections)?.beatOffset?.[word];
+          if (typeof lead === 'number') {
+            try {
+              voice = {
+                buffer: await decode(`${folder}${word}.wav`),
+                offset: 0,
+                lead: Math.min(0.3, Math.max(0, lead)),
+                own: false,
+              };
+            } catch {
+              voice = { buffer: await decode(`${BUILT_IN_VOICE_URL}${word}.wav`), offset: 0, lead: 0, own: false };
+            }
+          } else {
             voice = { buffer: await decode(`${BUILT_IN_VOICE_URL}${word}.wav`), offset: 0, lead: 0, own: false };
           }
-        } else {
-          voice = { buffer: await decode(`${BUILT_IN_VOICE_URL}${word}.wav`), offset: 0, lead: 0, own: false };
+          if (!this.voices.get(word)?.own) this.voices.set(word, voice);
+        } catch {
+          /* missing word: it simply is not spoken */
         }
-        if (!this.voices.get(word)?.own) this.voices.set(word, voice);
-      } catch { /* missing word: it simply is not spoken */ }
-    }));
+      }),
+    );
     const stored = await idbGetAll<StoredRecording>('recordings').catch(() => []);
     for (const rec of stored) {
       try {
         const buffer = await ctx.decodeAudioData(rec.bytes.slice(0));
         this.voices.set(rec.word, { buffer, offset: leadingSilence(buffer), lead: 0, own: true });
-      } catch { /* undecodable: ignore */ }
+      } catch {
+        /* undecodable: ignore */
+      }
     }
   }
 
@@ -110,12 +157,14 @@ export class VoiceBank {
     const voice = this.voices.get(word);
     const ctx = this.ctx;
     if (!voice || !ctx) return;
-    const src = ctx.createBufferSource(), gain = ctx.createGain();
+    const src = ctx.createBufferSource(),
+      gain = ctx.createGain();
     src.buffer = voice.buffer;
     gain.gain.value = this.gain;
     src.connect(gain).connect(destination);
     // start early by the word's lead so its vowel lands on the beat; if that moment has passed, skip into the file
-    const when = time - voice.lead, now = ctx.currentTime;
+    const when = time - voice.lead,
+      now = ctx.currentTime;
     const start = Math.max(when, now);
     if (when >= now) src.start(when, voice.offset);
     else src.start(now, voice.offset + (now - when));
@@ -125,17 +174,25 @@ export class VoiceBank {
       const fade = appConfig.playback.voiceCutFadeSeconds;
       prev.gain.gain.setValueAtTime(this.gain, Math.max(now, start - fade));
       prev.gain.gain.linearRampToValueAtTime(0, Math.max(now, start));
-      try { prev.src.stop(Math.max(now, start) + 0.01); } catch { /* already stopped */ }
+      try {
+        prev.src.stop(Math.max(now, start) + 0.01);
+      } catch {
+        /* already stopped */
+      }
     }
     this.lastCuttable = { src, gain, ctx };
   }
 
   /** Stores recordings in IndexedDB (they work offline) and uses them from now on. */
   async addRecordings(files: File[]): Promise<{ added: string[]; skipped: string[] }> {
-    const added: string[] = [], skipped: string[] = [];
+    const added: string[] = [],
+      skipped: string[] = [];
     for (const file of files) {
       const word = wordForFileName(file.name);
-      if (!word || file.size > 5_000_000) { skipped.push(file.name); continue; }
+      if (!word || file.size > 5_000_000) {
+        skipped.push(file.name);
+        continue;
+      }
       try {
         const bytes = await file.arrayBuffer();
         if (this.ctx) {
@@ -144,7 +201,9 @@ export class VoiceBank {
         }
         await idbPut('recordings', { word, fileName: file.name, bytes } satisfies StoredRecording, word);
         added.push(word);
-      } catch { skipped.push(file.name); }
+      } catch {
+        skipped.push(file.name);
+      }
     }
     return { added, skipped };
   }

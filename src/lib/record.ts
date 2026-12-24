@@ -5,7 +5,10 @@ import { MAX_BARS, type Section, type SectionKind } from './track';
 import { appConfig } from './app-config';
 
 /** A recorded section start: the section begins with bar `bar` (1 = the first bar of the song). */
-export interface RecordMark { kind: SectionKind; bar: number }
+export interface RecordMark {
+  kind: SectionKind;
+  bar: number;
+}
 
 /** A track holds at most this many sections (see normalizeTrack). */
 export const MAX_MARKS = appConfig.limits.maxMarks;
@@ -64,15 +67,23 @@ export function numberSections<T extends { kind: SectionKind; n?: number }>(list
 }
 
 /** A section while recording: bars so far; `pending` = tapped, starts at a bar line still to come. */
-export interface LiveSection { kind: SectionKind; n?: number; bars: number; startBar: number; pending: boolean }
+export interface LiveSection {
+  kind: SectionKind;
+  n?: number;
+  bars: number;
+  startBar: number;
+  pending: boolean;
+}
 
 /** The sections as they stand at `currentBar` (the bar playing now; the last one counts the bars played so far). */
 export function liveSections(marks: readonly RecordMark[], currentBar: number): LiveSection[] {
-  return numberSections(marks.map((m, i) => {
-    const next = marks[i + 1];
-    const bars = next ? next.bar - m.bar : Math.max(0, currentBar - m.bar + 1);
-    return { kind: m.kind, bars, startBar: m.bar, pending: m.bar > currentBar };
-  }));
+  return numberSections(
+    marks.map((m, i) => {
+      const next = marks[i + 1];
+      const bars = next ? next.bar - m.bar : Math.max(0, currentBar - m.bar + 1);
+      return { kind: m.kind, bars, startBar: m.bar, pending: m.bar > currentBar };
+    }),
+  );
 }
 
 /**
@@ -90,7 +101,10 @@ export function finishRecording(marks: readonly RecordMark[], endBar: number): S
 }
 
 /** Keeps the lyrics of the old sections on the new ones with the same kind and number (in order of appearance). */
-export function carryLyrics<T extends { kind: SectionKind; n?: number; lyrics?: string }>(next: readonly T[], old: readonly { kind: SectionKind; n?: number; lyrics?: string }[]): T[] {
+export function carryLyrics<T extends { kind: SectionKind; n?: number; lyrics?: string }>(
+  next: readonly T[],
+  old: readonly { kind: SectionKind; n?: number; lyrics?: string }[],
+): T[] {
   const used = new Set<number>();
   return next.map((s) => {
     const i = old.findIndex((o, j) => !used.has(j) && o.lyrics && o.kind === s.kind && (o.n ?? 0) === (s.n ?? 0));

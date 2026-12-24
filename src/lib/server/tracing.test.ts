@@ -13,7 +13,12 @@ const excluded = picomatch(patterns, { contains: true, dot: true });
 
 test('tracing excludes keep the local data folder out of the build', () => {
   assert.ok(patterns.length > 0);
-  for (const p of ['../../../../data/clicktrack.sqlite', '../../../../data/clicktrack.sqlite-wal', '../../../../data/clicktrack.sqlite-shm', '../../../../data/countdown.wav']) {
+  for (const p of [
+    '../../../../data/clicktrack.sqlite',
+    '../../../../data/clicktrack.sqlite-wal',
+    '../../../../data/clicktrack.sqlite-shm',
+    '../../../../data/countdown.wav',
+  ]) {
     assert.equal(excluded(p), true, p);
   }
 });

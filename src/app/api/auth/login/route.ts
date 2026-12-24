@@ -14,7 +14,8 @@ interface CtLoginResult {
 }
 
 function credential(value: unknown, field: string): string {
-  if (typeof value !== 'string' || !value || value.length > appConfig.server.maxLoginFieldLength) throw new HttpError(400, `${field} is required`);
+  if (typeof value !== 'string' || !value || value.length > appConfig.server.maxLoginFieldLength)
+    throw new HttpError(400, `${field} is required`);
   return value;
 }
 
@@ -23,7 +24,8 @@ export async function POST(request: Request): Promise<Response> {
     const body = await readJsonObject(request);
     const username = credential(body.username, 'username');
     const password = credential(body.password, 'password');
-    if (body.rememberMe !== undefined && typeof body.rememberMe !== 'boolean') throw new HttpError(400, 'rememberMe must be a boolean');
+    if (body.rememberMe !== undefined && typeof body.rememberMe !== 'boolean')
+      throw new HttpError(400, 'rememberMe must be a boolean');
     const rememberMe = body.rememberMe === true;
 
     const { client, jar } = createChurchToolsClient();

@@ -13,7 +13,10 @@ export async function GET(_request: Request, ctx: { params: Promise<{ id: string
   return withChurchTools(async ({ client }) => {
     const eventId = parseEventId(id);
     const [event, songs] = await Promise.all([
-      client.get<Record<string, unknown>>(`/events/${eventId}`).then(toCtEvent).catch(() => ({ id: eventId, name: '', startDate: '', endDate: '' })),
+      client
+        .get<Record<string, unknown>>(`/events/${eventId}`)
+        .then(toCtEvent)
+        .catch(() => ({ id: eventId, name: '', startDate: '', endDate: '' })),
       loadSetlist(client, eventId),
     ]);
     return json<Setlist>({ event, songs, fetchedAt: new Date().toISOString() });

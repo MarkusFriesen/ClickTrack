@@ -2,9 +2,9 @@
 //
 // Importable from client and server code. No secrets, no environment variables (per-deployment settings such as
 // CHURCHTOOLS_URL, SESSION_SECRET or PORT stay in src/lib/server/config.ts). Only `import type` from other
-// modules, so nothing can import back into a cycle (src/lib/track.ts imports this file).
+// modules, so nothing can import back into a cycle (src/lib/track imports this file).
 //
-// Not here on purpose: the audio scheduler timing in src/lib/audio/engine.ts (look-ahead, timer, join margin, start
+// Not here on purpose: the audio scheduler timing in src/lib/audio (look-ahead, timer, join margin, start
 // delay, fade), storage keys and identifiers, domain vocabulary and parsing rules, and everything in scripts/
 // (the service worker is plain JavaScript built separately).
 
@@ -13,6 +13,8 @@ import type { MeterName } from './track';
 export const appConfig = {
   /** What is kept on a phone and for how long. */
   device: {
+    /** The "Undo" notice after deleting a track stays this long. Unit: ms. */
+    undoNoticeMs: 15_000,
     /** Saved services are deleted this many days after the service ended. Unit: days. */
     savedServiceRetentionDays: 45,
     /** After "Not now" the install hint stays hidden this long. Unit: days. */
@@ -32,7 +34,7 @@ export const appConfig = {
     /** Weekdays shown by default, 0 = Sunday as in Date.getDay. */
     defaultDays: [0],
     /** Weeks ahead shown by default; must be one of `weeksChoices`. Unit: weeks. */
-    defaultWeeks: 4,
+    defaultWeeks: 2,
     /** Weeks-ahead buttons in the filter. Unit: weeks. */
     weeksChoices: [1, 2, 3, 4, 6, 8],
     /** Order of the weekday buttons (Monday first), 0 = Sunday. */
@@ -41,7 +43,14 @@ export const appConfig = {
     daysBack: 1,
     /** A service disappears from the list this long after it ended. Unit: hours. */
     hideAfterEndHours: 6,
-    /** Largest date range the server accepts for the events request; must cover the largest weeks choice. Unit: days. */
+    /**
+     * Offline (and while the list loads) the saved services are shown: those that ended at most this many days ago and
+     * all upcoming ones. Older ones stay on the phone until device.savedServiceRetentionDays. Unit: days.
+     */
+    savedDaysBack: 7,
+    /**
+     * Largest date range the server accepts for the events request; must cover the largest weeks choice. Unit: days.
+     */
     maxRangeDays: 62,
     /** The events request reads this many agendas at once to leave out services without songs. */
     agendaConcurrency: 6,
@@ -53,7 +62,10 @@ export const appConfig = {
     cueLeadBars: 1,
     /** The count-in speaks every 8th only when an 8th lasts at least this long. Unit: seconds. */
     minCountGapSeconds: 0.5,
-    /** Fast 6/8 counts "6 · · 4 5 6" while an 8th lasts at least this long; faster, two bars are counted as "4 2 3 4". Unit: seconds. */
+    /**
+     * Fast 6/8 counts "6 · · 4 5 6" while an 8th lasts at least this long; faster, two bars are counted as "4 2 3 4".
+     * Unit: seconds.
+     */
     minPickupGapSeconds: 0.28,
     /** Player settings of a device that has not changed them. countIn unit: bars (0 = off). */
     playerDefaults: { countIn: 2, subdivision: true, voice: true, cues: true, slideTempo: true },
@@ -70,10 +82,22 @@ export const appConfig = {
      * startWatchMs: after a start, the audio clock must have moved by then, or the start is repeated.
      * clockCheckMs: how long a rebuilt audio output gets to show that its clock moves.
      * nudgeMs: pause between suspending and resuming an output whose clock stands still.
-     * rebuildPausesMs: the app rebuilds the audio output this many times by itself, waiting this long before each.
+     * freshForMs: on an iPhone, Play replaces an audio output older than this, in case another device was plugged in
+     * since. rebuildPausesMs: the app rebuilds the audio output this many times by itself, waiting this long before
+     * each.
      */
-    audioRecovery: { resumeTimeoutMs: 1500, startWatchMs: 600, clockCheckMs: 500, nudgeMs: 250, rebuildPausesMs: [300, 1000] },
-    /** Options of a song that has none saved. eighths: click every 8th; countIn: null = the player's setting; clicks: null = first accented. */
+    audioRecovery: {
+      resumeTimeoutMs: 1500,
+      startWatchMs: 600,
+      clockCheckMs: 500,
+      nudgeMs: 250,
+      freshForMs: 1000,
+      rebuildPausesMs: [300, 1000],
+    },
+    /**
+     * Options of a song that has none saved. eighths: click every 8th; countIn: null = the player's setting; clicks:
+     * null = first accented.
+     */
     songDefaults: { eighths: true, countIn: null, clicks: null },
     /** Tempo of a new song, of free play and of the recorder. Unit: BPM. */
     defaultBpm: 90,
@@ -97,6 +121,12 @@ export const appConfig = {
     },
     /** Volume of the spoken words, 0 to 1. */
     voiceGain: 0.9,
+    /**
+     * Volume of everything together, 0 to 1. Low enough that a section name, its number and a click at the same moment
+     * stay below full scale; above it the sound is cut off and crackles. They add up to 2.26 at most (every word,
+     * every click pattern, 30 to 300 BPM); mix.test.ts fails when a volume or a recording gets too loud for this.
+     */
+    outputGain: 0.43,
     /** A count-in number fades out over this long where the next one starts. Unit: seconds. */
     voiceCutFadeSeconds: 0.015,
     /** Tempo +/- buttons while held. */
@@ -132,7 +162,10 @@ export const appConfig = {
 
   /** The track editor. */
   editor: {
-    /** End tempo proposed for a gradual change at the end of the song, as a share of the last section's tempo. Unit: fraction (0.8 = 80 %). */
+    /**
+     * End tempo proposed for a gradual change at the end of the song, as a share of the last section's tempo. Unit:
+     * fraction (0.8 = 80 %).
+     */
     endTempoShare: 0.8,
   },
 
@@ -188,6 +221,10 @@ export const appConfig = {
       eventsMaxPages: 20,
       /** Timeout of the best-effort ChurchTools request at sign-out. Unit: ms. */
       logoutTimeoutMs: 3000,
+    },
+    trackStore: {
+      /** A deleted track can be brought back this long; after that its backup is removed. Unit: days. */
+      deletedKeptDays: 14,
     },
     songFile: {
       /** Largest song text file (.sng) downloaded. Unit: bytes. */

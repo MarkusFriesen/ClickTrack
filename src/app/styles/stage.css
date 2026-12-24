@@ -1,0 +1,133 @@
+/* ---- now playing -------------------------------------------------------- */
+
+.now { padding: 18px var(--gutter) 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.now h1 {
+  font: 700 clamp(44px, 7dvh, 60px)/0.9 var(--font-plate); letter-spacing: 0.005em; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.now .where { text-align: right; flex: none; }
+.now .where small { display: block; font: 500 13px var(--font-text); color: var(--enamel-dim); margin-bottom: 4px; }
+.now .where .num { font-size: 30px; font-weight: 600; line-height: 1; }
+.next {
+  min-height: 44px; margin: 8px var(--gutter) 0; display: flex; align-items: center;
+  justify-content: space-between; gap: 12px; font-size: 17px;
+}
+.next p { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
+.endless {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px;
+  border-radius: var(--r-small); border: 1.5px solid var(--groove-strong); color: var(--enamel-dim);
+  font: 600 17px/1 var(--font-plate);
+}
+.next .toggles { display: flex; gap: 8px; flex: none; margin-left: auto; }
+.endless .inf { font-size: 24px; line-height: 1; }
+.endless[aria-pressed='true'] { background: var(--enamel); border-color: var(--enamel); color: var(--ink); }
+.next .br { color: var(--brass); font: 600 26px/1 var(--font-plate); }
+.next b { font-weight: 700; color: var(--enamel); }
+.next .rest { color: var(--enamel); }
+.next .rest.dim { color: var(--enamel-dim); }
+.where-plates { display: flex; gap: 6px; justify-content: flex-end; }
+.where-plates .plate { height: 40px; min-width: 52px; padding: 0 8px; font-size: 26px; font-weight: 700; }
+
+/* Tempo changed for this service on this device only (the saved tempo stays): the plate turns brass. */
+.plate.changed { border-color: var(--brass); color: var(--brass); }
+.plate.on.changed, .song-row.cur .p.changed { background: var(--brass); border-color: var(--brass); color: var(--ink); }
+button.bpm-plate:active { filter: brightness(0.9); }
+.where-plates .plate-input {
+  height: 40px; width: 72px; text-align: center; font: 700 26px/1 var(--font-plate); color: var(--enamel);
+  background: var(--oak); border: 2px solid var(--brass); border-radius: var(--r-small); padding: 0;
+  -moz-appearance: textfield; appearance: textfield;
+}
+.plate-input::-webkit-outer-spin-button, .plate-input::-webkit-inner-spin-button {
+  -webkit-appearance: none; margin: 0;
+}
+.now .where small .bpm-reset {
+  font: inherit; color: var(--brass); text-decoration: underline; text-underline-offset: 3px;
+}
+
+/* ---- section strip ------------------------------------------------------ */
+
+.strip { display: flex; gap: 3px; margin: 14px var(--gutter) 0; height: 48px; }
+/* on stage, more plates than fit: swipe; positioned, so that a plate's offsetLeft counts from here */
+nav.strip {
+  position: relative; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain;
+}
+@media (prefers-reduced-motion: no-preference) { nav.strip { scroll-behavior: smooth; } }
+.strip button {
+  position: relative; min-width: 30px; border-radius: var(--r-small); background: var(--board);
+  font: 600 14px/1 var(--font-plate); color: var(--enamel-dim); overflow: hidden;
+  display: grid; place-items: center;
+}
+.strip button.cur { background: var(--enamel); color: var(--ink); }
+.strip button.start { box-shadow: inset 0 0 0 2px var(--enamel-dim); color: var(--enamel); }
+.strip button.cued { box-shadow: inset 0 0 0 2px var(--brass); color: var(--brass); }
+.strip button.cur.cued { box-shadow: inset 0 0 0 2px var(--brass-deep); color: var(--ink); }
+.strip .pos {
+  position: absolute; top: 0; bottom: 0; width: 3px; background: var(--brass); margin-left: -1.5px;
+  pointer-events: none;
+}
+.strip .lbl { position: relative; z-index: 1; padding: 0 2px; }
+.strip button.cur .lbl { background: var(--enamel); }
+.strip button.past { color: var(--groove-strong); }
+/* stopped with the start point past the first section: the start plate is also the current one, ink on enamel */
+.strip button.cur.start { color: var(--ink); }
+
+/* ---- setlist board ------------------------------------------------------ */
+
+.board { background: var(--board); flex: 1; padding: 4px var(--gutter) 16px; }
+.board-head {
+  display: flex; justify-content: space-between; align-items: baseline; padding: 10px 0 6px;
+  color: var(--enamel-faint); font-size: 13px; font-weight: 600; letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.board-head span:last-child { letter-spacing: 0; text-transform: none; font-weight: 500; }
+.song-row {
+  width: 100%; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; gap: 8px; align-items: center;
+  min-height: 56px; border-top: 1px solid var(--groove); text-align: left; color: var(--enamel-dim);
+}
+.song-row .n { width: 36px; height: 36px; font-size: 24px; font-weight: 700; }
+.song-row .t { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.song-row .t small {
+  display: block; font-size: 13px; color: var(--enamel-faint); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.song-row .p { min-width: 46px; height: 30px; padding: 0 6px; font-size: 18px; }
+.song-row .p.wide { min-width: 52px; }
+.song-row.cur { color: var(--enamel); }
+.song-row.cur .t { font-weight: 600; }
+.song-row.cur .n, .song-row.cur .p { background: var(--enamel); border-color: var(--enamel); color: var(--ink); }
+.song-row.played .t {
+  text-decoration: line-through; text-decoration-thickness: 1.5px;
+  text-decoration-color: var(--enamel-faint);
+}
+.song-row .p.missing { border-style: dashed; }
+.board-foot {
+  padding-top: 14px; border-top: 1px solid var(--groove); color: var(--enamel-faint);
+  font-size: 14px; display: grid; gap: 6px;
+}
+/* "ready for flight mode": the same brass check as "On device" on the services list */
+.board-foot .ready { display: flex; gap: 6px; align-items: flex-start; }
+.board-foot .ready b { color: var(--brass); font-weight: 600; }
+.board-foot .ready svg { flex: none; margin-top: 2px; color: var(--brass); }
+
+/* plate change: the signature move. The old plate slides out of its slot and the next one slides in,
+   like a plate changed on a hymn board. No fade, no overshoot. */
+.slot { display: inline-grid; overflow: hidden; vertical-align: bottom; max-width: 100%; }
+.slot > * { grid-area: 1 / 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (prefers-reduced-motion: no-preference) {
+  .slot-in { animation: plate-in 220ms var(--ease-out); }
+  .slot-out { animation: plate-out 220ms var(--ease-out) forwards; }
+  @keyframes plate-in { from { transform: translateY(105%); } }
+  @keyframes plate-out { to { transform: translateY(-105%); } }
+}
+.song-row .t small .tag {
+  display: inline-block; margin-right: 6px; padding: 0 5px; border-radius: 2px;
+  border: 1px dashed var(--enamel-dim); color: var(--enamel-dim); font-weight: 600; font-size: 12px; line-height: 16px;
+}
+
+/* the stage never scrolls as a page: plates, strip and transport stay put, the board scrolls */
+.app.fixed { height: 100dvh; overflow: hidden; }
+.app.fixed .stage { min-height: 0; }
+.app.fixed .board { overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
+.app.fixed > main { flex: 1; min-height: 0; overflow-y: auto; }
+.seg.meters { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.seg.meters button { min-width: 0; padding: 0; }

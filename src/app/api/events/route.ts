@@ -12,7 +12,10 @@ const MAX_RANGE_DAYS = appConfig.services.maxRangeDays;
 const DAY_MS = 24 * 3600 * 1000;
 
 /** Adds each event's song count, reading at most `agendaConcurrency` agendas at once. */
-async function withSongCounts(client: Parameters<typeof countAgendaSongs>[0], events: CtEvent[]): Promise<CtEventSummary[]> {
+async function withSongCounts(
+  client: Parameters<typeof countAgendaSongs>[0],
+  events: CtEvent[],
+): Promise<CtEventSummary[]> {
   const result: CtEventSummary[] = new Array(events.length);
   let next = 0;
   const worker = async () => {
@@ -40,7 +43,8 @@ function parseDay(value: string | null, name: string): number {
 /** Weekdays to keep, 0 = Sunday as in Date.getDay, e.g. "0,3". */
 function parseDays(value: string | null): Set<number> {
   const days = (value ?? '').split(',').map((d) => d.trim());
-  if (!value || days.some((d) => !/^[0-6]$/.test(d))) throw new HttpError(400, 'Query parameter "days" must list weekdays 0-6, separated by commas');
+  if (!value || days.some((d) => !/^[0-6]$/.test(d)))
+    throw new HttpError(400, 'Query parameter "days" must list weekdays 0-6, separated by commas');
   return new Set(days.map(Number));
 }
 
@@ -67,10 +71,12 @@ export async function GET(request: Request): Promise<Response> {
     const days = parseDays(params.get('days'));
     const weekdayOf = weekdayIn(params.get('tz') || 'UTC');
     if (fromTime > toTime) throw new HttpError(400, '"from" must not be after "to"');
-    if ((toTime - fromTime) / DAY_MS > MAX_RANGE_DAYS) throw new HttpError(400, `The range must not exceed ${MAX_RANGE_DAYS} days`);
+    if ((toTime - fromTime) / DAY_MS > MAX_RANGE_DAYS)
+      throw new HttpError(400, `The range must not exceed ${MAX_RANGE_DAYS} days`);
 
     const events = await fetchAllEvents(client, from as string, to as string);
-    // only the filter's weekdays (before reading agendas), and only services with at least one song in their agenda; events without an agenda are left out too
+    // only the filter's weekdays (before reading agendas), and only services with at least one song in their agenda;
+    // events without an agenda are left out too
     const onDays = events.map(toCtEvent).filter((e) => days.has(weekdayOf(e)));
     const counted = await withSongCounts(client, onDays);
     return json<CtEventSummary[]>(counted.filter((e) => e.songs > 0));

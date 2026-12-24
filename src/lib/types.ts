@@ -1,20 +1,34 @@
 import type { ClickLevel, MeterName, Track } from './track';
 
-export interface SessionUser { id: number; firstName: string; lastName: string }
+export interface SessionUser {
+  id: number;
+  firstName: string;
+  lastName: string;
+}
+
+/** null = signed out, undefined = not known yet (or offline). */
+export type AuthState = SessionUser | null | undefined;
 
 export type LoginResponse = { status: 'success'; user: SessionUser } | { status: 'totp' };
 
-export interface CtEvent { id: number; name: string; startDate: string; endDate: string }
+export interface CtEvent {
+  id: number;
+  name: string;
+  startDate: string;
+  endDate: string;
+}
 
 /** A service in the list, with how many songs its agenda has (always at least one). */
-export interface CtEventSummary extends CtEvent { songs: number }
+export interface CtEventSummary extends CtEvent {
+  songs: number;
+}
 
 /** Where a song's track came from. */
 export type TrackSource =
-  | 'saved'        // edited and saved in this app (SQLite store) for this arrangement
+  | 'saved' // edited and saved in this app (SQLite store) for this arrangement
   | 'otherArrangement' // saved in this app for another arrangement of the same song; used until this one is saved
-  | 'churchtools'  // not saved yet: BPM/meter from the arrangement, no sections (plays as a plain click)
-  | 'empty';       // nothing known yet
+  | 'churchtools' // not saved yet: BPM/meter from the arrangement, no sections (plays as a plain click)
+  | 'empty'; // nothing known yet
 
 export interface SetlistSong {
   /** Position in the agenda (1-based, songs only). */
@@ -29,6 +43,11 @@ export interface SetlistSong {
   source: TrackSource;
   /** Recording links of the arrangement (e.g. YouTube), for the track editor. */
   links: { title: string; url: string }[];
+  /**
+   * May this person change the track (upload right for the song in ChurchTools)? Missing in copies saved on the
+   * device by an earlier version; the server checks on every change anyway.
+   */
+  canEdit?: boolean;
   updatedAt: string | null;
   updatedBy: string | null;
   /** Click every 8th note (saved per song; default on). */
@@ -37,6 +56,13 @@ export interface SetlistSong {
   countIn: 0 | 1 | 2 | null;
   /** Accent / normal / mute per 8th-note tick of the bar (saved per song); null = first accented, the rest normal. */
   clicks: ClickLevel[] | null;
+}
+
+/** A deleted track that was brought back. */
+export interface RestoredTrack {
+  track: Track;
+  updatedAt: string;
+  updatedBy: string;
 }
 
 export interface Setlist {
@@ -57,7 +83,9 @@ export interface SongDetail {
   /** Lyrics structure parsed from the arrangement's SongBeamer file, if there is one. */
   lyrics: { label: string; lines: string[] }[] | null;
   lyricsSource: string | null;
-  /** ok: text loaded; missing: no .sng on any arrangement; failed: a .sng exists but could not be downloaded or read. */
+  /**
+   * ok: text loaded; missing: no .sng on any arrangement; failed: a .sng exists but could not be downloaded or read.
+   */
   lyricsStatus: 'ok' | 'missing' | 'failed';
   track: Track | null;
   source: TrackSource;

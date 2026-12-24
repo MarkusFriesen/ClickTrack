@@ -39,9 +39,14 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       setLangState(stored ?? browser);
     });
   }, []);
-  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
 
-  const setLang = useCallback((l: Lang) => { setLangState(l); void setPref('lang', l); }, []);
+  const setLang = useCallback((l: Lang) => {
+    setLangState(l);
+    void setPref('lang', l);
+  }, []);
   const value = useMemo<I18n>(() => {
     const dict = DICTS[lang];
     const t = (key: MessageKey, vars?: Vars) => format(dict[key] ?? en[key] ?? key, vars);
@@ -51,7 +56,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       t,
       section: (kind, n) => t(`section_${kind}` as MessageKey) + (n ? ` ${n}` : ''),
       plural: (base, count, vars) => t(`${base}_${count === 1 ? 'one' : 'other'}` as MessageKey, { count, ...vars }),
-      dateTime: (iso, opts) => (iso ? new Intl.DateTimeFormat(lang === 'de' ? 'de-DE' : 'en-GB', opts).format(new Date(iso)) : ''),
+      dateTime: (iso, opts) =>
+        iso ? new Intl.DateTimeFormat(lang === 'de' ? 'de-DE' : 'en-GB', opts).format(new Date(iso)) : '',
     };
   }, [lang, setLang]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

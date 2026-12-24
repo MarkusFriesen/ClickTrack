@@ -121,7 +121,7 @@
     lit?.classList.remove('playing');
     lit = null;
   }
-  // same click and voice level as the app (src/lib/audio/engine.ts, voices.ts)
+  // same click and voice level as the app (src/lib/audio/clicks.ts, voices.ts)
   function click(time, downbeat) {
     const osc = ctx.createOscillator(), gain = ctx.createGain();
     osc.frequency.value = downbeat ? 1600 : 1000;

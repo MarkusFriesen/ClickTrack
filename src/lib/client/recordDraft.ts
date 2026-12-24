@@ -16,13 +16,17 @@ export interface RecordDraft {
 
 const key = (songId: number, arrangementId: number) => `rec-draft-${songId}-${arrangementId}`;
 
-export const loadDraft = (songId: number, arrangementId: number) => getPref<RecordDraft | null>(key(songId, arrangementId), null);
+export const loadDraft = (songId: number, arrangementId: number) =>
+  getPref<RecordDraft | null>(key(songId, arrangementId), null);
 export const saveDraft = (d: RecordDraft) => setPref(key(d.songId, d.arrangementId), d);
-export const deleteDraft = (songId: number, arrangementId: number) => idbDelete('prefs', key(songId, arrangementId)).catch(() => undefined);
+export const deleteDraft = (songId: number, arrangementId: number) =>
+  idbDelete('prefs', key(songId, arrangementId)).catch(() => undefined);
 
 // "Check in the editor": the editor opened next inserts the draft at once instead of only offering it.
 let applyNext: string | null = null;
-export function requestApply(songId: number, arrangementId: number): void { applyNext = key(songId, arrangementId); }
+export function requestApply(songId: number, arrangementId: number): void {
+  applyNext = key(songId, arrangementId);
+}
 /** True once, for the song a recording was just handed over for. */
 export function takeApplyRequest(songId: number, arrangementId: number): boolean {
   const yes = applyNext === key(songId, arrangementId);

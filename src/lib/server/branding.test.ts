@@ -7,16 +7,28 @@ import { churchNameFromInfo, getPublicBranding, resetBrandingCache, toPublicBran
 
 test('branding config: by default the church name is on and read from ChurchTools', () => {
   const c = parseBrandingConfig({ CHURCHTOOLS_URL: 'https://mychurch.church.tools/' });
-  assert.deepEqual(c, { churchToolsUrl: 'https://mychurch.church.tools', churchToolsOrigin: 'https://mychurch.church.tools', churchIdentity: true, churchName: undefined });
+  assert.deepEqual(c, {
+    churchToolsUrl: 'https://mychurch.church.tools',
+    churchToolsOrigin: 'https://mychurch.church.tools',
+    churchIdentity: true,
+    churchName: undefined,
+  });
 });
 
 test('branding config: CHURCH_NAME is trimmed, empty means automatic', () => {
-  assert.equal(parseBrandingConfig({ CHURCHTOOLS_URL: 'https://a.church.tools', CHURCH_NAME: '  My Church ' }).churchName, 'My Church');
-  assert.equal(parseBrandingConfig({ CHURCHTOOLS_URL: 'https://a.church.tools', CHURCH_NAME: '   ' }).churchName, undefined);
+  assert.equal(
+    parseBrandingConfig({ CHURCHTOOLS_URL: 'https://a.church.tools', CHURCH_NAME: '  My Church ' }).churchName,
+    'My Church',
+  );
+  assert.equal(
+    parseBrandingConfig({ CHURCHTOOLS_URL: 'https://a.church.tools', CHURCH_NAME: '   ' }).churchName,
+    undefined,
+  );
 });
 
 test('branding config: CHURCH_BRANDING switches the church name', () => {
-  const on = (v?: string) => parseBrandingConfig({ CHURCHTOOLS_URL: 'https://a.church.tools', CHURCH_BRANDING: v }).churchIdentity;
+  const on = (v?: string) =>
+    parseBrandingConfig({ CHURCHTOOLS_URL: 'https://a.church.tools', CHURCH_BRANDING: v }).churchIdentity;
   assert.equal(on(undefined), true);
   assert.equal(on('on'), true);
   assert.equal(on(' OFF '), false);
@@ -59,14 +71,20 @@ function fakeFetch(handler: (url: URL) => Response | Promise<Response>): void {
 }
 
 beforeEach(() => {
-  for (const k of ENV_KEYS) { savedEnv[k] = process.env[k]; delete process.env[k]; }
+  for (const k of ENV_KEYS) {
+    savedEnv[k] = process.env[k];
+    delete process.env[k];
+  }
   process.env.CHURCHTOOLS_URL = 'https://mychurch.church.tools';
   calls = [];
   resetBrandingCache();
   console.warn = () => undefined;
 });
 afterEach(() => {
-  for (const k of ENV_KEYS) { if (savedEnv[k] === undefined) delete process.env[k]; else process.env[k] = savedEnv[k]; }
+  for (const k of ENV_KEYS) {
+    if (savedEnv[k] === undefined) delete process.env[k];
+    else process.env[k] = savedEnv[k];
+  }
   globalThis.fetch = realFetch;
   console.warn = realWarn;
 });
@@ -84,7 +102,9 @@ test('ChurchTools answers with an error: no name, no throw', async () => {
 });
 
 test('ChurchTools unreachable (network error): no name, no throw', async () => {
-  fakeFetch(() => { throw new TypeError('fetch failed'); });
+  fakeFetch(() => {
+    throw new TypeError('fetch failed');
+  });
   assert.deepEqual(await getPublicBranding(), { churchName: null });
 });
 

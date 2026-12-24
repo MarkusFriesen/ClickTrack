@@ -1,5 +1,7 @@
 import { isAxiosError } from 'axios';
-interface ApiError { error: string }
+interface ApiError {
+  error: string;
+}
 import { ConfigError } from './config';
 import { describeError, getCtErrorMessage, getStatus } from './churchtools';
 import { appConfig } from '../app-config';
@@ -49,9 +51,14 @@ export function requireSameOrigin(request: Request): void {
   const origin = request.headers.get('origin');
   if (origin === null) return;
   let originHost: string | null = null;
-  try { originHost = new URL(origin).host; } catch { /* "null" or garbage: rejected below */ }
-  const own = [request.headers.get('host'), request.headers.get('x-forwarded-host')]
-    .flatMap((h) => (h ? h.split(',').map((v) => v.trim().toLowerCase()) : []));
+  try {
+    originHost = new URL(origin).host;
+  } catch {
+    /* "null" or garbage: rejected below */
+  }
+  const own = [request.headers.get('host'), request.headers.get('x-forwarded-host')].flatMap((h) =>
+    h ? h.split(',').map((v) => v.trim().toLowerCase()) : [],
+  );
   if (!originHost || !own.includes(originHost.toLowerCase())) throw new HttpError(403, 'Cross-origin request rejected');
 }
 

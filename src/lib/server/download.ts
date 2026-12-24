@@ -93,7 +93,11 @@ const looksLikeLogin = (url: URL): boolean => /login/i.test(url.pathname + url.s
  * a 401 is reported as `HttpError(401, 'unauthenticated')`. The URL must already be validated
  * with {@link resolveChurchToolsUrl}.
  */
-export async function downloadChurchToolsFile(jar: CookieJar, start: URL, options: DownloadOptions): Promise<DownloadedFile> {
+export async function downloadChurchToolsFile(
+  jar: CookieJar,
+  start: URL,
+  options: DownloadOptions,
+): Promise<DownloadedFile> {
   return guardedDownload(start, getConfig().churchToolsOrigin, jar, options);
 }
 
@@ -101,12 +105,22 @@ export async function downloadChurchToolsFile(jar: CookieJar, start: URL, option
  * The same guarded download without any cookies, for public files (the church logo on the sign-in screen): the
  * start URL and every redirect must stay on `origin`, with the same timeout, size limit and redirect limit.
  */
-export async function downloadPublicFile(start: URL, origin: string, options: DownloadOptions): Promise<DownloadedFile> {
-  if (start.origin !== origin || start.username || start.password) throw new HttpError(400, `"${options.name}" is not on the allowed origin`);
+export async function downloadPublicFile(
+  start: URL,
+  origin: string,
+  options: DownloadOptions,
+): Promise<DownloadedFile> {
+  if (start.origin !== origin || start.username || start.password)
+    throw new HttpError(400, `"${options.name}" is not on the allowed origin`);
   return guardedDownload(start, origin, null, options);
 }
 
-async function guardedDownload(start: URL, origin: string, jar: CookieJar | null, options: DownloadOptions): Promise<DownloadedFile> {
+async function guardedDownload(
+  start: URL,
+  origin: string,
+  jar: CookieJar | null,
+  options: DownloadOptions,
+): Promise<DownloadedFile> {
   const { name, accept = '*/*', maxBytes = DEFAULT_MAX_FILE_BYTES, timeoutMs = DEFAULT_TIMEOUT_MS } = options;
   const signal = AbortSignal.timeout(timeoutMs);
   let url = start;

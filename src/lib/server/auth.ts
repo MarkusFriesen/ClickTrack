@@ -7,7 +7,9 @@ import { createChurchToolsClient, fetchWhoAmI, getStatus, serializeJar } from '.
 import { HttpError, handleRoute } from './http';
 import { getSession, type SessionData } from './session';
 
-/** Current user from the session cookie, or null (also when the server is misconfigured). Safe for server components. */
+/**
+ * Current user from the session cookie, or null (also when the server is misconfigured). Safe for server components.
+ */
 export async function getCurrentUser(): Promise<SessionUser | null> {
   try {
     const session = await getSession();
@@ -44,7 +46,10 @@ export interface ChurchToolsContext {
  * Wraps a route handler that needs a logged-in ChurchTools session: loads the session,
  * builds a per-request client, persists the refreshed jar and maps errors to responses.
  */
-export function withChurchTools(handler: (ctx: ChurchToolsContext) => Promise<Response>, request?: Request): Promise<Response> {
+export function withChurchTools(
+  handler: (ctx: ChurchToolsContext) => Promise<Response>,
+  request?: Request,
+): Promise<Response> {
   return handleRoute(async () => {
     const session = await getSession();
     if (!session.jar || !session.user) throw new HttpError(401, 'unauthenticated');

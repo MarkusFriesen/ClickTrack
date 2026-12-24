@@ -2,7 +2,7 @@ import type { SongDetail } from '@/lib/types';
 import { normalizeClicks, normalizeTrack } from '@/lib/track';
 import { withChurchTools } from '@/lib/server/auth';
 import { HttpError, json, readJsonObject } from '@/lib/server/http';
-import { loadSongDetail, requireArrangement } from '@/lib/server/songs';
+import { loadSongDetail, requireArrangement, requireEditableArrangement } from '@/lib/server/songs';
 import { deleteTrack, saveSongOptions, saveTrack, type SongOptions } from '@/lib/server/store';
 import { parseId } from '@/lib/server/validation';
 
@@ -24,7 +24,7 @@ export async function GET(_request: Request, ctx: Params): Promise<Response> {
   });
 }
 
-/** Saves the track. Body: { track }. The song must be visible to the user in ChurchTools and own the arrangement. */
+/** Saves the track. Body: { track }. Only for people who may upload files for the song in ChurchTools (access.ts). */
 export async function PUT(request: Request, ctx: Params): Promise<Response> {
   return withChurchTools(async ({ client, user }) => {
     const { songId, arrangementId } = await ids(ctx);
@@ -36,23 +36,33 @@ export async function PUT(request: Request, ctx: Params): Promise<Response> {
       throw new HttpError(400, err instanceof Error ? err.message : 'Invalid track');
     }
     // A track without sections is valid: it stores tempo and meter, and the song plays as a plain click.
-    await requireArrangement(client, songId, arrangementId);
-    const saved = saveTrack(songId, arrangementId, track, { id: user.id, name: `${user.firstName} ${user.lastName}`.trim() });
+    await requireEditableArrangement(client, songId, arrangementId);
+    const saved = saveTrack(songId, arrangementId, track, {
+      id: user.id,
+      name: `${user.firstName} ${user.lastName}`.trim(),
+    });
     return json(saved);
   }, request);
 }
 
-/** Removes the saved track; the song falls back to the data from ChurchTools. */
+/**
+ * Removes the saved track; the song falls back to the data from ChurchTools. Same right as saving. A backup is kept
+ * for some days: POST …/restore brings it back.
+ */
 export async function DELETE(request: Request, ctx: Params): Promise<Response> {
   return withChurchTools(async ({ client, user }) => {
     const { songId, arrangementId } = await ids(ctx);
-    await requireArrangement(client, songId, arrangementId);
+    await requireEditableArrangement(client, songId, arrangementId);
     deleteTrack(songId, arrangementId, { id: user.id, name: `${user.firstName} ${user.lastName}`.trim() });
     return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
   }, request);
 }
 
-/** Saves the song's playback options. Body: { eighths?: boolean, countIn?: 0 | 1 | 2 | null, clicks?: ('accent' | 'normal' | 'mute')[] | null }. Does not touch the track. */
+/**
+ * Saves the song's playback options. Body: { eighths?: boolean, countIn?: 0 | 1 | 2 | null, clicks?: ('accent' |
+ * 'normal' | 'mute')[] | null }. Does not touch the track, and is open to everyone who
+ * sees the song: these are set while playing.
+ */
 export async function PATCH(request: Request, ctx: Params): Promise<Response> {
   return withChurchTools(async ({ client, user }) => {
     const { songId, arrangementId } = await ids(ctx);
@@ -63,14 +73,21 @@ export async function PATCH(request: Request, ctx: Params): Promise<Response> {
       patch.eighths = body.eighths;
     }
     if (body.countIn !== undefined) {
-      if (body.countIn !== null && body.countIn !== 0 && body.countIn !== 1 && body.countIn !== 2) throw new HttpError(400, 'countIn must be 0, 1, 2 or null');
+      if (body.countIn !== null && body.countIn !== 0 && body.countIn !== 1 && body.countIn !== 2)
+        throw new HttpError(400, 'countIn must be 0, 1, 2 or null');
       patch.countIn = body.countIn;
     }
     if (body.clicks !== undefined) {
-      try { patch.clicks = normalizeClicks(body.clicks); } catch (e) { throw new HttpError(400, (e as Error).message); }
+      try {
+        patch.clicks = normalizeClicks(body.clicks);
+      } catch (e) {
+        throw new HttpError(400, (e as Error).message);
+      }
     }
     if (!Object.keys(patch).length) throw new HttpError(400, 'Nothing to save');
     await requireArrangement(client, songId, arrangementId);
-    return json(saveSongOptions(songId, arrangementId, patch, { id: user.id, name: `${user.firstName} ${user.lastName}`.trim() }));
+    return json(
+      saveSongOptions(songId, arrangementId, patch, { id: user.id, name: `${user.firstName} ${user.lastName}`.trim() }),
+    );
   }, request);
 }

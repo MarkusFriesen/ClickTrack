@@ -9,7 +9,11 @@ type Pending = Record<string, { songId: number; arrangementId: number; patch: So
 const KEY = 'pendingSongOptions';
 const keyOf = (songId: number, arrangementId: number) => `${songId}/${arrangementId}`;
 
-export async function saveSongOptions(songId: number, arrangementId: number, patch: SongOptionsPatch): Promise<boolean> {
+export async function saveSongOptions(
+  songId: number,
+  arrangementId: number,
+  patch: SongOptionsPatch,
+): Promise<boolean> {
   const key = keyOf(songId, arrangementId);
   try {
     await api.saveOptions(songId, arrangementId, patch);
@@ -18,7 +22,8 @@ export async function saveSongOptions(songId: number, arrangementId: number, pat
       // drop what was just saved; keep other options still waiting
       const rest = { ...pending[key].patch };
       for (const k of Object.keys(patch) as (keyof SongOptionsPatch)[]) delete rest[k];
-      if (Object.keys(rest).length) pending[key].patch = rest; else delete pending[key];
+      if (Object.keys(rest).length) pending[key].patch = rest;
+      else delete pending[key];
       await setPref(KEY, pending);
     }
     return true;

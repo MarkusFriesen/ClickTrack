@@ -13,24 +13,34 @@ export type BpmOverrides = Record<string, number>;
 export const bpmKey = (song: Pick<SetlistSong, 'songId' | 'arrangementId'>) => `${song.songId}/${song.arrangementId}`;
 
 /** The tempo changes of one event on this device; set(key, null) goes back to the saved tempo. */
-export function useBpmOverrides(eventId: number | null): readonly [BpmOverrides, (key: string, bpm: number | null) => void] {
+export function useBpmOverrides(
+  eventId: number | null,
+): readonly [BpmOverrides, (key: string, bpm: number | null) => void] {
   const [state, setState] = useState<{ eventId: number | null; value: BpmOverrides }>({ eventId, value: {} });
   useEffect(() => {
     if (eventId === null) return;
     let cancelled = false;
-    void getPref<BpmOverrides>(prefKey(eventId), {}).then((value) => { if (!cancelled) setState({ eventId, value }); });
-    return () => { cancelled = true; };
+    void getPref<BpmOverrides>(prefKey(eventId), {}).then((value) => {
+      if (!cancelled) setState({ eventId, value });
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [eventId]);
   const current = state.eventId === eventId ? state.value : {};
-  const set = useCallback((key: string, bpm: number | null) => {
-    if (eventId === null) return;
-    setState((prev) => {
-      const next = { ...(prev.eventId === eventId ? prev.value : {}) };
-      if (bpm === null) delete next[key]; else next[key] = bpm;
-      void setPref(prefKey(eventId), next);
-      return { eventId, value: next };
-    });
-  }, [eventId]);
+  const set = useCallback(
+    (key: string, bpm: number | null) => {
+      if (eventId === null) return;
+      setState((prev) => {
+        const next = { ...(prev.eventId === eventId ? prev.value : {}) };
+        if (bpm === null) delete next[key];
+        else next[key] = bpm;
+        void setPref(prefKey(eventId), next);
+        return { eventId, value: next };
+      });
+    },
+    [eventId],
+  );
   return [current, set] as const;
 }
 
