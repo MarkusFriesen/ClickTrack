@@ -4,7 +4,8 @@
 // frame updates throttled to what the beat display needs.
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ClickEngine, type AudioStatus, type CountIn, type Frame } from '@/lib/audio/engine';
+import { ClickEngine } from '@/lib/audio/engine';
+import type { AudioStatus, CountIn, Frame, PlayOptions } from '@/lib/audio/types';
 import { isIOS } from '@/lib/audio/recover';
 import type { ClickLevel, MeterName, SectionKind, Track } from '@/lib/track';
 import { getPref, setPref } from './offline';
@@ -12,6 +13,9 @@ import { appConfig } from '@/lib/app-config';
 
 let engine: ClickEngine | null = null;
 export const getEngine = () => (engine ??= new ClickEngine());
+/** The section cued to play next (a tapped section), and the last frame, read outside a frame update. */
+export const enginePending = () => getEngine().pending;
+export const engineFrame = () => getEngine().lastFrame;
 
 export interface PlayerSettings {
   countIn: CountIn;
@@ -34,9 +38,13 @@ export function useWakeLock(active: boolean): void {
       try {
         lock = await navigator.wakeLock.request('screen');
         if (cancelled) await lock.release();
-      } catch { /* low battery mode or not allowed: playback still works */ }
+      } catch {
+        /* low battery mode or not allowed: playback still works */
+      }
     };
-    const onVisible = () => { if (document.visibilityState === 'visible' && (!lock || lock.released)) void acquire(); };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && (!lock || lock.released)) void acquire();
+    };
     void acquire();
     document.addEventListener('visibilitychange', onVisible);
     return () => {
@@ -49,15 +57,15 @@ export function useWakeLock(active: boolean): void {
 
 export function usePlayerSettings() {
   const [settings, setSettings] = useState<PlayerSettings>(DEFAULT_SETTINGS);
-  useEffect(() => { void getPref('player', DEFAULT_SETTINGS).then((s) => setSettings({ ...DEFAULT_SETTINGS, ...s })); }, []);
+  useEffect(() => {
+    void getPref('player', DEFAULT_SETTINGS).then((s) => setSettings({ ...DEFAULT_SETTINGS, ...s }));
+  }, []);
   const update = useCallback((patch: Partial<PlayerSettings>) => {
     setSettings((prev) => {
       const next = { ...prev, ...patch };
       void setPref('player', next);
-      const e = getEngine();
-      if (patch.voice !== undefined) e.setVoice(patch.voice);
-      if (patch.cues !== undefined) e.setCues(patch.cues);
-      if (patch.subdivision !== undefined) e.setSubdivision(patch.subdivision);
+      const { voice, cues, subdivision } = next;
+      getEngine().setOptions({ voice, cues, subdivision });
       return next;
     });
   }, []);
@@ -71,17 +79,30 @@ let wired = false;
 function wire() {
   if (wired) return;
   wired = true;
-  getEngine().subscribe((f) => { currentFrame = f; frameListeners.forEach((l) => l()); });
+  getEngine().subscribe((f) => {
+    currentFrame = f;
+    frameListeners.forEach((l) => l());
+  });
 }
 
 /** 'interrupted' / 'blocked' while the phone has taken or refuses the sound (see AudioNotice); 'ok' otherwise. */
 export function useAudioStatus(): AudioStatus {
-  return useSyncExternalStore((l) => getEngine().onAudioStatus(l), () => getEngine().audioStatus, () => 'ok' as AudioStatus);
+  return useSyncExternalStore(
+    (l) => getEngine().output.onStatus(l),
+    () => getEngine().output.status,
+    () => 'ok' as AudioStatus,
+  );
 }
 
 export function useEngineFrame(): Frame | null {
   return useSyncExternalStore(
-    (cb) => { wire(); frameListeners.add(cb); return () => { frameListeners.delete(cb); }; },
+    (cb) => {
+      wire();
+      frameListeners.add(cb);
+      return () => {
+        frameListeners.delete(cb);
+      };
+    },
     () => currentFrame,
     () => null,
   );
@@ -105,19 +126,35 @@ export interface PlayRequest {
   startAt?: number;
 }
 
+/** What the engine plays for a request: the song's own values, the menu settings for the rest. */
+function playOptions(req: PlayRequest, settings: PlayerSettings): PlayOptions {
+  return {
+    ...req,
+    countIn: req.countIn ?? settings.countIn,
+    subdivision: req.eighths ?? settings.subdivision,
+    voice: settings.voice,
+    cues: req.cues ?? settings.cues,
+  };
+}
+
 export function usePlayer(settings: PlayerSettings, onEnded?: () => void) {
   const [playing, setPlaying] = useState(false);
   const endedRef = useRef(onEnded);
-  useEffect(() => { endedRef.current = onEnded; }, [onEnded]);
+  useEffect(() => {
+    endedRef.current = onEnded;
+  }, [onEnded]);
   useWakeLock(playing);
 
   useEffect(() => {
     const e = getEngine();
-    e.onEnded = () => { setPlaying(false); endedRef.current?.(); };
+    e.onEnded = () => {
+      setPlaying(false);
+      endedRef.current?.();
+    };
     // the engine stopped the click itself because the phone took the sound away: show Play again
     // ('recovering': the engine is getting the sound back by itself and then starts; the button stays as it is.
     // 'ok' again: it did, or the notice was dismissed, so show what the engine is really doing.)
-    const offAudio = e.onAudioStatus((status) => {
+    const offAudio = e.output.onStatus((status) => {
       if (status === 'ok') setPlaying(e.playing);
       else if (status !== 'recovering') setPlaying(false);
     });
@@ -131,26 +168,35 @@ export function usePlayer(settings: PlayerSettings, onEnded?: () => void) {
     };
   }, []);
 
-  const play = useCallback(async (req: PlayRequest) => {
-    const e = getEngine();
-    const started = await e.start({ ...req, countIn: req.countIn ?? settings.countIn, subdivision: req.eighths ?? settings.subdivision, voice: settings.voice, cues: req.cues ?? settings.cues });
-    if (started) setPlaying(true);   // a Stop (or a newer Play) during a slow start cancelled this one
-  }, [settings]);
+  const play = useCallback(
+    async (req: PlayRequest) => {
+      const e = getEngine();
+      const started = await e.start(playOptions(req, settings));
+      if (started) setPlaying(true); // a Stop (or a newer Play) during a slow start cancelled this one
+    },
+    [settings],
+  );
 
   const stop = useCallback(() => {
     const e = getEngine();
-    e.onEnded = null;          // a manual stop is not "the song ended"
+    e.onEnded = null; // a manual stop is not "the song ended"
     e.stop();
-    e.onEnded = () => { setPlaying(false); endedRef.current?.(); };
+    e.onEnded = () => {
+      setPlaying(false);
+      endedRef.current?.();
+    };
     setPlaying(false);
   }, []);
 
   /** While playing: req takes over on the next bar line (null cancels); onSwitched runs when it does. */
-  const switchAtBarEnd = useCallback((req: PlayRequest | null, onSwitched?: () => void) => {
-    const e = getEngine();
-    e.onSwitched = onSwitched ?? null;
-    e.switchAtBarEnd(req ? { ...req, countIn: req.countIn ?? settings.countIn, subdivision: req.eighths ?? settings.subdivision, voice: settings.voice, cues: settings.cues } : null);
-  }, [settings]);
+  const switchAtBarEnd = useCallback(
+    (req: PlayRequest | null, onSwitched?: () => void) => {
+      const e = getEngine();
+      e.onSwitched = onSwitched ?? null;
+      e.switchAtBarEnd(req ? playOptions(req, settings) : null);
+    },
+    [settings],
+  );
 
   const jumpTo = useCallback((i: number) => getEngine().jumpTo(i), []);
   const cue = useCallback((kind: SectionKind) => getEngine().cue(kind), []);
@@ -159,7 +205,12 @@ export function usePlayer(settings: PlayerSettings, onEnded?: () => void) {
   // interrupts the audio whenever the app goes to the background, and only a touch can bring it back (the engine
   // resumes a running click, or replaces the interrupted context while stopped). Cheap when audio is fine.
   useEffect(() => {
-    const unlock = () => { void getEngine().unlock().then(() => getEngine().voices.ready()).catch(() => undefined); };
+    const unlock = () => {
+      void getEngine()
+        .unlock()
+        .then(() => getEngine().voices.ready())
+        .catch(() => undefined);
+    };
     // iOS counts the click, not the touch going down: asking there is not honoured, and a request left hanging from
     // it gets in the way of the one the click makes. Elsewhere the touch going down gives a head start.
     if (!isIOS()) window.addEventListener('pointerdown', unlock);

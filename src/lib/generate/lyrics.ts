@@ -9,7 +9,11 @@ export interface LyricsBlock {
   lines: string[];
 }
 
-export interface LabelInfo { kind: SectionKind; n?: number; known: boolean }
+export interface LabelInfo {
+  kind: SectionKind;
+  n?: number;
+  known: boolean;
+}
 
 const LABELS: [RegExp, SectionKind][] = [
   [/^(pre[\s-]?(chorus|refrain)|vor[\s-]?refrain|pre)$/, 'prechorus'],
@@ -26,7 +30,10 @@ const LABELS: [RegExp, SectionKind][] = [
 
 /** "Verse 2" → verse 2, "Refrain" → chorus, "Strophe 1a" → verse 1. Unknown labels become verses, marked unknown. */
 export function parseLabel(label: string): LabelInfo {
-  const clean = label.toLowerCase().replace(/[[\]():]/g, ' ').trim();
+  const clean = label
+    .toLowerCase()
+    .replace(/[[\]():]/g, ' ')
+    .trim();
   const match = /^(.*?)(?:[\s.]*(\d+)[a-z]?)?$/.exec(clean);
   const word = (match?.[1] ?? clean).trim();
   const n = match?.[2] ? Number(match[2]) : undefined;
@@ -84,7 +91,11 @@ export function parseSng(text: string): LyricsBlock[] {
   }
   flush(true);
 
-  const order = headers.get('verseorder')?.split(',').map((s) => s.trim()).filter(Boolean);
+  const order = headers
+    .get('verseorder')
+    ?.split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
   if (!order?.length) return blocks;
   const byLabel = new Map(blocks.map((b) => [b.label.toLowerCase(), b]));
   const ordered = order.map((label) => byLabel.get(label.toLowerCase()) ?? { label, lines: [] });
@@ -102,13 +113,27 @@ export function parseLyricsText(text: string): LyricsBlock[] {
     const line = raw.trim();
     if (!line) continue;
     if (isSectionLabel(line)) {
-      current = { label: line.replace(/^\[|\]$/g, '').replace(/:$/, '').trim(), lines: [] };
+      current = {
+        label: line
+          .replace(/^\[|\]$/g, '')
+          .replace(/:$/, '')
+          .trim(),
+        lines: [],
+      };
       blocks.push(current);
       continue;
     }
     if (isChordLine(line)) continue;
-    if (!current) { current = { label: 'Verse 1', lines: [] }; blocks.push(current); }
-    current.lines.push(line.replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim());
+    if (!current) {
+      current = { label: 'Verse 1', lines: [] };
+      blocks.push(current);
+    }
+    current.lines.push(
+      line
+        .replace(/\[[^\]]*\]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    );
   }
   return blocks.filter((b) => b.lines.length || parseLabel(b.label).kind !== 'verse');
 }

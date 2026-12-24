@@ -20,6 +20,8 @@
 //   - a context that says 'running' with a clock that stands still often comes back after suspend() and resume();
 //   - asking again too quickly after coming back is refused, so each rebuild waits a little longer than the last.
 
+import { appConfig } from '../app-config';
+
 export interface ClockSample {
   /** Date.now(): real time, which also counts while the phone sleeps */
   wallMs: number;
@@ -55,12 +57,22 @@ export function silentWavDataUri(): string {
   const samples = 1600;
   const bytes = new Uint8Array(44 + samples);
   const view = new DataView(bytes.buffer);
-  const ascii = (offset: number, text: string) => { for (let i = 0; i < text.length; i++) bytes[offset + i] = text.charCodeAt(i); };
-  ascii(0, 'RIFF'); view.setUint32(4, 36 + samples, true); ascii(8, 'WAVEfmt ');
-  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
-  view.setUint32(24, 8000, true); view.setUint32(28, 8000, true); view.setUint16(32, 1, true); view.setUint16(34, 8, true);
-  ascii(36, 'data'); view.setUint32(40, samples, true);
-  bytes.fill(0x80, 44);                       // 8-bit PCM: 0x80 is silence
+  const ascii = (offset: number, text: string) => {
+    for (let i = 0; i < text.length; i++) bytes[offset + i] = text.charCodeAt(i);
+  };
+  ascii(0, 'RIFF');
+  view.setUint32(4, 36 + samples, true);
+  ascii(8, 'WAVEfmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, 8000, true);
+  view.setUint32(28, 8000, true);
+  view.setUint16(32, 1, true);
+  view.setUint16(34, 8, true);
+  ascii(36, 'data');
+  view.setUint32(40, samples, true);
+  bytes.fill(0x80, 44); // 8-bit PCM: 0x80 is silence
   let binary = '';
   for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
   silence = `data:audio/wav;base64,${btoa(binary)}`;
@@ -85,7 +97,9 @@ export function kickAudioOutput(): void {
     }
     kicker.currentTime = 0;
     void kicker.play().catch(() => undefined);
-  } catch { /* a refused kick must never break playback */ }
+  } catch {
+    /* a refused kick must never break playback */
+  }
 }
 
 /** Takes the media element of kickAudioOutput() away again: it counts as audio the page still holds. */
@@ -95,17 +109,25 @@ export function dropKicker(): void {
     kicker.pause();
     kicker.removeAttribute('src');
     kicker.load();
-  } catch { /* nothing to let go of */ }
+  } catch {
+    /* nothing to let go of */
+  }
   kicker = null;
 }
 
 /** iPhone and iPad (which calls itself a Mac): every browser there runs on WebKit. */
 export function isIOS(): boolean {
   if (typeof navigator === 'undefined') return false;
-  return /iP(hone|ad|od)/.test(navigator.userAgent ?? '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  return (
+    /iP(hone|ad|od)/.test(navigator.userAgent ?? '') ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
 }
 
-interface AudioSessionLike { type: string; state?: string }
+interface AudioSessionLike {
+  type: string;
+  state?: string;
+}
 function audioSession(): AudioSessionLike | null {
   if (typeof navigator === 'undefined') return null;
   return (navigator as Navigator & { audioSession?: AudioSessionLike }).audioSession ?? null;
@@ -118,7 +140,11 @@ function audioSession(): AudioSessionLike | null {
 export function setAudioSessionType(type: 'auto' | 'playback'): void {
   const session = audioSession();
   if (!session) return;
-  try { session.type = type; } catch { /* older Safari */ }
+  try {
+    session.type = type;
+  } catch {
+    /* older Safari */
+  }
 }
 
 /** For the sound log: where the page runs and what the phone says about its audio session. */
@@ -126,8 +152,9 @@ export function audioEnvironment(): string {
   if (typeof navigator === 'undefined') return 'no browser';
   const ua = navigator.userAgent ?? '';
   const ios = /OS (\d+[_.]\d+(?:[_.]\d+)?)/.exec(ua)?.[1]?.replace(/_/g, '.');
-  const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true
-    || (typeof matchMedia !== 'undefined' && matchMedia('(display-mode: standalone)').matches);
+  const standalone =
+    (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+    (typeof matchMedia !== 'undefined' && matchMedia('(display-mode: standalone)').matches);
   const session = audioSession();
   return [
     isIOS() ? `iOS ${ios ?? '?'}` : 'not iOS',
@@ -141,10 +168,46 @@ export function withTimeout<T>(promise: Promise<T>, ms: number, what: string): P
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`${what} did not answer within ${ms} ms`)), ms);
     promise.then(
-      (value) => { clearTimeout(timer); resolve(value); },
-      (err) => { clearTimeout(timer); reject(err); },
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      },
     );
   });
 }
 
 export const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** True when the context's clock moves: sound is really being produced, whatever state it reports. */
+export async function clockRuns(ctx: AudioContext): Promise<boolean> {
+  const first = ctx.currentTime;
+  const until = Date.now() + appConfig.playback.audioRecovery.clockCheckMs;
+  while (Date.now() < until) {
+    await sleep(25);
+    if (clockMoved(first, ctx.currentTime)) return true;
+  }
+  return false;
+}
+
+/** A context that says 'running' with a clock that stands still: suspending and resuming it often shakes it loose. */
+export async function suspendAndResume(ctx: AudioContext): Promise<void> {
+  const { resumeTimeoutMs, nudgeMs } = appConfig.playback.audioRecovery;
+  await withTimeout(ctx.suspend(), resumeTimeoutMs, 'suspending the audio output');
+  await sleep(nudgeMs);
+  await withTimeout(ctx.resume(), resumeTimeoutMs, 'resuming the audio output');
+}
+
+/** The audio-clock time of what was heard at a performance.now() time (an event's timeStamp). */
+export function heardAt(ctx: AudioContext, perfMs: number): number {
+  return ctx.currentTime - (performance.now() - perfMs) / 1000 - (ctx.outputLatency || 0);
+}
+
+/** Silences everything scheduled on an output node, without a crackle, and lets go of it. */
+export function fadeOut(ctx: AudioContext, out: GainNode): void {
+  out.gain.setTargetAtTime(0, ctx.currentTime, 0.005);
+  setTimeout(() => out.disconnect(), 60);
+}

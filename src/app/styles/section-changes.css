@@ -1,0 +1,175 @@
+/* ---- time and tempo changes inside a song --------------------------------- */
+
+/* the one quiet way in on a song without changes, and the hint once it is open */
+.reveal-note { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; }
+.reveal-note .btn { flex: none; padding-right: 0; }
+
+/* every section row carries two numeral plates, tempo then time: unlit = follows the song, lit = its own value */
+table.sections td.tt { white-space: nowrap; }
+table.sections td.tt .slot { border-radius: var(--r-small); }
+table.sections td.tt .slot + .slot { margin-left: 6px; }
+.tplate {
+  position: relative; height: 44px; min-width: 50px; padding: 0 9px; display: inline-grid; place-items: center;
+  border-radius: var(--r-small); border: 1.5px solid var(--groove); color: var(--enamel-dim);
+  font: 700 22px/1 var(--font-plate); font-variant-numeric: tabular-nums;
+}
+.tplate:focus-visible { outline-offset: -4px; }
+.tplate.m { min-width: 54px; }
+.tplate:hover { border-color: var(--groove-strong); color: var(--enamel); }
+.tplate.own { background: var(--enamel); border-color: var(--enamel); color: var(--ink); }
+.tplate.own:active { background: #fffaf0; }
+.tplate.r { padding-right: 17px; }
+.tplate .rm, .where-tempo .plate .rm { position: absolute; top: 5px; right: 4px; color: var(--brass); }
+.tplate.own .rm, .where-tempo .plate.on .rm { color: var(--brass-deep); }
+.slot > .slot-out { pointer-events: none; }
+/* plates revealed by "Add a time or tempo change": they slide into their slots once */
+@media (prefers-reduced-motion: no-preference) {
+  table.sections.tt-in td.tt .slot > :only-child { animation: plate-in 220ms var(--ease-out); }
+}
+
+/* a gradual change: one left-aligned line under its row; the last row offers the end slow-down, quietly */
+table.sections tr.ramp-row td { border-top: 0; padding-top: 0; }
+.c-ramp {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding-right: 8px; text-align: left;
+  font-size: 14px; line-height: 1.25; color: var(--enamel);
+}
+.c-ramp svg { color: var(--brass); flex: none; }
+.c-ramp .keep { white-space: nowrap; }
+.c-ramp .num { font-size: 17px; font-weight: 600; }
+.c-ramp .plate {
+  height: 26px; min-width: 34px; padding: 0 5px; font-size: 17px; font-weight: 700;
+  color: var(--enamel); border-color: var(--groove-strong);
+}
+.c-ramp.quiet, .c-ramp.quiet svg { color: var(--enamel-dim); }
+.c-ramp:hover { color: var(--enamel); }
+.c-ramp:hover > span {
+  text-decoration: underline; text-decoration-color: var(--enamel-faint);
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  /* the stacked phone rows: the plates sit on the bars line, at the right edge */
+  table.sections tr.tt-on { grid-template-columns: 40px minmax(0, 1fr) auto 64px; }
+  table.sections tr.tt-on td:nth-child(2) { grid-column: 2 / 4; }
+  table.sections tr.tt-on td:nth-child(4) { grid-column: 2 / 3; }
+  table.sections tr.tt-on td.tt { grid-column: 3 / -1; justify-self: end; }
+  table.sections tr.tt-on td.row-actions { grid-column: 2 / -1; }
+  table.sections tr.has-ramp { padding-bottom: 0; }
+  table.sections tr.ramp-row { display: block; border-top: 0; padding: 0 0 6px 46px; }
+  table.sections tr.ramp-row td:first-child { display: none; }
+}
+
+/* the section sheet */
+.sheet-head { gap: 12px; }
+.sheet-head h2 { min-width: 0; }
+.sheet-head h2 span { color: var(--enamel-dim); font-weight: 500; font-size: 15px; margin-left: 6px; }
+.section-sheet .seg button:hover:not(:disabled):not([aria-pressed='true']) { color: var(--enamel); }
+.section-sheet .seg.picks button { font-size: 19px; }
+.section-sheet .seg.picks .pl { margin-right: 6px; }
+.section-sheet .seg.four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.section-sheet .seg.four button { min-width: 0; padding: 0 6px; }
+.section-sheet .seg.meters { display: grid; }
+.sh-tempo-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.sh-stepper { display: flex; gap: 6px; align-items: center; }
+.sh-stepper .step { width: 52px; height: 52px; }
+.sh-stepper .step:active:not(:disabled) { background: var(--board-raised); }
+.input.big.sh-tempo {
+  width: 88px; min-height: 52px; text-align: center; -moz-appearance: textfield;
+  appearance: textfield;
+}
+.sh-tempo::-webkit-outer-spin-button, .sh-tempo::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.input.sh-tempo.dim { color: var(--enamel-dim); }
+.sh-end { display: flex; gap: 6px 12px; align-items: center; flex-wrap: wrap; }
+.section-sheet .lead, .section-sheet .result { min-height: 2.8em; }
+.section-sheet .result { color: var(--enamel); }
+.section-sheet .lead b { color: var(--enamel); font-weight: 600; }
+.section-sheet .hint .num { font-size: 17px; color: var(--enamel); }
+
+/* stage: the beat plates re-slot when the time changes at a bar line (the Plate Change, full width) */
+.slot.block { display: grid; }
+.slot.block > * { overflow: visible; }
+/* a song with changes, playing: the tempo stays on the board above the bar readout */
+.now .where.two { display: grid; justify-items: end; gap: 6px; }
+.where-tempo { display: flex; align-items: center; gap: 8px; }
+.now .where .where-tempo small, .now .where .where-bar small { display: inline; margin: 0; }
+.now .where .where-tempo small { font-size: 14px; }
+.where-tempo .plate {
+  position: relative; height: 34px; min-width: 50px; padding: 0 8px; font-size: 26px;
+  font-weight: 700;
+}
+.where-tempo .plate.r { padding-right: 18px; }
+.where-tempo .plate .rm { top: 4px; }
+.where-bar { display: flex; align-items: baseline; gap: 6px; }
+/* announced values in the cue line: outlined, not lit; they light when they arrive */
+.next .cps { white-space: nowrap; }
+.next .rest .cps { margin-left: 6px; }
+.next .cp {
+  display: inline-grid; place-items: center; height: 28px; min-width: 36px; padding: 0 6px; vertical-align: middle;
+  border-radius: var(--r-small); border: 1.5px solid var(--enamel-dim); color: var(--enamel);
+  font: 700 19px/1 var(--font-plate); font-variant-numeric: tabular-nums;
+}
+.next .cp + .cp { margin-left: 4px; }
+.next .dim .cp { color: var(--enamel-dim); border-color: var(--groove-strong); }
+/* strip: own time or tempo is a brass line along the top, a switch inside a part a brass dot over its first bar; a
+   gradual change a brass ramp across its last bars */
+.strip .own {
+  position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--brass);
+  pointer-events: none;
+}
+.strip button.cur .own { background: var(--brass-deep); }
+.strip .switch {
+  position: absolute; top: 7px; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%;
+  background: var(--brass); pointer-events: none; z-index: 1;
+}
+.strip button.cur .switch { background: var(--brass-deep); }
+.strip button.past .switch { opacity: 0.5; }
+.strip .rampm {
+  position: absolute; bottom: 5px; height: 12px; color: var(--brass);
+  pointer-events: none; overflow: visible;
+}
+.strip button.cur .rampm { color: var(--brass-deep); }
+.strip .pos { z-index: 2; }
+/* the laptop table with the "Tempo · Takt" column: the other columns give up a little room so the bars stepper stays
+   on one line */
+@media (min-width: 601px) {
+  table.sections.tt-on .select { min-width: 124px; }
+  table.sections.tt-on td:nth-child(3) .input { width: 52px; }
+  table.sections.tt-on .bars .input { width: 50px; padding-left: 4px; padding-right: 4px; }
+  table.sections.tt-on .bars { flex-wrap: nowrap; }
+  table.sections.tt-on .bars .conf { white-space: normal; }
+  table.sections.tt-on .ramp-row td { padding-bottom: 6px; }
+}
+
+/* ---- section rows in a narrow editor column ------------------------------------------------
+   With the "Tempo · Takt" plates a row needs about 640px (600px with the move buttons stacked). The editor column is
+   narrower than that on a small
+   laptop (two columns) or a tablet, so these rules go by the column's width, not the screen's. */
+.editor-track { container: track / inline-size; }
+.updown { display: contents; }
+/* the plates must count toward their cell's width: a slot's max-width: 100% let the cell shrink under them,
+   and the plates then spilled over the move buttons */
+table.sections td.tt .slot { max-width: none; min-width: max-content; }
+@media (min-width: 601px) {
+  @container track (min-width: 600px) and (max-width: 639px) {
+    /* a little short: move-up sits above move-down */
+    table.sections.tt-on .updown { display: inline-grid; vertical-align: middle; }
+    table.sections.tt-on .updown .icon-btn { height: 28px; }
+  }
+  @container track (max-width: 599px) {
+    /* too narrow for a table row: the stacked rows of the phone layout */
+    table.sections.tt-on thead { display: none; }
+    table.sections.tt-on tr {
+      display: grid; grid-template-columns: 40px minmax(0, 1fr) auto 64px; gap: 6px; padding: 8px 0;
+      border-top: 1px solid var(--groove);
+    }
+    table.sections.tt-on td { border: 0; padding: 0; }
+    table.sections.tt-on tr.tt-on td:nth-child(2) { grid-column: 2 / 4; }
+    table.sections.tt-on tr.tt-on td:nth-child(4) { grid-column: 2 / 3; }
+    table.sections.tt-on tr.tt-on td.tt { grid-column: 3 / -1; justify-self: end; }
+    table.sections.tt-on td.row-actions { grid-column: 2 / -1; text-align: left; }
+    table.sections.tt-on tr.has-ramp { padding-bottom: 0; }
+    table.sections.tt-on tr.ramp-row { display: block; border-top: 0; padding: 0 0 6px 46px; }
+    table.sections.tt-on tr.ramp-row td { padding: 0; }
+    table.sections.tt-on tr.ramp-row td:first-child { display: none; }
+  }
+}

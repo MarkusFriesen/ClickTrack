@@ -1,39 +1,56 @@
 // Fetch wrapper for this app's API (same origin; the server talks to ChurchTools).
 
-import type { CtEventSummary, LoginResponse, Setlist, SongDetail } from '@/lib/types';
+import type { CtEventSummary, LoginResponse, RestoredTrack, Setlist, SongDetail } from '@/lib/types';
 import type { ClickLevel, Track } from '@/lib/track';
 import { appConfig } from '@/lib/app-config';
 
 export class ApiError extends Error {
-  constructor(readonly status: number, message: string) {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
     super(message);
     this.name = 'ApiError';
   }
 }
 
 /** True when the request never reached the server (offline, DNS, captive portal). */
-export const isNetworkError = (err: unknown) => err instanceof TypeError || (err instanceof ApiError && err.status === 0);
+export const isNetworkError = (err: unknown) =>
+  err instanceof TypeError || (err instanceof ApiError && err.status === 0);
 
 /**
  * Every request gives up after `timeoutMs` and then counts as offline (status 0). Church Wi-Fi is often "connected,
  * no internet": a request can hang for minutes instead of failing, and the app must not wait for it.
  * The limits leave room for the server's own ChurchTools calls (20 s each).
  */
-async function request<T>(path: string, init?: RequestInit, timeoutMs: number = appConfig.network.timeoutMs.default): Promise<T> {
+async function request<T>(
+  path: string,
+  init?: RequestInit,
+  timeoutMs: number = appConfig.network.timeoutMs.default,
+): Promise<T> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     let res: Response;
     let body: unknown = null;
     try {
-      res = await fetch(path, { ...init, headers: { ...(init?.body ? { 'Content-Type': 'application/json' } : {}), ...init?.headers }, cache: 'no-store', signal: ctrl.signal });
+      res = await fetch(path, {
+        ...init,
+        headers: { ...(init?.body ? { 'Content-Type': 'application/json' } : {}), ...init?.headers },
+        cache: 'no-store',
+        signal: ctrl.signal,
+      });
       if (res.status === 204) return undefined as T;
-      body = await res.json().catch((err) => { if (ctrl.signal.aborted) throw err; return null; });
+      body = await res.json().catch((err) => {
+        if (ctrl.signal.aborted) throw err;
+        return null;
+      });
     } catch {
       throw new ApiError(0, 'offline');
     }
     if (!res.ok) {
-      const error = body && typeof body === 'object' && 'error' in body && typeof body.error === 'string' ? body.error : '';
+      const error =
+        body && typeof body === 'object' && 'error' in body && typeof body.error === 'string' ? body.error : '';
       throw new ApiError(res.status, error || `HTTP ${res.status}`);
     }
     return body as T;
@@ -42,31 +59,67 @@ async function request<T>(path: string, init?: RequestInit, timeoutMs: number = 
   }
 }
 
-const SHORT = appConfig.network.timeoutMs.short;   // quick checks: is the server there, is the session valid
-const LONG = appConfig.network.timeoutMs.long;   // the server gathers data from several ChurchTools calls
+const SHORT = appConfig.network.timeoutMs.short; // quick checks: is the server there, is the session valid
+const LONG = appConfig.network.timeoutMs.long; // the server gathers data from several ChurchTools calls
 
-export interface SongOptionsPatch { eighths?: boolean; countIn?: 0 | 1 | 2 | null; clicks?: ClickLevel[] | null }
+export interface SongOptionsPatch {
+  eighths?: boolean;
+  countIn?: 0 | 1 | 2 | null;
+  clicks?: ClickLevel[] | null;
+}
 
 /** The church name for the sign-in screen (GET /api/branding, no session needed). */
-export interface SignInBranding { churchName: string | null }
+export interface SignInBranding {
+  churchName: string | null;
+}
 
 export const api = {
   me: () => request<{ user: { id: number; firstName: string; lastName: string } }>('/api/auth/me', undefined, SHORT),
   // the server asks ChurchTools for the name at most once an hour (5 s limit), then answers from memory
   branding: () => request<SignInBranding>('/api/branding', undefined, appConfig.network.timeoutMs.branding),
   login: (username: string, password: string, rememberMe: boolean) =>
-    request<LoginResponse>('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password, rememberMe }) }, appConfig.network.timeoutMs.standard),
-  totp: (code: string) => request<LoginResponse>('/api/auth/totp', { method: 'POST', body: JSON.stringify({ code }) }, appConfig.network.timeoutMs.standard),
+    request<LoginResponse>(
+      '/api/auth/login',
+      { method: 'POST', body: JSON.stringify({ username, password, rememberMe }) },
+      appConfig.network.timeoutMs.standard,
+    ),
+  totp: (code: string) =>
+    request<LoginResponse>(
+      '/api/auth/totp',
+      { method: 'POST', body: JSON.stringify({ code }) },
+      appConfig.network.timeoutMs.standard,
+    ),
   logout: () => request<void>('/api/auth/logout', { method: 'POST' }, SHORT),
   events: (from: string, to: string, days: number[]) => {
     const tz = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
-    return request<CtEventSummary[]>(`/api/events?from=${from}&to=${to}&days=${days.join(',')}&tz=${tz}`, undefined, appConfig.network.timeoutMs.standard);
+    return request<CtEventSummary[]>(
+      `/api/events?from=${from}&to=${to}&days=${days.join(',')}&tz=${tz}`,
+      undefined,
+      appConfig.network.timeoutMs.standard,
+    );
   },
   setlist: (eventId: number) => request<Setlist>(`/api/events/${eventId}/setlist`, undefined, LONG),
-  song: (songId: number, arrangementId: number) => request<SongDetail>(`/api/songs/${songId}/${arrangementId}`, undefined, LONG),
+  song: (songId: number, arrangementId: number) =>
+    request<SongDetail>(`/api/songs/${songId}/${arrangementId}`, undefined, LONG),
   saveTrack: (songId: number, arrangementId: number, track: Track) =>
-    request<{ updatedAt: string; updatedBy: string }>(`/api/songs/${songId}/${arrangementId}`, { method: 'PUT', body: JSON.stringify({ track }) }, appConfig.network.timeoutMs.standard),
+    request<{ updatedAt: string; updatedBy: string }>(
+      `/api/songs/${songId}/${arrangementId}`,
+      { method: 'PUT', body: JSON.stringify({ track }) },
+      appConfig.network.timeoutMs.standard,
+    ),
   saveOptions: (songId: number, arrangementId: number, options: SongOptionsPatch) =>
-    request<{ eighths: boolean; countIn: 0 | 1 | 2 | null; clicks: ClickLevel[] | null }>(`/api/songs/${songId}/${arrangementId}`, { method: 'PATCH', body: JSON.stringify(options) }, appConfig.network.timeoutMs.saveOptions),
-  resetTrack: (songId: number, arrangementId: number) => request<void>(`/api/songs/${songId}/${arrangementId}`, { method: 'DELETE' }, appConfig.network.timeoutMs.standard),
+    request<{ eighths: boolean; countIn: 0 | 1 | 2 | null; clicks: ClickLevel[] | null }>(
+      `/api/songs/${songId}/${arrangementId}`,
+      { method: 'PATCH', body: JSON.stringify(options) },
+      appConfig.network.timeoutMs.saveOptions,
+    ),
+  resetTrack: (songId: number, arrangementId: number) =>
+    request<void>(`/api/songs/${songId}/${arrangementId}`, { method: 'DELETE' }, appConfig.network.timeoutMs.standard),
+  /** Undo of resetTrack: brings the deleted track back. */
+  restoreTrack: (songId: number, arrangementId: number) =>
+    request<RestoredTrack>(
+      `/api/songs/${songId}/${arrangementId}/restore`,
+      { method: 'POST' },
+      appConfig.network.timeoutMs.standard,
+    ),
 };

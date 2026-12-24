@@ -24,7 +24,8 @@ let cached: AppConfig | undefined;
 
 function readChurchToolsUrl(value: string | undefined): { url: string; origin: string } {
   const raw = value?.trim();
-  if (!raw) throw new ConfigError('Environment variable CHURCHTOOLS_URL is required (e.g. https://mychurch.church.tools).');
+  if (!raw)
+    throw new ConfigError('Environment variable CHURCHTOOLS_URL is required (e.g. https://mychurch.church.tools).');
   let parsed: URL;
   try {
     parsed = new URL(raw);
@@ -94,7 +95,8 @@ export function getConfig(): AppConfig {
   if (cached) return cached;
   const { url, origin } = readChurchToolsUrl(process.env.CHURCHTOOLS_URL);
   const sessionSecret = process.env.SESSION_SECRET ?? '';
-  if (sessionSecret.length < 32) throw new ConfigError('Environment variable SESSION_SECRET is required and must be at least 32 characters long.');
+  if (sessionSecret.length < 32)
+    throw new ConfigError('Environment variable SESSION_SECRET is required and must be at least 32 characters long.');
   cached = {
     churchToolsUrl: url,
     churchToolsOrigin: origin,

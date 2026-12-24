@@ -1,13 +1,15 @@
 // The track editor's rows: a track's sections plus how sure each bar count is. Pure, so the mapping between the
 // rows on screen and the track that is played and saved can be tested (it must carry every section field).
 
-import type { Confidence } from './generate/generate';
+import type { Confidence } from './generate/types';
 import { minimizeTrack, type MeterName, type Section, type Track } from './track';
 
 /** How sure a bar count is: the generator's confidence, or tapped live in the recorder. */
 export type RowConfidence = Confidence | 'recorded';
 
-export interface Row extends Section { confidence?: RowConfidence }
+export interface Row extends Section {
+  confidence?: RowConfidence;
+}
 
 /** The rows for a loaded track (no confidence: a saved track is what the user checked). */
 export function trackToRows(tr: Track | null | undefined): Row[] {
@@ -38,7 +40,9 @@ export function rowsToTrack(bpm: number, meter: MeterName, rows: readonly Row[])
  */
 export function applySectionEdit(rows: readonly Row[], before: Track, next: Track): Row[] {
   const edited = rowsFromSections(rows, next);
-  return edited.map((row, i) => (rows[i] && JSON.stringify(next.sections[i]) === JSON.stringify(before.sections[i]) ? rows[i] : row));
+  return edited.map((row, i) =>
+    rows[i] && JSON.stringify(next.sections[i]) === JSON.stringify(before.sections[i]) ? rows[i] : row,
+  );
 }
 
 /**

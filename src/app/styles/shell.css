@@ -1,0 +1,67 @@
+/* ---- shell -------------------------------------------------------------- */
+
+.app { min-height: 100dvh; display: flex; flex-direction: column; }
+.topbar {
+  display: flex; align-items: center; gap: 8px;
+  min-height: 56px; padding: calc(var(--safe-top) + 4px) 8px 4px var(--gutter);
+}
+.topbar .title { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+.topbar .title b { font-weight: 600; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar .title span { color: var(--enamel-dim); font-size: 15px; white-space: nowrap; }
+.icon-btn {
+  width: 48px; height: 48px; display: grid; place-items: center; border-radius: 24px; flex: none;
+}
+.icon-btn:active { background: var(--board); }
+.rail { height: 3px; background: var(--brass); flex: none; }
+.banner {
+  margin: 0 var(--gutter) 8px; padding: 8px 12px; border-radius: var(--r-small);
+  background: var(--board); color: var(--enamel-dim); font-size: 14px; display: flex; gap: 8px; align-items: center;
+}
+.banner b { color: var(--enamel); font-weight: 600; }
+/* install guidance and "update ready": a banner with a line of text and small buttons */
+.banner.notice { margin: 0 0 12px; padding: 10px 12px; align-items: flex-start; }
+.banner.notice > svg { flex: none; margin-top: 1px; color: var(--enamel); }
+.notice-body { display: grid; gap: 8px; min-width: 0; }
+.notice-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.login .banner.notice { margin: 0; }
+/* iPhone install: the two steps, each with the icon the person looks for on screen */
+.install-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.install-steps li { display: flex; gap: 8px; align-items: flex-start; color: var(--enamel); }
+.install-step-icon {
+  flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; margin-top: -4px;
+  border-radius: var(--r-small); border: 1.5px solid var(--groove); color: var(--enamel);
+}
+/* the phone took the sound away: on top of every screen, below the status bar, tap to dismiss */
+.audio-notice {
+  position: fixed; z-index: 30; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 8px);
+  margin: 0 var(--gutter); padding: 10px 12px; align-items: flex-start; text-align: left;
+  border: 1.5px solid var(--brass); box-shadow: 0 6px 24px rgb(10 8 6 / 0.5);
+}
+.audio-notice > svg { flex: none; margin-top: 1px; color: var(--enamel); }
+.audio-notice > span { flex: 1; min-width: 0; }
+.audio-notice .dismiss {
+  flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin: -6px -6px -6px 0;
+  background: none; border: 0; border-radius: var(--r-small); color: var(--enamel-dim);
+}
+.audio-notice .dismiss:active { background: var(--groove); }
+/* after deleting a track: at the bottom, above the transport buttons where a screen has them */
+.undo-notice {
+  position: fixed; z-index: 25; left: 0; right: 0; bottom: calc(var(--safe-bottom) + 16px);
+  margin: 0 auto; width: min(560px, 100% - 2 * var(--gutter)); padding: 10px 12px;
+  color: var(--enamel); font-size: 15px; border: 1.5px solid var(--brass);
+}
+.undo-notice.raised { bottom: calc(var(--safe-bottom) + 140px); }
+.undo-notice > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.undo-notice .btn { flex: none; }
+.undo-notice .dismiss {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -6px -8px -6px 0;
+  background: none; border: 0; border-radius: var(--r-small); color: var(--enamel-dim);
+}
+.undo-notice .dismiss:active { background: var(--groove); }
+/* the sound log in the menu: lines of what the phone's audio output reported, to copy and pass on */
+.audio-log {
+  margin: 0; padding: 8px 10px; max-height: 40vh; overflow: auto; border-radius: var(--r-small);
+  background: var(--board); color: var(--enamel-dim); font: inherit; font-size: 12px; line-height: 1.5;
+  font-variant-numeric: tabular-nums; white-space: pre-wrap; overflow-wrap: anywhere;
+  user-select: text; -webkit-user-select: text;
+}

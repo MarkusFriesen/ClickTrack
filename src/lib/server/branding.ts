@@ -20,7 +20,11 @@ const INFO_TIMEOUT_MS = appConfig.server.branding.timeoutMs;
 const MAX_INFO_BYTES = appConfig.server.branding.maxBytes;
 const MAX_NAME_LENGTH = appConfig.server.branding.maxNameLength;
 
-interface CacheEntry { key: string; value: Promise<string | null>; expires: number }
+interface CacheEntry {
+  key: string;
+  value: Promise<string | null>;
+  expires: number;
+}
 let nameCache: CacheEntry | undefined;
 const warned = new Set<string>();
 
@@ -35,7 +39,9 @@ function readConfig(): BrandingConfig | null {
   try {
     return getBrandingConfig();
   } catch (err) {
-    warnOnce(`No church name on the sign-in screen, the configuration is invalid: ${err instanceof Error ? err.message : 'unknown error'}`);
+    warnOnce(
+      `No church name on the sign-in screen, the configuration is invalid: ${err instanceof Error ? err.message : 'unknown error'}`,
+    );
     return null;
   }
 }
@@ -54,15 +60,24 @@ export function churchNameFromInfo(json: unknown): string | null {
  */
 async function fetchChurchName(config: BrandingConfig): Promise<string | null> {
   try {
-    const { bytes, contentType } = await downloadPublicFile(new URL(`${config.churchToolsUrl}/api/info`), config.churchToolsOrigin, {
-      name: 'ChurchTools /api/info', accept: 'application/json', maxBytes: MAX_INFO_BYTES, timeoutMs: INFO_TIMEOUT_MS,
-    });
+    const { bytes, contentType } = await downloadPublicFile(
+      new URL(`${config.churchToolsUrl}/api/info`),
+      config.churchToolsOrigin,
+      {
+        name: 'ChurchTools /api/info',
+        accept: 'application/json',
+        maxBytes: MAX_INFO_BYTES,
+        timeoutMs: INFO_TIMEOUT_MS,
+      },
+    );
     if (!contentType.includes('json')) throw new Error(`content type "${contentType || 'none'}"`);
     const name = churchNameFromInfo(JSON.parse(new TextDecoder().decode(bytes)));
     if (!name) warnOnce('ChurchTools /api/info has no siteName; the sign-in screen shows no church name.');
     return name;
   } catch (err) {
-    warnOnce(`ChurchTools /api/info could not be read (${err instanceof Error ? err.message : 'error'}); the sign-in screen shows no church name.`);
+    warnOnce(
+      `ChurchTools /api/info could not be read (${err instanceof Error ? err.message : 'error'}); the sign-in screen shows no church name.`,
+    );
     return null;
   }
 }
@@ -80,7 +95,9 @@ export async function getChurchName(): Promise<string | null> {
   if (nameCache && nameCache.key === key && nameCache.expires > now) return nameCache.value;
   const entry: CacheEntry = { key, value: fetchChurchName(config).catch(() => null), expires: now + SUCCESS_TTL_MS };
   nameCache = entry;
-  void entry.value.then((name) => { if (name === null) entry.expires = Date.now() + FAILURE_TTL_MS; });
+  void entry.value.then((name) => {
+    if (name === null) entry.expires = Date.now() + FAILURE_TTL_MS;
+  });
   return entry.value;
 }
 

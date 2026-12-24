@@ -26,25 +26,41 @@ function subscribe(cb: () => void): () => void {
   if (!loaded) {
     loaded = true;
     void getPref<number | null>(LAST_USER, null).then((id) => {
-      if (currentUser === null && id !== null) { currentUser = id; notify(); }
+      if (currentUser === null && id !== null) {
+        currentUser = id;
+        notify();
+      }
     });
   }
-  return () => { listeners.delete(cb); };
+  return () => {
+    listeners.delete(cb);
+  };
 }
 
 /** A preference of the current person (shared by everyone on the device while nobody is known). */
 export function useUserPref<T>(key: string, fallback: T): readonly [T, (value: T) => void] {
-  const user = useSyncExternalStore(subscribe, () => currentUser, () => null);
+  const user = useSyncExternalStore(
+    subscribe,
+    () => currentUser,
+    () => null,
+  );
   const prefKey = `${key}:${user ?? 'anon'}`;
   const [state, setState] = useState<{ key: string; value: T }>({ key: prefKey, value: fallback });
   useEffect(() => {
     let cancelled = false;
-    void getPref<T>(prefKey, fallback).then((value) => { if (!cancelled) setState({ key: prefKey, value }); });
-    return () => { cancelled = true; };
+    void getPref<T>(prefKey, fallback).then((value) => {
+      if (!cancelled) setState({ key: prefKey, value });
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [prefKey]); // eslint-disable-line react-hooks/exhaustive-deps -- fallback is a constant per call site
-  const set = useCallback((value: T) => {
-    setState({ key: prefKey, value });
-    void setPref(prefKey, value);
-  }, [prefKey]);
+  const set = useCallback(
+    (value: T) => {
+      setState({ key: prefKey, value });
+      void setPref(prefKey, value);
+    },
+    [prefKey],
+  );
   return [state.key === prefKey ? state.value : fallback, set] as const;
 }

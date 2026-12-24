@@ -5,9 +5,14 @@
 import { appConfig } from './app-config';
 
 export interface SlideState {
-  x0: number; y0: number;
-  lastX: number; lastT: number;
-  /** The slide has begun: the finger travelled far enough sideways. Before that nothing changes (a brush is not a slide). */
+  x0: number;
+  y0: number;
+  lastX: number;
+  lastT: number;
+  /**
+   * The slide has begun: the finger travelled far enough sideways. Before that nothing changes (a brush is not a
+   * slide).
+   */
   armed: boolean;
   /** The touch turned out to be something else (it moved up or down): ignored until it ends. */
   dead: boolean;
@@ -35,7 +40,8 @@ export function slideMove(s: SlideState, x: number, y: number, t: number): Slide
   if (s.dead) return s;
   const c = appConfig.playback.tempoSlide;
   if (!s.armed) {
-    const dx = Math.abs(x - s.x0), dy = Math.abs(y - s.y0);
+    const dx = Math.abs(x - s.x0),
+      dy = Math.abs(y - s.y0);
     // clearly sideways: the slide begins here, and counting starts from this point
     if (dx >= c.armPx && dx >= dy * 1.5) return { ...s, armed: true, lastX: x, lastT: t, speed: 0, acc: 0 };
     if (dy >= c.armPx) return { ...s, dead: true };

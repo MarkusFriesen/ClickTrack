@@ -13,7 +13,8 @@ function slide(distance: number, speed: number): SlideState {
   // travel the arming distance first
   s = slideMove(s, 200 + dir * c.armPx, 100, (t += c.armPx / speed));
   const step = speed * 8;
-  for (let d = step; d <= Math.abs(distance) + 1e-9; d += step) s = slideMove(s, 200 + dir * (c.armPx + d), 100, (t += 8));
+  for (let d = step; d <= Math.abs(distance) + 1e-9; d += step)
+    s = slideMove(s, 200 + dir * (c.armPx + d), 100, (t += 8));
   return s;
 }
 
@@ -62,7 +63,7 @@ test('a touch that moves up or down is not a slide, and stays ignored', () => {
 
 test('a diagonal move must be clearly sideways to count', () => {
   let s = slideStart(200, 100, 0);
-  s = slideMove(s, 200 + c.armPx, 100 + c.armPx - 1, 40);   // about 45 degrees
+  s = slideMove(s, 200 + c.armPx, 100 + c.armPx - 1, 40); // about 45 degrees
   assert.equal(s.armed, false);
   let w = slideStart(200, 100, 0);
   w = slideMove(w, 200 + c.armPx * 2, 100 + 10, 40);
@@ -72,6 +73,6 @@ test('a diagonal move must be clearly sideways to count', () => {
 test('sliding back returns to where it started', () => {
   let s = slide(60, 0.1);
   const t0 = s.lastT;
-  for (let d = 0.8; d <= 60 + 1e-9; d += 0.8) s = slideMove(s, 200 + c.armPx + 60 - d, 100, t0 + (d / 0.1));
+  for (let d = 0.8; d <= 60 + 1e-9; d += 0.8) s = slideMove(s, 200 + c.armPx + 60 - d, 100, t0 + d / 0.1);
   assert.equal(slideBpm(s), 0);
 });

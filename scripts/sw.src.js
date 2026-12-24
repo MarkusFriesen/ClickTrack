@@ -34,19 +34,22 @@ async function precache() {
   const cache = await caches.open(CACHE);
   try {
     for (let i = 0; i < PRECACHE.length; i += BATCH) {
-      await Promise.all(PRECACHE.slice(i, i + BATCH).map(async (url) => {
-        // bypass the HTTP cache: the files must be the ones of this build
-        let res = await fetch(new Request(url, { cache: 'reload', credentials: 'same-origin' }));
-        if (!res.ok || res.type !== 'basic') throw new Error(`precache ${url}: HTTP ${res.status}`);
-        if (url === '/') {
-          const html = await res.clone().text();
-          // the page must belong to this build, or its scripts would not be in this cache
-          if (BUILD_ID && !html.includes(BUILD_ID)) throw new Error('precache /: the server sent a page of another build');
-          // a redirected response cannot answer a page request (Safari refuses it)
-          if (res.redirected) res = new Response(html, { status: res.status, headers: res.headers });
-        }
-        await cache.put(url, res);
-      }));
+      await Promise.all(
+        PRECACHE.slice(i, i + BATCH).map(async (url) => {
+          // bypass the HTTP cache: the files must be the ones of this build
+          let res = await fetch(new Request(url, { cache: 'reload', credentials: 'same-origin' }));
+          if (!res.ok || res.type !== 'basic') throw new Error(`precache ${url}: HTTP ${res.status}`);
+          if (url === '/') {
+            const html = await res.clone().text();
+            // the page must belong to this build, or its scripts would not be in this cache
+            if (BUILD_ID && !html.includes(BUILD_ID))
+              throw new Error('precache /: the server sent a page of another build');
+            // a redirected response cannot answer a page request (Safari refuses it)
+            if (res.redirected) res = new Response(html, { status: res.status, headers: res.headers });
+          }
+          await cache.put(url, res);
+        }),
+      );
     }
   } catch (err) {
     await caches.delete(CACHE);
@@ -55,11 +58,13 @@ async function precache() {
 }
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil((async () => {
-    // this version's cache is complete (install succeeded), so the older ones can go
-    for (const key of await caches.keys()) if (key !== CACHE && key.startsWith(PREFIX)) await caches.delete(key);
-    await self.clients.claim();
-  })());
+  event.waitUntil(
+    (async () => {
+      // this version's cache is complete (install succeeded), so the older ones can go
+      for (const key of await caches.keys()) if (key !== CACHE && key.startsWith(PREFIX)) await caches.delete(key);
+      await self.clients.claim();
+    })(),
+  );
 });
 
 self.addEventListener('message', (event) => {
@@ -70,18 +75,24 @@ self.addEventListener('message', (event) => {
   } else if (type === 'status' && event.ports[0]) {
     // how complete this version's cache is, for the "ready for flight mode" line
     const port = event.ports[0];
-    event.waitUntil((async () => {
-      const cache = await caches.open(CACHE);
-      let missing = 0;
-      for (const url of PRECACHE) if (!(await cache.match(url))) missing++;
-      port.postMessage({ type: 'status', version: VERSION, total: PRECACHE.length, missing });
-    })());
+    event.waitUntil(
+      (async () => {
+        const cache = await caches.open(CACHE);
+        let missing = 0;
+        for (const url of PRECACHE) if (!(await cache.match(url))) missing++;
+        port.postMessage({ type: 'status', version: VERSION, total: PRECACHE.length, missing });
+      })(),
+    );
   }
 });
 
 function isStatic(url) {
-  return url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/voices/')
-    || /^\/(icon-\d+|icon-maskable-\d+|apple-touch-icon)\.png$/.test(url.pathname) || url.pathname === '/manifest.webmanifest';
+  return (
+    url.pathname.startsWith('/_next/static/') ||
+    url.pathname.startsWith('/voices/') ||
+    /^\/(icon-\d+|icon-maskable-\d+|apple-touch-icon)\.png$/.test(url.pathname) ||
+    url.pathname === '/manifest.webmanifest'
+  );
 }
 
 self.addEventListener('fetch', (event) => {

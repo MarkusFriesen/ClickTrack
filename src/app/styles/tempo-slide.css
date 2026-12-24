@@ -1,0 +1,6 @@
+/* ---- the beat plates as a tempo slider (a song is playing) ------------------------------------
+   Sideways moves across the plates are ours; the page keeps vertical ones. While the finger slides, the plates'
+   outlines turn brass: a marker that the tempo is being moved, not a fill. */
+.slide-zone.on { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.slide-zone.sliding .beat:not(.lit) { border-color: var(--brass); }
+.where-tempo .bpm-reset { font-size: 13px; }

@@ -1,0 +1,98 @@
+/* ---- recorder: a song's sections tapped live ------------------------------ */
+/* The top bar title is a sign plate: outlined when ready, lit enamel while recording (no new colour). */
+.rec-top {
+  display: flex; align-items: center; gap: 6px; min-height: 56px;
+  padding: calc(var(--safe-top) + 4px) var(--gutter) 4px 4px;
+}
+.rec-sign {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px;
+  border-radius: var(--r-small); border: 2px solid var(--groove-strong); color: var(--enamel);
+}
+.rec-sign .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; flex: none; }
+.rec-sign b { font-weight: 600; font-size: 17px; flex: none; }
+.rec-sign .song {
+  font-size: 15px; color: var(--enamel-dim); white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; min-width: 0;
+}
+.rec-sign .bar {
+  margin-left: auto; flex: none; font: 700 24px/1 var(--font-plate);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.rec-sign .bar small { font: 500 13px var(--font-text); margin-right: 4px; }
+.rec-sign.live { background: var(--enamel); border-color: var(--enamel); color: var(--ink); }
+.rec-sign.live .dot { background: var(--ink); }
+.rec-sign.live .song { color: var(--ink); }
+.recorder .rec-main { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+/* you listen to the music: the beat plates only confirm the click */
+.recorder .beat { height: clamp(60px, 9dvh, 80px); font-size: clamp(40px, 6.5dvh, 60px); }
+.recorder .beats.dense .beat { font-size: clamp(34px, 5.5dvh, 48px); }
+.recorder .now { min-height: 0; padding-top: 14px; }
+.recorder .tempo { padding-top: 8px; }
+.capture {
+  margin: 6px var(--gutter) 0; min-height: 44px; display: flex; align-items: center; gap: 6px;
+  font-size: 17px; white-space: nowrap; overflow: hidden;
+}
+.capture b { font-weight: 700; }
+.capture .dim { color: var(--enamel-dim); overflow: hidden; text-overflow: ellipsis; }
+.capture .sep { color: var(--groove-strong); }
+.capture.wrap { white-space: normal; font-size: 15px; line-height: 1.35; }
+.rec-meter { display: grid; justify-items: end; }
+.rec-meter small { display: block; font: 500 13px var(--font-text); color: var(--enamel-dim); margin-bottom: 4px; }
+.rec-meter select {
+  font: 600 28px/1 var(--font-plate);
+  color: var(--enamel);
+  background: var(--oak);
+  border: 1.5px solid var(--groove-strong);
+  border-radius: var(--r-small);
+  height: 44px;
+  padding: 0 8px;
+  appearance: none;
+  -webkit-appearance: none;
+  text-align: center;
+}
+.rec-mode { padding: 12px var(--gutter) 0; }
+.rec-mode .seg { display: grid; grid-template-columns: 1fr 1fr; }
+/* the strip writes itself: one plate per tapped section, the current one grows bar by bar */
+.strip.rec .plate-s {
+  position: relative; flex-basis: 0; min-width: 30px; border-radius: var(--r-small); background: var(--board);
+  font: 600 14px/1 var(--font-plate); color: var(--enamel-dim); overflow: hidden; display: grid; place-items: center;
+}
+.strip.rec .plate-s.cur { background: var(--enamel); color: var(--ink); min-width: 56px; }
+.strip.rec .plate-s.cur .lbl { background: var(--enamel); }
+.strip.rec .plate-s.cued { box-shadow: inset 0 0 0 2px var(--brass); color: var(--brass); min-width: 44px; }
+.strip.rec .pos { left: auto; right: 0; margin: 0; }
+.rec-fix { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; padding: 12px var(--gutter) 0; }
+.rec-fix .btn { padding: 0 8px; font-size: 15px; }
+.recorder .cue-grid { padding-top: 12px; padding-bottom: 8px; }
+.recorder .cue-grid button {
+  min-height: 48px; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+}
+.transport.rec { padding-top: 12px; padding-bottom: 6px; gap: 24px; }
+.transport.rec .tbtn { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.tlabels {
+  display: flex; justify-content: center; gap: 24px;
+  padding: 0 var(--gutter) calc(12px + var(--safe-bottom)); font-size: 13px;
+  color: var(--enamel-dim); text-align: center;
+}
+.tlabels span { width: 72px; }
+.tlabels span.main { width: 96px; color: var(--enamel); font-weight: 600; }
+.rec-list { list-style: none; margin: 14px var(--gutter) 0; padding: 0; }
+.rec-list li {
+  display: grid; grid-template-columns: 36px 1fr 52px; align-items: center; gap: 12px;
+  min-height: 44px; border-top: 1px solid var(--groove); font-size: 17px;
+}
+.rec-list .plate { width: 36px; height: 32px; font-size: 18px; }
+.rec-list .plate.count { width: 52px; font-size: 20px; color: var(--enamel); }
+.rec-actions {
+  display: grid; gap: 8px; padding: 12px var(--gutter) calc(18px + var(--safe-bottom));
+  border-top: 3px solid var(--brass); background: var(--oak);
+}
+.rec-actions .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* editor: a bar count tapped live */
+.conf.recorded { color: var(--enamel); box-shadow: inset 0 0 0 1.5px var(--enamel-dim); }
+.draft {
+  background: var(--board); border-radius: var(--r-small); padding: 12px 14px; display: grid;
+  gap: 8px; font-size: 15px; color: var(--enamel-dim);
+}
+.draft b { color: var(--enamel); font-weight: 600; }
+.draft .row { display: flex; gap: 8px; flex-wrap: wrap; }

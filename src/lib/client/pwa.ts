@@ -31,10 +31,20 @@ const setState = (patch: Partial<PwaState>) => {
 };
 
 export function usePwa(): PwaState {
-  return useSyncExternalStore((l) => { listeners.add(l); return () => { listeners.delete(l); }; }, () => state, () => SERVER_STATE);
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => {
+        listeners.delete(l);
+      };
+    },
+    () => state,
+    () => SERVER_STATE,
+  );
 }
 
-const swEnabled = () => typeof navigator !== 'undefined' && 'serviceWorker' in navigator && process.env.NODE_ENV === 'production';
+const swEnabled = () =>
+  typeof navigator !== 'undefined' && 'serviceWorker' in navigator && process.env.NODE_ENV === 'production';
 
 /** Screens where nothing plays: only here may an update reload the page. */
 const calmScreen = () => !/^#\/?(e|free)(\/|$)/.test(window.location.hash);
@@ -51,35 +61,47 @@ export function startPwa(): void {
   started = true;
 
   const early = (window as Window & { __ctInstall?: InstallPromptEvent }).__ctInstall;
-  if (early) { installPrompt = early; setState({ canInstall: true }); }
+  if (early) {
+    installPrompt = early;
+    setState({ canInstall: true });
+  }
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     installPrompt = e as InstallPromptEvent;
     setState({ canInstall: true });
   });
-  window.addEventListener('appinstalled', () => { installPrompt = null; setState({ canInstall: false }); });
+  window.addEventListener('appinstalled', () => {
+    installPrompt = null;
+    setState({ canInstall: false });
+  });
 
   if (!swEnabled()) return;
   const sw = navigator.serviceWorker;
   // the page reloads only after the person asked for the update (or at launch, see above)
-  sw.addEventListener('controllerchange', () => { if (applying && calmScreen()) window.location.reload(); });
-  sw.register('/sw.js', { updateViaCache: 'none' }).then((reg) => {
-    registration = reg;
-    const watch = (worker: ServiceWorker | null) => {
-      worker?.addEventListener('statechange', () => {
-        if (worker.state === 'installed' && sw.controller) setState({ updateReady: true });
+  sw.addEventListener('controllerchange', () => {
+    if (applying && calmScreen()) window.location.reload();
+  });
+  sw.register('/sw.js', { updateViaCache: 'none' })
+    .then((reg) => {
+      registration = reg;
+      const watch = (worker: ServiceWorker | null) => {
+        worker?.addEventListener('statechange', () => {
+          if (worker.state === 'installed' && sw.controller) setState({ updateReady: true });
+        });
+      };
+      if (reg.waiting && sw.controller) {
+        // an update finished while the app was away: this is the next launch, so take it now if nothing can play
+        if (calmScreen() && document.visibilityState === 'visible') applyUpdate();
+        else setState({ updateReady: true });
+      }
+      watch(reg.installing);
+      reg.addEventListener('updatefound', () => watch(reg.installing));
+      // an installed app can stay open for days: look for a new version when it comes back to the front
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') checkForUpdate();
       });
-    };
-    if (reg.waiting && sw.controller) {
-      // an update finished while the app was away: this is the next launch, so take it now if nothing can play
-      if (calmScreen() && document.visibilityState === 'visible') applyUpdate();
-      else setState({ updateReady: true });
-    }
-    watch(reg.installing);
-    reg.addEventListener('updatefound', () => watch(reg.installing));
-    // an installed app can stay open for days: look for a new version when it comes back to the front
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });
-  }).catch(() => undefined);
+    })
+    .catch(() => undefined);
 }
 
 /** Asks the server for a new worker (in the background; a dead network only delays it). */
@@ -96,7 +118,9 @@ export function applyUpdate(): void {
   applying = true;
   waiting.postMessage({ type: 'skip-waiting' });
   // if the switch does not happen (the worker was replaced meanwhile), a reload still lands on a working version
-  setTimeout(() => { if (calmScreen()) window.location.reload(); }, appConfig.device.updateReloadDelayMs);
+  setTimeout(() => {
+    if (calmScreen()) window.location.reload();
+  }, appConfig.device.updateReloadDelayMs);
 }
 
 export type AppFiles = { state: 'unsupported' } | { state: 'pending' | 'ready'; total?: number; missing?: number };
@@ -125,7 +149,9 @@ export async function keepDataOnDevice(): Promise<void> {
   persistAsked = true;
   try {
     if (navigator.storage?.persist && !(await navigator.storage.persisted())) await navigator.storage.persist();
-  } catch { /* not supported or refused: the data is still stored, just not protected from eviction */ }
+  } catch {
+    /* not supported or refused: the data is still stored, just not protected from eviction */
+  }
 }
 
 /** Shows the browser's install dialog (only when `canInstall`). */
@@ -134,13 +160,21 @@ export async function promptInstall(): Promise<void> {
   if (!e) return;
   installPrompt = null;
   setState({ canInstall: false });
-  try { await e.prompt(); await e.userChoice; } catch { /* dismissed or no longer allowed */ }
+  try {
+    await e.prompt();
+    await e.userChoice;
+  } catch {
+    /* dismissed or no longer allowed */
+  }
 }
 
 /** Running as an installed app (home screen), not in a browser tab. */
 export function isStandalone(): boolean {
-  return window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches
-    || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.matchMedia('(display-mode: fullscreen)').matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
 }
 
 /**
@@ -154,7 +188,8 @@ export function iosBrowser(): IosBrowser {
   const ua = navigator.userAgent;
   const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   if (!ios) return null;
-  if (/FBAN|FBAV|Instagram|LinkedInApp|Line\/|Snapchat|TikTok|musical_ly|Twitter|GSA\/|WhatsApp/.test(ua)) return 'inapp';
+  if (/FBAN|FBAV|Instagram|LinkedInApp|Line\/|Snapchat|TikTok|musical_ly|Twitter|GSA\/|WhatsApp/.test(ua))
+    return 'inapp';
   if (/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo|Brave/.test(ua)) return 'other';
   // a web view without "Safari" in its user agent is some app's built-in browser
   return /Safari\//.test(ua) ? 'safari' : 'inapp';

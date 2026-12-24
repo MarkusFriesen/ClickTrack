@@ -8,6 +8,7 @@
     "build": "next build && node scripts/build-sw.mjs",
     "start": "next start",
     "lint": "eslint",
+    "format": "prettier --write src scripts",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test \"src/lib/**/*.test.ts\"",
     "mock": "node scripts/mock-churchtools.mjs"
@@ -30,6 +31,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "prettier": "3.10.3",
     "tsx": "^4.23.15",
     "typescript": "^5"
   }

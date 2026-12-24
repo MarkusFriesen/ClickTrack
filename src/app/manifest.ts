@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 
 // Chrome builds its launch screen from name, background_color and the 512 icon; the icon is the mark on the same
-// oak, so the launch screen, the page's first paint (#splash in layout.tsx) and the app share one ground.
+// oak, so the launch screen, the page's first paint (components/app/Splash.tsx) and the app share one ground.
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
@@ -17,7 +17,8 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: 'any',
     background_color: '#1c1712',
     theme_color: '#1c1712',
-    // opening the app again from its icon brings the running window forward instead of reloading it (no song is cut off)
+    // opening the app again from its icon brings the running window forward instead of reloading it (no song is cut
+    // off)
     launch_handler: { client_mode: ['focus-existing', 'auto'] },
     prefer_related_applications: false,
     icons: [

@@ -1,0 +1,45 @@
+/* ---- plates ------------------------------------------------------------- */
+
+.plate {
+  display: inline-grid; place-items: center; border-radius: var(--r-small);
+  font-family: var(--font-plate); font-weight: 600; font-variant-numeric: tabular-nums;
+  border: 1.5px solid var(--groove); color: var(--enamel-dim); line-height: 1;
+}
+.plate.on { background: var(--enamel); border-color: var(--enamel); color: var(--ink); }
+
+/* ---- beat plates -------------------------------------------------------- */
+
+.beats { display: grid; gap: 10px; padding: 4px var(--gutter) 0; }
+.beat {
+  position: relative; height: clamp(72px, 12dvh, 104px); border-radius: var(--r-plate);
+  border: 2px solid var(--groove); color: var(--groove-strong);
+  display: grid; place-items: center;
+  font: 700 clamp(48px, 9dvh, 76px)/1 var(--font-plate);
+}
+.beat.lit { background: var(--enamel); border-color: var(--enamel); color: var(--ink); }
+.beat .acc { position: absolute; top: 6px; left: 10px; font-size: 22px; color: var(--brass); }
+.beat.lit .acc { color: var(--brass-deep); }
+/* a plate is a button when its click can be changed (accent → normal → mute) */
+button.beat {
+  background: none; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+button.beat:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+/* muted: no click, the plate only keeps its place in the bar */
+.beat.mute { border-style: dashed; opacity: 0.45; }
+.beat.mute.lit { background: none; border-color: var(--enamel); color: var(--enamel); }
+.ticks i.mute { opacity: 0.35; }
+.beats.dense .beat { font-size: clamp(36px, 7dvh, 56px); }
+.beats.dense { gap: 6px; }
+.beats.many { gap: 4px; }
+.beats.many .beat { font-size: clamp(20px, 4.5dvh, 40px); border-width: 1.5px; }
+.beats.many .beat .acc, .beats.dense .beat .acc { font-size: 15px; top: 3px; left: 5px; }
+.ticks { display: grid; gap: 10px; padding: 8px var(--gutter) 0; }
+.ticks i { height: 4px; border-radius: 2px; background: var(--groove); }
+.ticks i.on { background: var(--enamel); }
+.ticks i.sub { height: 3px; margin-top: 0.5px; }
+/* a plate lights at once (on the click); only going dark fades */
+@media (prefers-reduced-motion: no-preference) {
+  .beat, .ticks i { transition: background-color 90ms linear, border-color 90ms linear, color 90ms linear; }
+  .beat.lit, .ticks i.on { transition: none; }
+}

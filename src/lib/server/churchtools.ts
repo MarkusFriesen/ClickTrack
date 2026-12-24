@@ -12,7 +12,17 @@ const EVENTS_MAX_PAGES = appConfig.server.churchTools.eventsMaxPages;
 // --- cookie jar (de)serialization -----------------------------------------
 
 /** Only the fields needed to send the cookies back; keeps the session cookie small. */
-const KEPT_COOKIE_FIELDS = ['key', 'value', 'domain', 'path', 'expires', 'maxAge', 'secure', 'httpOnly', 'hostOnly'] as const;
+const KEPT_COOKIE_FIELDS = [
+  'key',
+  'value',
+  'domain',
+  'path',
+  'expires',
+  'maxAge',
+  'secure',
+  'httpOnly',
+  'hostOnly',
+] as const;
 
 export function serializeJar(jar: CookieJar): string {
   const cookies = (jar.serializeSync()?.cookies ?? []).map((cookie) => {
@@ -77,7 +87,9 @@ export function getCtErrorMessage(err: unknown): string | undefined {
 /** Log-safe description. Never serialize the error itself: axios errors contain request bodies and cookies. */
 export function describeError(err: unknown): string {
   const e = err as CtErrorLike | null | undefined;
-  const parts = [e?.code, getStatus(err) !== undefined ? `status ${getStatus(err)}` : undefined, e?.message].filter(Boolean);
+  const parts = [e?.code, getStatus(err) !== undefined ? `status ${getStatus(err)}` : undefined, e?.message].filter(
+    Boolean,
+  );
   return parts.length ? parts.join(' - ') : 'unknown error';
 }
 

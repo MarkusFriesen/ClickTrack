@@ -1,0 +1,56 @@
+/* ---- track editor (laptop first) ---------------------------------------- */
+
+.editor-cols {
+  display: grid; gap: 8px; width: 100%; max-width: 1280px; margin: 0 auto;
+  padding: 0 var(--gutter) calc(48px + var(--safe-bottom));
+}
+@media (min-width: 960px) { .editor-cols { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 40px; } }
+.editor-cols > section { display: grid; gap: 12px; align-content: start; padding-top: 20px; }
+.editor-h { font: 700 28px/1 var(--font-plate); }
+.editor-tempo { display: grid; grid-template-columns: 140px 140px; gap: 12px; }
+.input.big, .select.big { font-size: 28px; font-weight: 700; min-height: 56px; padding: 6px 12px; }
+.select.big { background-position: calc(100% - 18px) 25px, calc(100% - 13px) 25px; }
+
+table.sections { width: 100%; border-collapse: collapse; }
+table.sections th {
+  text-align: left; font-size: 13px; font-weight: 600; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--enamel-faint); padding: 6px 6px 8px 0;
+}
+table.sections td { padding: 6px 6px 6px 0; border-top: 1px solid var(--groove); vertical-align: middle; }
+table.sections tr.playing td { background: var(--board); }
+table.sections .select { min-width: 150px; }
+table.sections td:nth-child(3) .input { width: 64px; text-align: center; }
+.plate.idx { width: 36px; height: 36px; font-size: 20px; font-weight: 700; color: var(--enamel-dim); }
+.plate.idx:hover { border-color: var(--enamel-dim); color: var(--enamel); }
+.bars { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.bars .input { width: 72px; text-align: center; font-size: 20px; font-weight: 600; }
+.step.small { width: 40px; height: 40px; border-width: 1.5px; }
+.conf { font-size: 13px; font-weight: 600; padding: 3px 8px; border-radius: var(--r-small); white-space: nowrap; }
+.conf.measured { background: var(--enamel); color: var(--ink); }
+.conf.inferred { color: var(--brass); box-shadow: inset 0 0 0 1.5px var(--brass); }
+.conf.guessed { color: var(--enamel-dim); border: 1.5px dashed var(--groove-strong); }
+.row-actions { white-space: nowrap; text-align: right; }
+.row-actions .icon-btn { width: 40px; height: 40px; display: inline-grid; }
+.editor-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 4px; }
+.gen-times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.gen-result { background: var(--board); border-radius: var(--r-small); padding: 12px 14px; display: grid; gap: 6px; }
+.gen-result ul {
+  margin: 8px 0 0; padding-left: 18px; color: var(--enamel-dim); font-size: 14px; display: grid;
+  gap: 4px;
+}
+details summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+details summary::marker { color: var(--brass); }
+.limits { border-top: 1px solid var(--groove); padding-top: 10px; color: var(--enamel-dim); font-size: 15px; }
+.limits p { margin-top: 8px; max-width: 68ch; }
+@media (max-width: 600px) {
+  table.sections thead { display: none; }
+  table.sections tr {
+    display: grid; grid-template-columns: 40px 1fr 64px; gap: 6px; padding: 8px 0;
+    border-top: 1px solid var(--groove);
+  }
+  table.sections td { border: 0; padding: 0; }
+  table.sections td:nth-child(4) { grid-column: 2 / -1; }
+  table.sections td.row-actions { grid-column: 2 / -1; text-align: left; }
+  .gen-times { grid-template-columns: 1fr 1fr; }
+}
+.editor-track > .btn.quiet { justify-self: start; padding-left: 0; }

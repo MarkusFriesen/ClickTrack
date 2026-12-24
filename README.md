@@ -10,7 +10,7 @@ A **track is data, not audio**: tempo, time signature and the ordered sections w
 - Meters 2/4, 3/4, 4/4, 5/4, 6/8, 9/8, 12/8. In x/4 the BPM counts quarters, in x/8 it counts 8th notes, as in common metronome apps (190 BPM in 6/8 = 190 clicks a minute, a bar every 1.9 s)
 - Count-in off / 1 bar / 2 bars; it starts with the last number so the band hears the bar length: "4 2 3 4", with 2 bars "4 2 3 4 | 1 2 3 4" (6/8: "6 2 3 4 5 6 | 1 2 3 4 5 6")
 - Section cue on beat 1 of the bar before the section, verse number on beat 2; tap a section while playing to jump there (cued on the next bar, jump one bar later), or while stopped to start there
-- An "Empty" section plays its bars without being announced: for bars that belong to the part before them, such as a single 2/4 bar at the end of a verse in 4/4 (track editor)
+- An "Empty" section plays its bars without being announced: for bars that belong to the part before them, such as a single 2/4 bar at the end of a verse in 4/4 (track editor). On stage they are one plate with the part before them; a brass dot marks where the time or tempo changes inside a part
 - 8th notes per song, saved with the song (stage button "Achtel" and the editor): in 4/4 quiet clicks between the beats; in 6/8, 9/8, 12/8 every 8th clicks evenly with the first accented, or, with 8ths off, only the dotted quarters (6/8: 1 and 4). A change made offline is sent the next time the service loads.
 - Click pattern per song, saved for everyone: tap a beat number to step it through accent, normal and mute. The accent is on the beat's own click; a muted beat also silences its quiet 8th. In free play the pattern is kept on the device
 - Count-in per song (Standard, off, 1 or 2 bars; menu and editor), saved with the song. In x/8 up to 120 BPM every 8th is counted. Faster 6/8 counts a pickup ("6 · · 4 5 6 | 1 · · 4 5 6"), and above about 214 BPM two bars are counted as one ("4 · · 2 · · | 3 · · 4 · ·", so a 1-bar count-in becomes 2 bars). Faster 9/8 and 12/8 count only the main beats
@@ -65,6 +65,12 @@ The script finds the words by loudness and writes `public/voices/count/1.wav …
 
 **On one device**: Menu → Voice → Load recordings. Name each file after its word: `1.wav` … `8.wav` (or `one.wav`, `eins.wav`), `intro`, `verse`, `pre-chorus`, `chorus`, `bridge`, `instrumental`, `interlude`, `tag`, `outro`, `ending` (any audio format the browser decodes). Leading silence is skipped so the word lands on the beat. Recordings are stored on the device (IndexedDB) and work offline; missing words fall back to the team's voice.
 
+## Who may change tracks
+
+Everyone who signs in can play and see the tracks of the services they see in ChurchTools. Creating, recording, changing, deleting and restoring a track needs the right to upload files for the song: *edit songcategory* for the song's category in ChurchTools (`GET /api/permissions/global`), the same right EventSongDownloaderJs asks for. The server checks it on every change (`src/lib/server/access.ts`); without it the app hides the editor and the recorder. 8th notes, click pattern and count-in of a song stay open to everyone, because they are set while playing.
+
+A deleted track is kept for 14 days (`server.trackStore.deletedKeptDays` in `app-config.ts`), then its backup is removed. Right after deleting, a notice offers "Undo" for 15 seconds. Later, `POST /api/songs/<song>/<arrangement>/restore` still brings it back, unless a new track was saved. Versions overwritten by saving stay in the table `tracks_history`.
+
 ## Configuration
 
 | Variable | Required | Default | Description |
@@ -86,7 +92,7 @@ Settings live in two places:
 - **Environment variables** (the table above, read in `src/lib/server/config.ts`): everything that differs per deployment, such as the ChurchTools address, secrets, ports and folders. Change them without rebuilding.
 - **`src/lib/app-config.ts`**: product settings that are the same for every deployment of a build, each with a comment saying what it controls and its unit: how long saved services stay on a phone, the default services filter, click sound and defaults, tempo and track limits, request timeouts, download limits. Change one and rebuild; there are no secrets and no environment variables in this file.
 
-A value that must differ between deployments belongs in the environment, not in `app-config.ts`. Timing of the audio scheduler (`src/lib/audio/engine.ts`), storage keys and the service worker (`scripts/`) are deliberately not settings.
+A value that must differ between deployments belongs in the environment, not in `app-config.ts`. Timing of the audio scheduler (`src/lib/audio/`), storage keys and the service worker (`scripts/`) are deliberately not settings.
 
 ## Run locally (with the fake ChurchTools)
 
@@ -103,7 +109,7 @@ node scripts/mock-churchtools.mjs      # terminal 1: fake ChurchTools on http://
 npm run dev
 ```
 
-Sign in with `demo` / `demo` (or `totp` / `totp`, code `123456`). The mock serves a Sunday service and a Thursday rehearsal every week with five songs; their lyrics are placeholder text. One song has no BPM in ChurchTools and one has no `.sng` file, to show those states.
+Sign in with `demo` / `demo` (or `totp` / `totp`, code `123456`; `viewer` / `viewer` may play but not change tracks). The mock serves a Sunday service and a Thursday rehearsal every week with five songs; their lyrics are placeholder text. One song has no BPM in ChurchTools and one has no `.sng` file, to show those states.
 
 The service worker only runs in a production build (`npm run build` and `npm start`). Service workers and the screen wake lock need a secure context: `localhost` works, a phone on your Wi-Fi needs HTTPS (deploy behind the reverse proxy, or use a tunnel).
 
@@ -136,7 +142,7 @@ Anywhere else, run it behind a reverse proxy with HTTPS (required for the servic
 - The screen stays on while a song plays. On iPhone the click plays even with the silent switch on (Safari 16.4+).
 - If the phone takes the sound away while a song plays (another app plays audio, a call, switching apps on an iPhone), the click stops and a notice says "Ton unterbrochen"; Play starts it again with a fresh audio output. If the phone will not start the sound at all, the notice says "Kein Ton": tap Play again, and if that does not help, close the app completely and reopen it. Best avoided on stage: flight mode and Do Not Disturb, and no other app playing sound.
 - Plug in USB-C audio (an interface or the in-ear transmitter) before pressing Play. On iPhone every Play sets the sound up anew for the output in use; if the click turns scratchy because something was plugged in while it was running, Stop and Play clears it.
-- Keyboard (laptop or a Bluetooth page turner that sends keys): Space play/stop, ← → previous/next song, 1–9 jump to a section, E or 0 endless click on/off.
+- Keyboard (laptop or a Bluetooth page turner that sends keys): Space play/stop, ← → previous/next song, 1–9 jump to a part on the strip, E or 0 endless click on/off.
 
 ## Install on a phone / offline
 
@@ -160,21 +166,37 @@ Each build gets its own cache, named after a hash of all its files. The phone lo
 
 ## Project structure
 
+**Rules.** `npm run lint` checks them; `npm run format` formats `src/` and `scripts/`.
+
+- At most 300 lines per file and 120 characters per line.
+- One component per file. `Icons.tsx` is the exception: a set of one-line drawings.
+- Imports go one way: `lib` ← `shared` ← `settings` ← screens ← `app`. A screen never imports another screen; what two of them need moves to `shared` or `lib`. No import cycles.
+- State and effects of a screen live in its hooks; the components mostly draw.
+
 ```text
 src/
   app/                      layout, page (single client app), manifest, api/* route handlers
     api/auth/*              sign-in, 2FA, sign-out, me (from EventSongDownloaderJs)
     api/events/[id]/setlist agenda songs joined with tracks (saved, ChurchTools tempo only, or none)
-    api/songs/[songId]/[arrangementId]   song detail for the editor; PUT saves, DELETE resets
-  components/               App (hash routes), Stage, StageMenu, FreePlay, Editor, Events, Login, Sheet, Icons
+    api/songs/[songId]/[arrangementId]   song detail for the editor; PUT saves, DELETE resets, POST restore undoes it
+    globals.css, styles/    the stylesheet, one file per part of the app (the order in globals.css matters)
+  components/
+    app/                    App, Router (screens by address), session and setlist state
+    events/ login/ stage/   one folder per screen: its components and its hooks (use*.ts)
+    editor/ recorder/ free-play/
+    settings/               the groups of the menus (used by more than one screen)
+    shared/                 parts used by more than one screen: Transport, BeatPlates, Sheet, Icons, ...
   lib/
-    track.ts                track model, meters, validation
-    audio/engine.ts         look-ahead scheduler, count-in, cues, jumps (worker timer, hidden-tab look-ahead)
+    routes.ts               the screens and their addresses
+    track/                  track model, meters, section tempos, validation (import from "@/lib/track")
+    audio/engine.ts         what the screens talk to: start, stop, jumps, cues, live tempo
+    audio/scheduler.ts      what sounds on which tick: count-in, sections, tempo changes, cues
+    audio/audio-output.ts   getting and keeping the phone's sound (recover.ts: the steps)
     audio/voices.ts         built-in voice and own recordings
     generate/               lyrics (.sng / text) parsing, transcript parsing, alignment, bar counts (+ tests)
     client/                 API client, IndexedDB, offline copies, player hooks (wake lock)
     server/                 config, session, ChurchTools client, songs/setlist, SQLite store
-    messages/en.ts, de.ts   interface text
+    messages/en, de         interface text
 public/sw.js                service worker, generated by `npm run build` from scripts/sw.src.js (scripts/build-sw.mjs)
 public/splash/              iOS launch images (scripts/make-icons.mjs)
 public/voices/count/        count-in numbers 1-8 recorded by the team (+ manifest.json with beat offsets)
