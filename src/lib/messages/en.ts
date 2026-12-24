@@ -258,6 +258,7 @@ export const en = {
   section_tag: 'Tag',
   section_outro: 'Outro',
   section_ending: 'Ending',
+  section_empty: 'Empty',
 
   // recorder: sections tapped live
   recordTrack: 'Record sections of “{title}”',

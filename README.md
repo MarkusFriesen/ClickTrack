@@ -10,6 +10,7 @@ A **track is data, not audio**: tempo, time signature and the ordered sections w
 - Meters 2/4, 3/4, 4/4, 5/4, 6/8, 9/8, 12/8. In x/4 the BPM counts quarters, in x/8 it counts 8th notes, as in common metronome apps (190 BPM in 6/8 = 190 clicks a minute, a bar every 1.9 s)
 - Count-in off / 1 bar / 2 bars; it starts with the last number so the band hears the bar length: "4 2 3 4", with 2 bars "4 2 3 4 | 1 2 3 4" (6/8: "6 2 3 4 5 6 | 1 2 3 4 5 6")
 - Section cue on beat 1 of the bar before the section, verse number on beat 2; tap a section while playing to jump there (cued on the next bar, jump one bar later), or while stopped to start there
+- An "Empty" section plays its bars without being announced: for bars that belong to the part before them, such as a single 2/4 bar at the end of a verse in 4/4 (track editor)
 - 8th notes per song, saved with the song (stage button "Achtel" and the editor): in 4/4 quiet clicks between the beats; in 6/8, 9/8, 12/8 every 8th clicks evenly with the first accented, or, with 8ths off, only the dotted quarters (6/8: 1 and 4). A change made offline is sent the next time the service loads.
 - Click pattern per song, saved for everyone: tap a beat number to step it through accent, normal and mute. The accent is on the beat's own click; a muted beat also silences its quiet 8th. In free play the pattern is kept on the device
 - Count-in per song (Standard, off, 1 or 2 bars; menu and editor), saved with the song. In x/8 up to 120 BPM every 8th is counted. Faster 6/8 counts a pickup ("6 · · 4 5 6 | 1 · · 4 5 6"), and above about 214 BPM two bars are counted as one ("4 · · 2 · · | 3 · · 4 · ·", so a 1-bar count-in becomes 2 bars). Faster 9/8 and 12/8 count only the main beats
@@ -134,6 +135,7 @@ Anywhere else, run it behind a reverse proxy with HTTPS (required for the servic
 - Add the app to the home screen (see below); it then opens full-screen and works in flight mode.
 - The screen stays on while a song plays. On iPhone the click plays even with the silent switch on (Safari 16.4+).
 - If the phone takes the sound away while a song plays (another app plays audio, a call, switching apps on an iPhone), the click stops and a notice says "Ton unterbrochen"; Play starts it again with a fresh audio output. If the phone will not start the sound at all, the notice says "Kein Ton": tap Play again, and if that does not help, close the app completely and reopen it. Best avoided on stage: flight mode and Do Not Disturb, and no other app playing sound.
+- Plug in USB-C audio (an interface or the in-ear transmitter) before pressing Play. On iPhone every Play sets the sound up anew for the output in use; if the click turns scratchy because something was plugged in while it was running, Stop and Play clears it.
 - Keyboard (laptop or a Bluetooth page turner that sends keys): Space play/stop, ← → previous/next song, 1–9 jump to a section, E or 0 endless click on/off.
 
 ## Install on a phone / offline
@@ -147,7 +149,7 @@ The app must be served over **HTTPS** for this (a service worker only runs in a 
 **What is stored on the device**
 
 - The whole app: page, scripts, styles, every font weight, icons, the manifest and every voice file. The service worker downloads the complete list (generated at build time by `scripts/build-sw.mjs`) when it installs; if any file fails, the install fails and the previous version stays in charge, so a half-stored app never takes over.
-- Every service opened while online, with its songs and tracks (IndexedDB), kept until 45 days after the service; your voice recordings and settings. When the first service is saved the app asks the browser to keep this data even when storage runs low (`navigator.storage.persist()`; browsers may refuse silently).
+- Every service opened while online, with its songs and tracks (IndexedDB), kept until 45 days after the service. Offline, the list shows the saved services of the last 7 days and all upcoming ones; your voice recordings and settings. When the first service is saved the app asks the browser to keep this data even when storage runs low (`navigator.storage.persist()`; browsers may refuse silently).
 - Nothing from `/api` is cached by the service worker, and signing out deletes the saved services.
 
 Opening the app never waits for the network: the page comes from the stored copy, and the saved services are listed at once. On Wi-Fi that is "connected, no internet" the app gives up its server check after 8 s and switches to offline mode.

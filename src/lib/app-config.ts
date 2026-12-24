@@ -32,7 +32,7 @@ export const appConfig = {
     /** Weekdays shown by default, 0 = Sunday as in Date.getDay. */
     defaultDays: [0],
     /** Weeks ahead shown by default; must be one of `weeksChoices`. Unit: weeks. */
-    defaultWeeks: 4,
+    defaultWeeks: 2,
     /** Weeks-ahead buttons in the filter. Unit: weeks. */
     weeksChoices: [1, 2, 3, 4, 6, 8],
     /** Order of the weekday buttons (Monday first), 0 = Sunday. */
@@ -41,6 +41,11 @@ export const appConfig = {
     daysBack: 1,
     /** A service disappears from the list this long after it ended. Unit: hours. */
     hideAfterEndHours: 6,
+    /**
+     * Offline (and while the list loads) the saved services are shown: those that ended at most this many days ago and
+     * all upcoming ones. Older ones stay on the phone until device.savedServiceRetentionDays. Unit: days.
+     */
+    savedDaysBack: 7,
     /** Largest date range the server accepts for the events request; must cover the largest weeks choice. Unit: days. */
     maxRangeDays: 62,
     /** The events request reads this many agendas at once to leave out services without songs. */
@@ -70,9 +75,10 @@ export const appConfig = {
      * startWatchMs: after a start, the audio clock must have moved by then, or the start is repeated.
      * clockCheckMs: how long a rebuilt audio output gets to show that its clock moves.
      * nudgeMs: pause between suspending and resuming an output whose clock stands still.
+     * freshForMs: on an iPhone, Play replaces an audio output older than this, in case another device was plugged in since.
      * rebuildPausesMs: the app rebuilds the audio output this many times by itself, waiting this long before each.
      */
-    audioRecovery: { resumeTimeoutMs: 1500, startWatchMs: 600, clockCheckMs: 500, nudgeMs: 250, rebuildPausesMs: [300, 1000] },
+    audioRecovery: { resumeTimeoutMs: 1500, startWatchMs: 600, clockCheckMs: 500, nudgeMs: 250, freshForMs: 1000, rebuildPausesMs: [300, 1000] },
     /** Options of a song that has none saved. eighths: click every 8th; countIn: null = the player's setting; clicks: null = first accented. */
     songDefaults: { eighths: true, countIn: null, clicks: null },
     /** Tempo of a new song, of free play and of the recorder. Unit: BPM. */

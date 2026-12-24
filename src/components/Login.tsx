@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { SessionUser } from '@/lib/types';
 import { api, ApiError } from '@/lib/client/api';
-import { listSavedSetlists, type SavedSetlist } from '@/lib/client/offline';
+import { listSavedSetlists, recentSetlists, type SavedSetlist } from '@/lib/client/offline';
 import { useI18n } from '@/lib/i18n';
 import { go } from './App';
 import { EventRow } from './EventRow';
@@ -31,7 +31,7 @@ export function Login({ onSignedIn }: { onSignedIn: (user: SessionUser) => void 
   const [error, setError] = useState<string | null>(null);
   // Services saved on this device stay reachable when the session has expired (they open without signing in).
   const [saved, setSaved] = useState<SavedSetlist[]>([]);
-  useEffect(() => { void listSavedSetlists().then(setSaved); }, []);
+  useEffect(() => { void listSavedSetlists().then((all) => setSaved(recentSetlists(all))); }, []);
 
   const fail = (err: unknown) => {
     if (err instanceof ApiError && err.status === 0) setError(t('error_offline'));

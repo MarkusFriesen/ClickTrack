@@ -111,6 +111,8 @@ export class ClickEngine {
    * resume() succeeds, so it is not trusted any more: the next unlock() or start() while stopped replaces it.
    */
   private stale = false;
+  /** Date.now() when the context was made (see refreshOutput). */
+  private madeAt = 0;
   private watching = false;
   /** Clock readings from the moment the page went to the background (see onVisibility). */
   private hiddenAt: ClockSample | null = null;
@@ -189,7 +191,8 @@ export class ClickEngine {
     const ctx = new AudioContext({ latencyHint: 'interactive' });
     this.ctx = ctx;
     this.stale = false;
-    this.note(`new audio output (${ctx.state}; ${audioEnvironment()})`);
+    this.madeAt = Date.now();
+    this.note(`new audio output (${ctx.state}; ${ctx.sampleRate} Hz, up to ${ctx.destination.maxChannelCount} channels; ${audioEnvironment()})`);
     // Any state but 'running' after this is an interruption (the app suspends a context only to shake it loose, see shakeLoose).
     ctx.addEventListener('statechange', () => {
       if (ctx === this.ctx) this.note(`audio output: ${ctx.state}`);
@@ -287,6 +290,18 @@ export class ClickEngine {
   }
 
   /**
+   * iPhone: a Play gets a new audio output unless the one there was made just now (by the same touch). WebKit sets a
+   * context's output up for the sample rate and channels of the device in use at that moment and never adapts it. After
+   * something is plugged in (USB-C) the old context plays on, reports nothing, and can sound scratchy. The page cannot
+   * see that the output changed, so it does not try to guess. Not for a click that joins music already playing
+   * (startAt): that needs an audio clock that is running already.
+   */
+  private refreshOutput(opts: PlayOptions): void {
+    if (!isIOS() || !this.ctx || this.playing || this.bringing || opts.startAt !== undefined) return;
+    if (Date.now() - this.madeAt > appConfig.playback.audioRecovery.freshForMs) this.stale = true;
+  }
+
+  /**
    * Lets go of the audio output; the next unlock() makes a new one. On iOS everything that holds the phone's audio
    * goes first and at once, in this order (see recover.ts): the session type, the media element, the context.
    */
@@ -315,6 +330,7 @@ export class ClickEngine {
   /** Resolves true when the click is running, false when a stop() or a newer start() cancelled this one. */
   async start(opts: PlayOptions): Promise<boolean> {
     if (this.playing) this.stop(false);
+    this.refreshOutput(opts);
     this.renew();                  // before the token: replacing the context cancels older starts, not this one
     const token = ++this.run;
     // Must be reached without awaiting anything: the context is made and resumed inside the touch that asked.
@@ -744,9 +760,11 @@ export class ClickEngine {
           }
         }
         if (target !== null && this.cueBars === 0) {
-          this.sayCue(list[target].kind, time);
-          const n = list[target].n;
-          if (n) this.sayCue(String(n), time + this.firstBeatSeconds());
+          const { kind, n } = list[target];
+          if (kind !== 'empty') {               // an empty section starts without a word
+            this.sayCue(kind, time);
+            if (n) this.sayCue(String(n), time + this.firstBeatSeconds());
+          }
           if (this.pendingIndex !== null) this.cueBars = CUE_LEAD_BARS;
           else this.autoCued = target;
         }

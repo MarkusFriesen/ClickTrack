@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { SetlistSong, SongDetail } from '@/lib/types';
 import {
-  clampBpm, durationSeconds, formatDuration, hasOwnValues, hasSectionChanges, MAX_BARS, METERS, parseMeter, SECTION_KINDS,
+  clampBpm, durationSeconds, formatDuration, hasOwnValues, hasSectionChanges, MAX_BARS, METERS, parseMeter, TRACK_SECTION_KINDS,
   sectionBpm, sectionMeter, sectionRamp, totalBars,
   type MeterName, type Ramp, type SectionKind, type Track,
 } from '@/lib/track';
@@ -379,7 +379,7 @@ export function Editor({ setlist, index, online, onSaved }: {
                     {i === playingRow ? <IconStop size={14} /> : i + 1}</button></td>
                   <td>
                     <select className="select" value={r.kind} onChange={(e) => editRow(i, { kind: e.target.value as SectionKind })} aria-label={t('col_section')}>
-                      {SECTION_KINDS.map((k) => <option key={k} value={k}>{section(k)}</option>)}
+                      {TRACK_SECTION_KINDS.map((k) => <option key={k} value={k}>{section(k)}</option>)}
                     </select>
                   </td>
                   <td><input className="input num" type="number" min={0} max={99} value={r.n ?? ''} placeholder="–" aria-label={t('col_number')}

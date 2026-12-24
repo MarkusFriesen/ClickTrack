@@ -667,6 +667,66 @@ test('on an iPhone a rebuild lets go of everything first: session type, then the
   }
 });
 
+/** Runs `body` as if on an iPhone, with a Date.now() it can move on. */
+async function onIPhone(body: (later: (ms: number) => void) => Promise<void>) {
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const realNow = Date.now;
+  let ahead = 0;
+  Date.now = () => realNow() + ahead;
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X)', platform: 'iPhone', maxTouchPoints: 5 },
+  });
+  try { await body((ms) => { ahead += ms; }); } finally {
+    Date.now = realNow;
+    if (before) Object.defineProperty(globalThis, 'navigator', before);
+    else delete (globalThis as unknown as Record<string, unknown>).navigator;
+  }
+}
+
+test('on an iPhone Play sets the sound up anew: something may have been plugged in, which the phone does not tell', async () => {
+  await onIPhone(async (later) => {
+    const { engine, opts, made } = interruptible();
+    await engine.unlock();                 // a touch when the app was opened
+    later(60_000);                         // the in-ear transmitter is plugged in; the context keeps saying 'running'
+    assert.equal(await engine.start(opts), true);
+    assert.equal(made.length, 2, 'an output made for the device in use now');
+    assert.equal(made[0].closed, true);
+    later(60_000);                         // plugged in while the click runs: Stop and Play is enough
+    engine.stop();
+    assert.equal(await engine.start(opts), true);
+    assert.equal(made.length, 3);
+    engine.stop();
+  });
+});
+
+test('on an iPhone the output made by the touch on Play itself is kept, and so is the one a recording joins on', async () => {
+  await onIPhone(async (later) => {
+    const { engine, opts, made } = interruptible();
+    const touch = engine.unlock();         // the window's click listener runs just before the button's
+    assert.equal(await engine.start(opts), true);
+    await touch;
+    assert.equal(made.length, 1);
+    engine.stop();
+    later(60_000);
+    assert.equal(await engine.start({ ...opts, startAt: performance.now() }), true);
+    assert.equal(made.length, 1, 'its clock is already running');
+    engine.stop();
+  });
+});
+
+test('elsewhere Play keeps the audio output it has', async () => {
+  const { engine, opts, made } = interruptible();
+  const realNow = Date.now;
+  try {
+    await engine.unlock();
+    Date.now = () => realNow() + 60_000;
+    assert.equal(await engine.start(opts), true);
+    assert.equal(made.length, 1);
+    engine.stop();
+  } finally { Date.now = realNow; }
+});
+
 test('free play: a new tempo is heard from the next click, a new time from the next bar line', () => {
   const h = loaded(null, { bpm: 100, meter: '4/4' });
   h.ticks(3);
@@ -845,6 +905,48 @@ test('cues are spoken one bar ahead as before, also across a change of time and 
   const f = h.frames();
   near(times[1], f[BAR + 2].time, 'the number on beat 2 of the slowing bar');
   near(times[3], f[2 * BAR + 6 + 2].time, 'the number on beat 2 of the 3/4 bar');
+});
+
+// ---- empty sections ------------------------------------------------------------------------
+
+test('an empty section is never announced, neither by itself nor when it is tapped; what follows it is', () => {
+  const t: Track = { bpm: 68, meter: '4/4', sections: [
+    { kind: 'verse', n: 2, bars: 7 }, { kind: 'empty', bars: 1, meter: '2/4' }, { kind: 'empty', bars: 2 }, { kind: 'chorus', bars: 7 }, { kind: 'chorus', bars: 8 },
+  ] };
+  const h = harness({ track: t, countIn: 0 });
+  h.ticks(1000);
+  // 7 + 1 + 2 bars: the chorus starts at bar 11, the repeated one at bar 18; both are announced
+  assert.deepEqual(words(h), ['chorus@10', 'chorus@17']);
+  assert.equal(ended(h), true);
+  h.engine.stop();                         // drops the timer for the song's end, else the test run waits for it
+
+  const tapped = harness({ track: t, countIn: 0 });
+  tapped.ticks(BAR + 3);                   // inside bar 2
+  tapped.engine.jumpTo(2);
+  tapped.ticks(2 * BAR);                   // bar 3 takes the tap, bar 4 lands
+  assert.deepEqual(words(tapped), []);
+  assert.equal(songPos(tapped), 2);
+});
+
+test('a short 2/4 bar as an empty section: every part is announced once, one bar ahead, and no beat is lost', () => {
+  const half = { kind: 'empty', bars: 1, meter: '2/4' } as const;
+  const t: Track = { bpm: 68, meter: '4/4', sections: [
+    { kind: 'intro', bars: 4 }, { kind: 'verse', n: 1, bars: 7 }, half, { kind: 'interlude', bars: 2 },
+    { kind: 'verse', n: 2, bars: 7 }, half, { kind: 'empty', bars: 2 }, { kind: 'chorus', bars: 7 }, { kind: 'interlude', bars: 2 },
+    { kind: 'verse', n: 3, bars: 7 }, half, { kind: 'empty', bars: 1 }, { kind: 'chorus', bars: 7 }, { kind: 'instrumental', bars: 8 },
+    { kind: 'verse', n: 4, bars: 7 }, half, { kind: 'tag', bars: 2 }, { kind: 'empty', bars: 2 },
+    { kind: 'chorus', bars: 8 }, { kind: 'chorus', bars: 8 }, { kind: 'tag', bars: 1 }, { kind: 'outro', bars: 5 },
+  ] };
+  const h = harness({ track: t, countIn: 0 });
+  h.ticks(2 * 356);
+  assert.equal(ended(h), false, '356 beats');
+  h.ticks(1);
+  assert.equal(ended(h), true);
+  assert.deepEqual(words(h), [
+    'verse@4', '1@4', 'interlude@12', 'verse@14', '2@14', 'chorus@24', 'interlude@31', 'verse@33', '3@33', 'chorus@42',
+    'instrumental@49', 'verse@57', '4@57', 'tag@65', 'chorus@69', 'chorus@77', 'tag@85', 'outro@86',
+  ]);
+  h.engine.stop();
 });
 
 test('a track without time or tempo changes schedules every tick on the same grid as before', () => {

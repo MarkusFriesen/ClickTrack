@@ -13,10 +13,16 @@ export async function saveSetlist(setlist: Setlist): Promise<void> {
 
 export const loadSavedSetlist = (eventId: number) => idbGet<SavedSetlist>('events', eventId);
 
-/** Saved events, upcoming first, then the most recent past ones. */
+/** Saved events, oldest first. */
 export async function listSavedSetlists(): Promise<SavedSetlist[]> {
   const all = await idbGetAll<SavedSetlist>('events').catch(() => []);
   return all.sort((a, b) => a.event.startDate.localeCompare(b.event.startDate));
+}
+
+/** The saved events the services list shows: ended at most `daysBack` days ago, or still to come. */
+export function recentSetlists<T extends Pick<Setlist, 'event'>>(saved: readonly T[], now: number = Date.now(), daysBack: number = appConfig.services.savedDaysBack): T[] {
+  const cutoff = now - daysBack * 86_400_000;
+  return saved.filter((s) => Date.parse(s.event.endDate || s.event.startDate) >= cutoff);
 }
 
 /** Pref key of the tempo changes made for an event on this device (see bpmOverrides.ts). */

@@ -8,6 +8,10 @@ test('the server date range covers the largest weeks choice plus the days back',
   assert.ok(maxRangeDays >= Math.max(...weeksChoices) * 7 + daysBack);
 });
 
+test('saved services are kept at least as long as the list shows them', () => {
+  assert.ok(appConfig.device.savedServiceRetentionDays >= appConfig.services.savedDaysBack);
+});
+
 test('min tempo is below max tempo and the default tempo lies between them', () => {
   const { minBpm, maxBpm } = appConfig.limits;
   assert.ok(minBpm < maxBpm);

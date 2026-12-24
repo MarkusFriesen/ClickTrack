@@ -250,6 +250,7 @@ export const de: Messages = {
   section_tag: 'Tag',
   section_outro: 'Outro',
   section_ending: 'Schluss',
+  section_empty: 'Leer',
 
   // recorder: sections tapped live
   recordTrack: 'Teile von „{title}“ aufnehmen',

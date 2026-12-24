@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { CtEvent, CtEventSummary } from '@/lib/types';
 import { api, ApiError } from '@/lib/client/api';
-import { getPref, listSavedSetlists, setPref, type SavedSetlist } from '@/lib/client/offline';
+import { getPref, listSavedSetlists, recentSetlists, setPref, type SavedSetlist } from '@/lib/client/offline';
 import { useI18n } from '@/lib/i18n';
 import { go, type AuthState } from './App';
 import { EventRow } from './EventRow';
@@ -71,7 +71,7 @@ export function Events({ user, online, onSignOut, onOffline }: { user: AuthState
   const offlineOnly = !online;
   const checking = online && user === undefined;
   const list: { event: CtEvent; songs?: number }[] = offlineOnly || !events
-    ? saved.filter((s) => s.songs.length > 0).map((s) => ({ event: s.event, songs: s.songs.length }))
+    ? recentSetlists(saved).filter((s) => s.songs.length > 0).map((s) => ({ event: s.event, songs: s.songs.length }))
     : events
       .filter((e) => !filter || filter.days.includes(weekdayOf(e))) // hides a day at once while the list reloads
       .map(({ songs, ...event }) => ({ event, songs }));

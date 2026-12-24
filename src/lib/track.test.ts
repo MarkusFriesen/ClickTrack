@@ -8,6 +8,12 @@ import {
   changeSummary, songBpmForSection, transitionTo,
 } from './track';
 
+test('an empty section is stored like any other, with its own time; an unknown kind is refused', () => {
+  const t: Track = { bpm: 68, meter: '4/4', sections: [{ kind: 'verse', n: 1, bars: 7 }, { kind: 'empty', bars: 1, meter: '2/4' }] };
+  assert.deepEqual(normalizeTrack(t), t);
+  assert.throws(() => normalizeTrack({ ...t, sections: [{ kind: 'silence', bars: 1 }] }), /Unknown section/);
+});
+
 test('tapping a beat plate steps accent → normal → mute → accent; back to the default is null', () => {
   const m = parseMeter('4/4');
   assert.deepEqual(clickLevels(null, m), ['accent', 'normal', 'normal', 'normal', 'normal', 'normal', 'normal', 'normal']);

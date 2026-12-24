@@ -3,11 +3,17 @@
 
 import { appConfig } from './app-config';
 
+/** The sections that are announced, in the order the app lists them. Each has a recorded word. */
 export const SECTION_KINDS = [
   'intro', 'verse', 'prechorus', 'chorus', 'bridge',
   'instrumental', 'interlude', 'tag', 'outro', 'ending',
 ] as const;
-export type SectionKind = (typeof SECTION_KINDS)[number];
+/**
+ * Every section a track can have. 'empty' plays its bars like any other but is never announced: for bars that belong to
+ * the part before them, such as a single 2/4 bar at the end of a verse in 4/4.
+ */
+export const TRACK_SECTION_KINDS = [...SECTION_KINDS, 'empty'] as const;
+export type SectionKind = (typeof TRACK_SECTION_KINDS)[number];
 
 export const METERS = ['2/4', '3/4', '4/4', '5/4', '6/8', '9/8', '12/8'] as const;
 export type MeterName = (typeof METERS)[number];
@@ -71,7 +77,7 @@ export function isMeterName(value: unknown): value is MeterName {
 }
 
 export function isSectionKind(value: unknown): value is SectionKind {
-  return typeof value === 'string' && (SECTION_KINDS as readonly string[]).includes(value);
+  return typeof value === 'string' && (TRACK_SECTION_KINDS as readonly string[]).includes(value);
 }
 
 export function parseMeter(name: MeterName): Meter {
@@ -231,7 +237,7 @@ export function formatDuration(seconds: number): string {
 /** Short mark for strips: In, V1, PC, C, Br, Tag … */
 export const SECTION_SHORT: Record<SectionKind, string> = {
   intro: 'In', verse: 'V', prechorus: 'PC', chorus: 'C', bridge: 'Br',
-  instrumental: 'Inst', interlude: 'Int', tag: 'Tag', outro: 'Out', ending: 'End',
+  instrumental: 'Inst', interlude: 'Int', tag: 'Tag', outro: 'Out', ending: 'End', empty: '–',
 };
 
 export function sectionShort(s: Pick<Section, 'kind' | 'n'>): string {
