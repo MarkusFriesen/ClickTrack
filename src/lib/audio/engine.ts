@@ -87,6 +87,7 @@ export class ClickEngine {
     await Promise.all([this.voices.ready(), this.clicks.ready()]);
     if (!this.output.isCurrent(token)) return false;
     this.out = ctx.createGain();
+    this.out.gain.value = appConfig.playback.outputGain;
     this.out.connect(ctx.destination);
     this.clearEndTimer();
     this.scheduler.load(opts);

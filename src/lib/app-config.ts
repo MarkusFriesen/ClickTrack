@@ -121,6 +121,12 @@ export const appConfig = {
     },
     /** Volume of the spoken words, 0 to 1. */
     voiceGain: 0.9,
+    /**
+     * Volume of everything together, 0 to 1. Low enough that a section name, its number and a click at the same moment
+     * stay below full scale; above it the sound is cut off and crackles. They add up to 2.26 at most (every word,
+     * every click pattern, 30 to 300 BPM); mix.test.ts fails when a volume or a recording gets too loud for this.
+     */
+    outputGain: 0.43,
     /** A count-in number fades out over this long where the next one starts. Unit: seconds. */
     voiceCutFadeSeconds: 0.015,
     /** Tempo +/- buttons while held. */
