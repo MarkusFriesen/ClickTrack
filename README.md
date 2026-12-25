@@ -19,6 +19,7 @@ A **track is data, not audio**: tempo, time signature and the ordered sections w
 - Track editor with automatic generation from the lyrics structure and a pasted YouTube transcript; every bar count is marked *measured*, *inferred* or *guessed*
 - Count-in numbers and section names recorded by the team (a missing word falls back to the generated voice "Nova", Kokoro TTS `af_nova`, Apache 2.0); any word replaceable per device with your own recordings
 - Turns the pages of the chord sheets in EventSong while a song plays (see [Turning pages in EventSong](#turning-pages-in-eventsong))
+- Shows the words of the section that is being sung on a projector connected as a second screen (see [Beamer display](#beamer-display))
 - Installable PWA, screen kept awake while playing, interface in English and German
 
 ## How it works
@@ -80,6 +81,17 @@ EventSong (EventSongDownloaderJs) shows the chord sheets of the same ChurchTools
 - **Switch on**: stage menu → "Turn pages in EventSong" (German: "Seiten in EventSong blättern"). It is off by default, kept per person and device, and only shown when the server is set up. Switch it on for one device only: the last one that pressed Play leads.
 - **How**: the stage works out from the frames it has heard which section comes next and in how many milliseconds (`src/lib/page-cue.ts`), and when to say so (`page-cue-tracker.ts`): at the start, when a section begins, one bar before the next one, after a tap on a section, and when the tempo changes. It goes to `POST /api/eventsong/cue/<event>` on this server, which checks the person and the event and passes it on to EventSong. Nothing waits for it, and the audio does not know about it.
 - **Limits**: both servers must be reachable; without network the click plays on and EventSong stays where it is. A song without sections only opens in EventSong. In the endless click nothing is known to come next. Free play sends nothing. When the section names do not match the chord sheet, EventSong says so on its devices; this app does not hear of it.
+
+## Beamer display
+
+On a computer with a projector as a second, *extended* screen (Chrome or Edge), the congregation sees the words of the current verse or chorus, and the stage stays on the main screen. It works without network once the service was opened online.
+
+- **Start**: the screen button in the top bar, or stage menu → "Start beamer". The first time, the browser asks whether the app may manage windows on all screens: allow it, and the window opens on the projector. Without it (or in another browser) drag the window to the projector. If it does not fill the screen, click it once or press F11.
+- **Timing**: a section's words appear one second before it starts (menu → "Change the words early by", 0 to 3 s). The slides of a section share its length evenly. In the endless click the slide stays; sections without words, the count-in's first bars and a stopped click are black.
+- **By hand**: "Slide back" and "Slide on" (Page Up / Page Down) hold until the next section starts; they also work while nothing plays. "Black" (B) hides the words until it is pressed again. The bar above the transport shows what the beamer shows.
+- **Where the words come from**: the text saved with each section of the track. The song's `.sng` file, which is stored with the service, adds its page breaks (`--`), its copyright line (`#(c)`, `#CCLI`) and the words of sections that have none, matched by name ("Chorus 2"). Texts without page breaks are cut after at most four lines. Of a file in several languages the first is shown.
+- **Limits**: a song without sections shows nothing. Words corrected in ChurchTools after the track was generated appear only when the sections are generated and saved again. A service saved by an earlier version has only the texts in its tracks until it is opened online again.
+- **How**: `src/lib/beamer/` works out the slides from here to the end of the song with the time of each; the stage sends that over a `BroadcastChannel` to the page `/display`, which changes them by its own clock. The audio does not know about it.
 
 ## Configuration
 
@@ -154,7 +166,7 @@ Anywhere else, run it behind a reverse proxy with HTTPS (required for the servic
 - The screen stays on while a song plays. On iPhone the click plays even with the silent switch on (Safari 16.4+).
 - If the phone takes the sound away while a song plays (another app plays audio, a call, switching apps on an iPhone), the click stops and a notice says "Ton unterbrochen"; Play starts it again with a fresh audio output. If the phone will not start the sound at all, the notice says "Kein Ton": tap Play again, and if that does not help, close the app completely and reopen it. Best avoided on stage: flight mode and Do Not Disturb, and no other app playing sound.
 - Plug in USB-C audio (an interface or the in-ear transmitter) before pressing Play. On iPhone every Play sets the sound up anew for the output in use; if the click turns scratchy because something was plugged in while it was running, Stop and Play clears it.
-- Keyboard (laptop or a Bluetooth page turner that sends keys): Space play/stop, ← → previous/next song, 1–9 jump to a part on the strip, E or 0 endless click on/off.
+- Keyboard (laptop or a Bluetooth page turner that sends keys): Space play/stop, ← → previous/next song, 1–9 jump to a part on the strip, E or 0 endless click on/off. With the beamer: Page Up / Page Down slide back/on, B black.
 
 ## Install on a phone / offline
 
@@ -188,19 +200,21 @@ Each build gets its own cache, named after a hash of all its files. The phone lo
 ```text
 src/
   app/                      layout, page (single client app), manifest, api/* route handlers
+    display/                the window on the projector
     api/auth/*              sign-in, 2FA, sign-out, me (from EventSongDownloaderJs)
     api/events/[id]/setlist agenda songs joined with tracks (saved, ChurchTools tempo only, or none)
     api/songs/[songId]/[arrangementId]   song detail for the editor; PUT saves, DELETE resets, POST restore undoes it
     globals.css, styles/    the stylesheet, one file per part of the app (the order in globals.css matters)
   components/
     app/                    App, Router (screens by address), session and setlist state
-    events/ login/ stage/   one folder per screen: its components and its hooks (use*.ts)
+    events/ login/ stage/ display/   one folder per screen: its components and its hooks (use*.ts)
     editor/ recorder/ free-play/
     settings/               the groups of the menus (used by more than one screen)
     shared/                 parts used by more than one screen: Transport, BeatPlates, Sheet, Icons, ...
   lib/
     routes.ts               the screens and their addresses
     page-cue*.ts            page cues for EventSong: what comes next and when to say so
+    beamer/                 the words on the projector: slides, their times, messages between the windows
     track/                  track model, meters, section tempos, validation (import from "@/lib/track")
     audio/engine.ts         what the screens talk to: start, stop, jumps, cues, live tempo
     audio/scheduler.ts      what sounds on which tick: count-in, sections, tempo changes, cues

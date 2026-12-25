@@ -10,6 +10,7 @@ import { isIOS } from '@/lib/audio/recover';
 import type { ClickLevel, MeterName, SectionKind, Track } from '@/lib/track';
 import { getPref, setPref } from './offline';
 import { appConfig } from '@/lib/app-config';
+import { useWakeLock } from './useWakeLock';
 
 let engine: ClickEngine | null = null;
 export const getEngine = () => (engine ??= new ClickEngine());
@@ -27,33 +28,6 @@ export interface PlayerSettings {
   slideTempo: boolean;
 }
 const DEFAULT_SETTINGS: PlayerSettings = { ...appConfig.playback.playerDefaults };
-
-/** Keeps the screen on while `active` (re-acquired when the page becomes visible again). */
-export function useWakeLock(active: boolean): void {
-  useEffect(() => {
-    if (!active || !('wakeLock' in navigator)) return;
-    let lock: WakeLockSentinel | null = null;
-    let cancelled = false;
-    const acquire = async () => {
-      try {
-        lock = await navigator.wakeLock.request('screen');
-        if (cancelled) await lock.release();
-      } catch {
-        /* low battery mode or not allowed: playback still works */
-      }
-    };
-    const onVisible = () => {
-      if (document.visibilityState === 'visible' && (!lock || lock.released)) void acquire();
-    };
-    void acquire();
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      cancelled = true;
-      document.removeEventListener('visibilitychange', onVisible);
-      void lock?.release().catch(() => undefined);
-    };
-  }, [active]);
-}
 
 export function usePlayerSettings() {
   const [settings, setSettings] = useState<PlayerSettings>(DEFAULT_SETTINGS);

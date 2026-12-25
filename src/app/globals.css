@@ -12,3 +12,4 @@
 @import './styles/event-filter.css';      /* the filter of the services list */
 @import './styles/section-changes.css';   /* time and tempo changes inside a song: editor rows, section sheet, stage */
 @import './styles/tempo-slide.css';       /* the beat plates as a tempo slider */
+@import './styles/beamer.css';            /* the words on the projector, and their controls on the stage */

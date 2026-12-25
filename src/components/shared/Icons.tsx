@@ -243,6 +243,13 @@ export const IconNext = (p: P) => (
   </svg>
 );
 
+// the beamer: a projection screen on its stand
+export const IconBeamer = (p: P) => (
+  <svg {...stroke(p)}>
+    <path d="M3 4h18M5 4v11h14V4M12 15v5M8 20h8" />
+  </svg>
+);
+
 // recorder
 export const IconRecord = (p: P) => (
   <svg {...stroke(p)}>

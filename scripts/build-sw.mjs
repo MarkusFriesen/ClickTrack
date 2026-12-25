@@ -1,6 +1,6 @@
 // Writes public/sw.js from scripts/sw.src.js after `next build` (part of `npm run build`).
 // It lists every file the app needs offline, so the service worker can download all of them when it installs:
-//   - the page shell "/" and the manifest,
+//   - the page shell "/", the beamer window "/display" and the manifest,
 //   - every file of the build under .next/static (scripts, styles, fonts of every weight and subset),
 //   - every same-origin file the built page links (icons),
 //   - every file in public/ except the worker itself and the iOS launch images (iOS keeps those itself).
@@ -39,12 +39,15 @@ const buildId = fs.readFileSync(buildIdFile, 'utf8').trim();
 
 const shellFile = path.join(dist, 'server', 'app', 'index.html');
 if (!fs.existsSync(shellFile)) fail(`${shellFile} is missing: the page "/" must be prerendered`);
+const displayFile = path.join(dist, 'server', 'app', 'display.html');
+if (!fs.existsSync(displayFile)) fail(`${displayFile} is missing: the page "/display" must be prerendered`);
 const shell = fs.readFileSync(shellFile, 'utf8');
 const manifestFile = path.join(dist, 'server', 'app', 'manifest.webmanifest.body');
 
 /** url -> file on disk that holds its content (for the version hash) */
 const entries = new Map([
   ['/', shellFile],
+  ['/display', displayFile],
   ['/manifest.webmanifest', fs.existsSync(manifestFile) ? manifestFile : null],
 ]);
 

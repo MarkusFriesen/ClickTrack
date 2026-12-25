@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { AudioLogGroup } from '@/components/settings/AudioLogGroup';
+import { BeamerGroup } from '@/components/settings/BeamerGroup';
 import { LanguageGroup } from '@/components/settings/LanguageGroup';
 import { SettingsGroup } from '@/components/settings/SettingsGroup';
 import { PageCuesGroup } from '@/components/settings/PageCuesGroup';
@@ -14,6 +15,7 @@ import type { PlayerSettings } from '@/lib/client/usePlayer';
 import { useI18n } from '@/lib/i18n';
 import { go } from '@/lib/routes';
 import type { SetlistSong } from '@/lib/types';
+import type { Beamer } from './useBeamer';
 
 export function StageMenu({
   onClose,
@@ -27,6 +29,7 @@ export function StageMenu({
   onSignOut,
   onSongCountIn,
   pageCues,
+  beamer,
 }: {
   onClose: () => void;
   settings: PlayerSettings;
@@ -42,6 +45,7 @@ export function StageMenu({
   onSongCountIn?: (v: CountIn | null) => void;
   /** Turning pages in EventSong; left out when the server is not set up for it. */
   pageCues?: { on: boolean; onChange: (on: boolean) => void };
+  beamer: Beamer;
 }) {
   const { t } = useI18n();
   const [refreshing, setRefreshing] = useState(false);
@@ -56,6 +60,12 @@ export function StageMenu({
       )}
       <SettingsGroup settings={settings} updateSettings={updateSettings} forAllSongs />
       {pageCues && <PageCuesGroup {...pageCues} />}
+      <BeamerGroup
+        open={beamer.status.open}
+        onStart={() => void beamer.show.open()}
+        lead={beamer.lead}
+        onLead={beamer.setLead}
+      />
       <div className="group">
         {onEdit && (
           <button className="menu-item" onClick={onEdit} disabled={!online}>

@@ -1,9 +1,10 @@
 'use client';
 
-import { IconBack, IconCloudOff, IconEighth, IconInfinity, IconMenu } from '@/components/shared/Icons';
+import { IconBack, IconBeamer, IconCloudOff, IconEighth, IconInfinity, IconMenu } from '@/components/shared/Icons';
 import type { SavedSetlist } from '@/lib/client/offline';
 import { useI18n } from '@/lib/i18n';
 import { go } from '@/lib/routes';
+import type { Beamer } from './useBeamer';
 import type { StagePlayer } from './useStagePlayer';
 
 const DAY_AND_TIME = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } as const;
@@ -15,6 +16,7 @@ export function StageHeader({
   player,
   eighths,
   onToggleEighths,
+  beamer,
   onMenu,
 }: {
   setlist: SavedSetlist;
@@ -22,6 +24,7 @@ export function StageHeader({
   player: StagePlayer;
   eighths: boolean;
   onToggleEighths: () => void;
+  beamer: Beamer;
   onMenu: () => void;
 }) {
   const { t, dateTime } = useI18n();
@@ -69,6 +72,16 @@ export function StageHeader({
             title={t('endless_title')}
           >
             <IconInfinity size={24} />
+          </button>
+          <button
+            className="icon-btn switch-btn beamer-btn"
+            aria-pressed={beamer.status.open}
+            disabled={beamer.status.open}
+            onClick={() => void beamer.show.open()}
+            aria-label={t('beamer_start')}
+            title={t('beamer_start')}
+          >
+            <IconBeamer size={22} />
           </button>
         </>
       )}
