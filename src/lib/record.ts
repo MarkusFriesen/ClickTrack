@@ -100,14 +100,20 @@ export function finishRecording(marks: readonly RecordMark[], endBar: number): S
   return numberSections(out);
 }
 
-/** Keeps the lyrics of the old sections on the new ones with the same kind and number (in order of appearance). */
+/**
+ * Keeps the lyrics of the old sections on the new ones with the same kind and number (in order of appearance). A
+ * recording numbers only its verses: its choruses also take the lyrics of "Chorus 1", "Chorus 2" in their order.
+ */
 export function carryLyrics<T extends { kind: SectionKind; n?: number; lyrics?: string }>(
   next: readonly T[],
   old: readonly { kind: SectionKind; n?: number; lyrics?: string }[],
 ): T[] {
   const used = new Set<number>();
   return next.map((s) => {
-    const i = old.findIndex((o, j) => !used.has(j) && o.lyrics && o.kind === s.kind && (o.n ?? 0) === (s.n ?? 0));
+    const find = (fits: (o: { n?: number }) => boolean) =>
+      old.findIndex((o, j) => !used.has(j) && o.lyrics && o.kind === s.kind && fits(o));
+    let i = find((o) => (o.n ?? 0) === (s.n ?? 0));
+    if (i < 0 && s.kind !== 'verse' && !s.n) i = find(() => true);
     if (i < 0) return s;
     used.add(i);
     return { ...s, lyrics: old[i].lyrics };
