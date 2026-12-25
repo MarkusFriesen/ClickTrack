@@ -1,20 +1,21 @@
 // Decides when EventSong needs a page cue (page-cue.ts): fed with every frame of the click, it answers with the cue to
 // send, or with nothing.
 
-import { landingBar, cueSections, sectionsAhead, type CueFrame, type PageCue, type SectionsAhead } from './page-cue';
-import type { Track } from './track';
+import { appConfig } from './app-config';
+import {
+  cueSections,
+  landingBar,
+  newPlayId,
+  sectionsAhead,
+  type CueFrame,
+  type PageCue,
+  type SectionsAhead,
+} from './page-cue';
+import type { SetlistSong } from './types';
 
-/** A new time for the next section is passed on when it differs by more than this. */
-const MATERIAL_MS = 250;
-/** While the tempo slides the time changes with every click: at most one cue in this time. */
-const MIN_GAP_MS = 250;
+const { materialMs, minGapMs, repeatMs } = appConfig.pageCues;
 
-export interface CueSong {
-  songId: number;
-  arrangementId: number;
-  position: number;
-  track: Track | null;
-}
+export type CueSong = Pick<SetlistSong, 'songId' | 'arrangementId' | 'position' | 'track'>;
 
 export interface CueInput {
   /** What is heard now; null: the click does not run. */
@@ -33,6 +34,7 @@ interface Run {
   /** As it was when the run started: that is what the engine plays, whatever is edited meanwhile. */
   song: CueSong;
   play: string;
+  /** Number of the last cue. */
   seq: number;
   bar: number;
   tick: number;
@@ -40,29 +42,23 @@ interface Run {
   cued: { index: number; inBar: number } | null;
   /** The last cue that was sent; startsAt: when its next section starts. */
   sent: { ahead: SectionsAhead; startsAt: number; at: number } | null;
+  /** When the sections were last sent. */
+  namedAt: number;
 }
-
-const newPlayId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 export class CueTracker {
   private run: Run | null = null;
 
   step(input: CueInput): PageCue | null {
-    const { frame, index, queued, songs, tempoScale, at } = input;
+    const { frame, index, queued, songs, at } = input;
     if (!frame) return this.stop();
-    if (this.isNewRun(frame, index, queued)) this.begin(songs, queued ?? index);
+    // a queued song can only have taken over from one that was heard; the first frames are those of the stage's song
+    if (this.isNewRun(frame, index, queued)) this.begin(songs, this.run ? (queued ?? index) : index);
     const { run } = this;
     if (!run) return null;
     run.bar = frame.bar;
     run.tick = frame.tick;
-    const { track } = run.song;
-    // only a click: EventSong shows the song, nothing more
-    if (!track?.sections.length) return run.seq ? null : this.cue(run, {}, at);
-
-    const newlyCued = frame.cuedIndex !== null && run.cued?.index !== frame.cuedIndex;
-    if (frame.cuedIndex === null) run.cued = null;
-    else if (newlyCued) run.cued = { index: frame.cuedIndex, inBar: frame.bar };
-    const ahead = sectionsAhead(track, frame, tempoScale, landingBar(run.cued?.inBar ?? frame.bar, frame.bar));
+    const { ahead, newlyCued } = this.look(run, frame, input.tempoScale);
     return newlyCued || this.changed(run, ahead, at) ? this.cue(run, ahead, at) : null;
   }
 
@@ -70,7 +66,7 @@ export class CueTracker {
   stop(): PageCue | null {
     const { run } = this;
     this.run = null;
-    return run?.song.track?.sections.length ? { ...this.head(run), stop: true } : null;
+    return run && { ...this.head(run, run.seq + 1), stop: true };
   }
 
   /**
@@ -86,24 +82,43 @@ export class CueTracker {
 
   private begin(songs: readonly CueSong[], index: number): void {
     const song = songs[index];
-    this.run = song ? { index, song, play: newPlayId(), seq: 0, bar: 0, tick: 0, cued: null, sent: null } : null;
+    this.run = song
+      ? { index, song, play: newPlayId(), seq: 0, bar: 0, tick: 0, cued: null, sent: null, namedAt: 0 }
+      : null;
+  }
+
+  private look(run: Run, frame: CueFrame, tempoScale: number): { ahead: SectionsAhead; newlyCued: boolean } {
+    const { track } = run.song;
+    // only a click: EventSong shows the song, nothing more
+    if (!track?.sections.length) return { ahead: {}, newlyCued: false };
+    const newlyCued = frame.cuedIndex !== null && run.cued?.index !== frame.cuedIndex;
+    if (frame.cuedIndex === null) run.cued = null;
+    else if (newlyCued) run.cued = { index: frame.cuedIndex, inBar: frame.bar };
+    const jumpBar = landingBar(run.cued?.inBar ?? frame.bar, frame.bar);
+    return { ahead: sectionsAhead(track, frame, tempoScale, jumpBar), newlyCued };
   }
 
   private changed({ sent }: Run, { now, next }: SectionsAhead, at: number): boolean {
-    if (!sent) return true;
+    if (!sent || at - sent.at >= repeatMs) return true;
     if (now?.index !== sent.ahead.now?.index || next?.index !== sent.ahead.next?.index) return true;
-    if (!next || at - sent.at < MIN_GAP_MS) return false;
-    return Math.abs(at + next.inMs - sent.startsAt) > MATERIAL_MS;
+    if (!next || at - sent.at < minGapMs) return false;
+    return Math.abs(at + next.inMs - sent.startsAt) > materialMs;
   }
 
   private cue(run: Run, ahead: SectionsAhead, at: number): PageCue {
-    const first = run.seq === 0;
+    const naming = run.seq === 0 || at - run.namedAt >= repeatMs;
+    if (naming) run.namedAt = at;
+    run.seq++;
     run.sent = { ahead, startsAt: at + (ahead.next?.inMs ?? 0), at };
-    return { ...this.head(run), ...(first && { start: true, sections: cueSections(run.song.track) }), ...ahead };
+    return {
+      ...this.head(run, run.seq),
+      ...(naming && { start: true, sections: cueSections(run.song.track) }),
+      ...ahead,
+    };
   }
 
-  private head(run: Run): Pick<PageCue, 'songId' | 'arrangementId' | 'position' | 'play' | 'seq'> {
-    const { songId, arrangementId, position } = run.song;
-    return { songId, arrangementId, position, play: run.play, seq: ++run.seq };
+  private head({ song, play }: Run, seq: number): Pick<PageCue, keyof Omit<CueSong, 'track'> | 'play' | 'seq'> {
+    const { songId, arrangementId, position } = song;
+    return { songId, arrangementId, position, play, seq };
   }
 }

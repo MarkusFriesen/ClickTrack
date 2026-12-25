@@ -14,7 +14,7 @@ export function durationSeconds(track: Track): number {
     const m = parseMeter(track.meter);
     return totalBars(track) * m.ticks * tickSeconds(track.bpm, m);
   }
-  return track.sections.reduce((sum, _s, i) => sum + sectionSeconds(track, i), 0);
+  return sectionsSeconds(track, 0);
 }
 
 /** Where playback is (as in the engine's frame). */
@@ -33,7 +33,7 @@ export interface PlayPosition {
 export function remainingSeconds(track: Track, pos: PlayPosition): number {
   if (hasSectionChanges(track)) {
     const i = pos.sectionIndex;
-    const later = track.sections.reduce((sum, _s, j) => sum + (j > i ? sectionSeconds(track, j) : 0), 0);
+    const later = sectionsSeconds(track, i + 1);
     if (!track.sections[i]) return later;
     if (!pos.countIn) return sectionSeconds(track, i, pos.barInSection, pos.tick) + later;
     // the count-in plays in the meter and tempo of the section the song starts from
@@ -59,6 +59,13 @@ export function remainingSeconds(track: Track, pos: PlayPosition): number {
 export function formatDuration(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** Seconds of the sections from i up to (not including) `end`; without it, to the end of the track. */
+export function sectionsSeconds(track: Track, i: number, end = track.sections.length): number {
+  let sum = 0;
+  for (let k = i; k < end; k++) sum += sectionSeconds(track, k);
+  return sum;
 }
 
 /** Seconds from the given tick of section i (bar 1-based, tick 0-based; default its start) to the section's end. */

@@ -3,7 +3,10 @@
 
 import { appConfig } from '../app-config';
 
-/** The sections that are announced, in the order the app lists them. Each has a recorded word. */
+/**
+ * The sections that are announced, in the order the app lists them. Each has a recorded word. They are also sent to
+ * EventSong (page-cue.ts): add a new one there first (CUE_KINDS), it leaves out what it does not know.
+ */
 export const SECTION_KINDS = [
   'intro',
   'verse',

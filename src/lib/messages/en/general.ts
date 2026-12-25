@@ -103,7 +103,7 @@ export const general = {
     'While a song plays: slide right across the beat plates to speed up, left to slow down. A slow slide changes a little, a quick one more. The tempo is kept for this service on this device; “Saved: …” puts it back.',
   pageCues: 'Turn pages in EventSong',
   pageCues_hint:
-    'While a song with sections plays, the chord sheets of everyone who has this service open in EventSong with “Sync pages” on scroll to the next section. Switch it on for one device only, the one that leads. Needs the network.',
+    'While a song with sections plays, the chord sheets of everyone who has this service open in EventSong with “Sync pages” on scroll to the next section. Switch it on for one device only, the one that leads, and keep ClickTrack open on its screen: in the background the click may go on, but no pages are turned. Needs the network.',
   voices: 'Voice',
   voices_builtin: 'The count-in and the section names use the team’s own recordings.',
   voices_own: '{count} of {total} words use your own recordings.',

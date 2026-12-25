@@ -2,6 +2,7 @@ import type { CookieJar } from 'tough-cookie';
 import { getConfig } from './config';
 import { HttpError } from './http';
 import { appConfig } from '../app-config';
+import { readLimited } from './read-limited';
 
 /**
  * Helpers for downloading files from the configured ChurchTools instance with the user's own session (cookie jar).
@@ -52,32 +53,6 @@ export interface DownloadedFile {
 }
 
 const formatMb = (bytes: number): string => `${Math.round(bytes / (1024 * 1024))} MB`;
-
-async function readLimited(response: Response, name: string, maxBytes: number): Promise<Uint8Array> {
-  const tooLarge = () => new HttpError(422, `The file "${name}" is too large (max. ${formatMb(maxBytes)})`);
-  const declared = Number(response.headers.get('content-length'));
-  if (Number.isFinite(declared) && declared > maxBytes) throw tooLarge();
-  if (!response.body) {
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    if (bytes.byteLength > maxBytes) throw tooLarge();
-    return bytes;
-  }
-
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  const reader = response.body.getReader();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > maxBytes) {
-      await reader.cancel();
-      throw tooLarge();
-    }
-    chunks.push(value);
-  }
-  return Buffer.concat(chunks, size);
-}
 
 async function storeCookies(jar: CookieJar, response: Response, url: URL): Promise<void> {
   for (const cookie of response.headers.getSetCookie()) {
@@ -168,7 +143,9 @@ async function guardedDownload(
 
     const contentType = (response.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
     try {
-      return { bytes: await readLimited(response, name, maxBytes), contentType };
+      const bytes = await readLimited(response, maxBytes);
+      if (!bytes) throw new HttpError(422, `The file "${name}" is too large (max. ${formatMb(maxBytes)})`);
+      return { bytes, contentType };
     } catch (err) {
       if (err instanceof HttpError) throw err;
       throw new HttpError(502, `Loading "${name}" failed or took too long`);

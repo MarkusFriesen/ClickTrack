@@ -187,6 +187,16 @@ export const appConfig = {
     matchThreshold: 0.6,
   },
 
+  /** Page cues for EventSong while a song plays (src/lib/page-cue-tracker.ts). Unit: ms. */
+  pageCues: {
+    /** A new time for the next section is passed on when it differs by more than this. */
+    materialMs: 250,
+    /** While the tempo slides the time changes with every click: at most one cue for that in this time. */
+    minGapMs: 250,
+    /** Everything is said again this often, for devices that missed it; EventSong gives up on a leader after 30 s. */
+    repeatMs: 10_000,
+  },
+
   /** Client requests. */
   network: {
     /** Request timeouts; a request that takes longer counts as offline. Unit: ms. */
@@ -266,10 +276,21 @@ export const appConfig = {
       accessCacheMs: 5 * 60_000,
       /** Largest cue accepted. Unit: bytes. */
       maxJsonBytes: 16 * 1024,
-      /** Most sections in a cue. */
-      maxSections: 200,
+      /** Most section names in a cue. */
+      maxSections: 60,
+      /** Highest number a section can have, as in "Verse 2". */
+      maxSectionNumber: 99,
+      /** Highest place of a song in the agenda. */
+      maxPosition: 1_000_000,
+      /** Highest number of a cue within a run. */
+      maxSeq: 1_000_000_000,
       /** Longest time until the next section. Unit: ms. */
       maxAheadMs: 24 * 60 * 60_000,
+      /** Cues one person may send: a second in the long run (the app sends about four at most), and at once. */
+      perSecond: 10,
+      burst: 20,
+      /** Cues on their way to EventSong at the same time; more are dropped, they would come too late. */
+      maxForwards: 8,
     },
     /** Longest user name or password accepted at sign-in. Unit: characters. */
     maxLoginFieldLength: 200,

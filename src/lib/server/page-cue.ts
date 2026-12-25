@@ -1,17 +1,18 @@
 // Page cues on their way to EventSong: the browser sends them to this server, which checks them and passes them on with
-// the secret both servers know. EventSong hands them to the devices that have the same event open.
+// the secret both servers know, and with who sent them. EventSong hands them to the devices that have the same event
+// open; it lets one person lead at a time.
 
 import type { ChurchToolsClient } from '@churchtools/churchtools-client';
 import { appConfig } from '../app-config';
-import type { CueSection, NextSection, PageCue, PlayedSection } from '../page-cue';
+import { PLAY_ID, type CueSection, type NextSection, type PageCue, type PlayedSection } from '../page-cue';
 import { SECTION_KINDS } from '../track';
 import type { EventSongConfig } from './config';
 import { getStatus } from './churchtools';
 import { HttpError } from './http';
+import { TokenBuckets } from './token-bucket';
 
 type Raw = Record<string, unknown>;
 const limits = appConfig.server.pageCue;
-const PLAY_ID = /^[a-z0-9-]{1,40}$/;
 
 const invalid = (what: string) => new HttpError(400, `Invalid cue: ${what}`);
 
@@ -24,12 +25,12 @@ function section(raw: unknown): CueSection {
   const { kind, n } = (typeof raw === 'object' && raw !== null ? raw : {}) as Raw;
   const known = SECTION_KINDS.find((k) => k === kind);
   if (!known) throw invalid('section');
-  return n === undefined ? { kind: known } : { kind: known, n: count(n, 'section number', 99, 1) };
+  return n === undefined ? { kind: known } : { kind: known, n: count(n, 'section number', limits.maxSectionNumber, 1) };
 }
 
 const played = (raw: unknown): PlayedSection => ({
   ...section(raw),
-  index: count((raw as Raw).index, 'section index', limits.maxSections),
+  index: count((raw as Raw).index, 'section index', appConfig.limits.maxSections),
 });
 
 const upcoming = (raw: unknown): NextSection => ({
@@ -46,9 +47,9 @@ export function parsePageCue(body: Raw): PageCue {
   return {
     songId: count(body.songId, 'song', Number.MAX_SAFE_INTEGER, 1),
     arrangementId: count(body.arrangementId, 'arrangement', Number.MAX_SAFE_INTEGER),
-    position: count(body.position, 'position', 1_000_000, 1),
+    position: count(body.position, 'position', limits.maxPosition, 1),
     play,
-    seq: count(body.seq, 'number', 1_000_000_000, 1),
+    seq: count(body.seq, 'number', limits.maxSeq, 1),
     ...(body.start === true && { start: true, sections: (sections ?? []).map(section) }),
     ...(body.now !== undefined && { now: played(body.now) }),
     ...(body.next !== undefined && { next: upcoming(body.next) }),
@@ -56,13 +57,24 @@ export function parsePageCue(body: Raw): PageCue {
   };
 }
 
+const buckets = new TokenBuckets(limits.perSecond, limits.burst);
+
+/** Throws 429 when a person sends cues faster than the app ever does. `now`: Date.now(). */
+export function limitCues(userId: number, now: number): void {
+  if (!buckets.take(userId, now)) throw new HttpError(429, 'Too many cues');
+}
+
 /** Until when a person is known to see an event ("user:event"), so that a cue does not cost a ChurchTools request. */
 const allowed = new Map<string, number>();
 
-/** Throws unless the person can open the event's agenda in ChurchTools, as for its setlist. */
-export async function requireCueAccess(client: ChurchToolsClient, userId: number, eventId: number): Promise<void> {
+/** Throws unless the person can open the event's agenda in ChurchTools, as for its setlist. `now`: Date.now(). */
+export async function requireCueAccess(
+  client: ChurchToolsClient,
+  userId: number,
+  eventId: number,
+  now: number,
+): Promise<void> {
   const key = `${userId}:${eventId}`;
-  const now = Date.now();
   if ((allowed.get(key) ?? 0) > now) return;
   try {
     await client.get<unknown>(`/events/${eventId}/agenda`);
@@ -75,21 +87,38 @@ export async function requireCueAccess(client: ChurchToolsClient, userId: number
   allowed.set(key, now + limits.accessCacheMs);
 }
 
-/** `receivedAt`: Date.now() when the browser's request came in; the time spent since is taken off the cue. */
+/** Cues that EventSong has not answered yet. */
+let underway = 0;
+
+/**
+ * Passes a cue on. `sender`: who sent it, from the session, never from the browser's message. `receivedAt`:
+ * Date.now() when the browser's request came in; the time spent since is taken off the cue.
+ */
 export async function forwardPageCue(
-  { url, secret }: EventSongConfig,
+  eventSong: EventSongConfig,
   eventId: number,
   cue: PageCue,
+  sender: number,
   receivedAt: number,
 ): Promise<void> {
-  const { next } = cue;
-  const sent = next ? { ...cue, next: { ...next, inMs: Math.max(0, next.inMs - (Date.now() - receivedAt)) } } : cue;
+  if (underway >= limits.maxForwards) throw new HttpError(503, 'Too many cues are waiting for EventSong');
+  underway++;
+  try {
+    const { next } = cue;
+    const inMs = next && Math.max(0, next.inMs - (Date.now() - receivedAt));
+    await post(eventSong, eventId, { ...cue, ...(next && { next: { ...next, inMs } }), sender });
+  } finally {
+    underway--;
+  }
+}
+
+async function post({ url, secret }: EventSongConfig, eventId: number, message: object): Promise<void> {
   let status: number;
   try {
     const res = await fetch(`${url}/api/live/cue/${eventId}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${secret}` },
-      body: JSON.stringify(sent),
+      body: JSON.stringify(message),
       cache: 'no-store',
       redirect: 'error', // the secret goes to the configured address only
       signal: AbortSignal.timeout(limits.timeoutMs),

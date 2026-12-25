@@ -24,6 +24,7 @@ export function Stage({
   setlist,
   state,
   online,
+  eventSong,
   onRefresh,
   onSignOut,
   onSongChange,
@@ -31,6 +32,8 @@ export function Stage({
   setlist: SavedSetlist | null;
   state: 'idle' | 'loading' | 'error';
   online: boolean;
+  /** The server is set up to turn pages in EventSong. */
+  eventSong: boolean;
   onRefresh: () => Promise<void>;
   onSignOut: () => void;
   /** Updates one song of the setlist (and its offline copy). */
@@ -48,7 +51,7 @@ export function Stage({
   const savedTrack = setlist?.songs[index]?.track ?? undefined;
   const tempo = useServiceTempo({ player, savedTrack, overrides, setOverride, canSlide: settings.slideTempo });
   useStageKeys(player, menu);
-  const pageCues = usePageCues(setlist?.event.id ?? null, songs, player, online);
+  const pageCues = usePageCues({ eventId: setlist?.event.id ?? null, songs, player, available: eventSong, online });
 
   if (!setlist) return <StageLoading failed={state === 'error'} online={online} onRetry={() => void onRefresh()} />;
 

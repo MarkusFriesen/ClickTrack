@@ -44,6 +44,7 @@ export {
   remainingSeconds,
   formatDuration,
   sectionSeconds,
+  sectionsSeconds,
 } from './duration';
 export {
   proposedEndTempo,
