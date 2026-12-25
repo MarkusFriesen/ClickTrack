@@ -10,14 +10,14 @@ export const dynamic = 'force-dynamic';
 /** The event with its agenda songs in order, each with its track (saved, seeded from ChurchTools, or none). */
 export async function GET(_request: Request, ctx: { params: Promise<{ id: string }> }): Promise<Response> {
   const { id } = await ctx.params;
-  return withChurchTools(async ({ client }) => {
+  return withChurchTools(async ({ client, jar }) => {
     const eventId = parseEventId(id);
     const [event, songs] = await Promise.all([
       client
         .get<Record<string, unknown>>(`/events/${eventId}`)
         .then(toCtEvent)
         .catch(() => ({ id: eventId, name: '', startDate: '', endDate: '' })),
-      loadSetlist(client, eventId),
+      loadSetlist(client, jar, eventId),
     ]);
     return json<Setlist>({ event, songs, fetchedAt: new Date().toISOString() });
   });

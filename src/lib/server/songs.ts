@@ -6,7 +6,6 @@ import type { ChurchToolsClient } from '@churchtools/churchtools-client';
 import type { CookieJar } from 'tough-cookie';
 import type { CtEvent, SetlistSong, SongDetail, TrackSource } from '@/lib/types';
 import { isMeterName, type MeterName, type Track } from '@/lib/track';
-import { parseSng, type LyricsBlock } from '@/lib/generate/lyrics';
 import {
   categoryIdOf,
   loadEditableCategories,
@@ -15,9 +14,9 @@ import {
   requireEditable,
 } from './access';
 import { getStatus } from './churchtools';
-import { downloadChurchToolsFile, resolveChurchToolsUrl } from './download';
 import { HttpError } from './http';
 import { appConfig } from '../app-config';
+import { loadLyrics, loadSetlistLyrics, type SongFile } from './song-lyrics';
 import { getTrack, type StoredTrack, getSongOptions } from './store';
 
 type Raw = Record<string, unknown>;
@@ -38,7 +37,7 @@ export interface Arrangement {
   bpm: number | null;
   meter: MeterName | null;
   links: { title: string; url: string }[];
-  files: { name: string; fileUrl: string }[];
+  files: SongFile[];
 }
 
 /**
@@ -57,6 +56,12 @@ export function toLinks(raw: unknown): { title: string; url: string }[] {
     .filter((l) => /^https?:\/\//i.test(l.url));
 }
 
+/** Changes whenever the file does; empty if ChurchTools sent no date. */
+function fileVersion(raw: Raw): string {
+  const meta = isObject(raw.meta) ? raw.meta : {};
+  return str(meta.modifiedDate) || str(meta.createdDate);
+}
+
 export function toArrangement(raw: Raw): Arrangement {
   // `tempo` is the current field; `bpm` is its deprecated alias (a string) and still what older versions send
   const bpm = Number(String(raw.tempo ?? raw.bpm ?? '').replace(',', '.'));
@@ -69,7 +74,7 @@ export function toArrangement(raw: Raw): Arrangement {
     bpm: Number.isFinite(bpm) && bpm >= appConfig.limits.minBpm && bpm <= appConfig.limits.maxBpm ? bpm : null,
     meter: isMeterName(beat) ? beat : null,
     links: toLinks(raw.links),
-    files: asArray(raw.files).map((f) => ({ name: str(f.name), fileUrl: str(f.fileUrl) })),
+    files: asArray(raw.files).map((f) => ({ name: str(f.name), fileUrl: str(f.fileUrl), version: fileVersion(f) })),
   };
 }
 
@@ -94,55 +99,6 @@ const toSong = (raw: Raw): CtSong => ({
 export function seedTrack(arr: Arrangement | undefined): Track | null {
   if (!arr?.bpm) return null;
   return { bpm: arr.bpm, meter: arr.meter ?? appConfig.playback.defaultMeter, sections: [] };
-}
-
-export type LyricsStatus = 'ok' | 'missing' | 'failed';
-interface LoadedLyrics {
-  blocks: LyricsBlock[] | null;
-  file: string | null;
-  status: LyricsStatus;
-}
-
-/**
- * Downloads and parses the song's SongBeamer text (.sng). Every song in ChurchTools has one, but not always on
- * the planned arrangement: the arrangement's own file comes first, then the default arrangement's, then any other.
- * The first file that parses into sections wins. Errors other than an expired session are reported, not thrown.
- */
-async function loadLyrics(
-  jar: CookieJar,
-  song: CtSong | undefined,
-  arr: Arrangement | undefined,
-): Promise<LoadedLyrics> {
-  const others = (song?.arrangements ?? [])
-    .filter((a) => a !== arr)
-    .sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
-  const files = [arr, ...others].flatMap((a) => a?.files.filter((f) => /\.sng$/i.test(f.name)) ?? []);
-  if (!files.length) return { blocks: null, file: null, status: 'missing' };
-  for (const file of files) {
-    try {
-      const { bytes } = await downloadChurchToolsFile(jar, resolveChurchToolsUrl(file.fileUrl), {
-        name: file.name,
-        maxBytes: appConfig.server.songFile.maxBytes,
-        timeoutMs: appConfig.server.songFile.timeoutMs,
-      });
-      const text = new TextDecoder(isUtf8(bytes) ? 'utf-8' : 'windows-1252').decode(bytes);
-      const blocks = parseSng(text);
-      if (blocks.length) return { blocks, file: file.name, status: 'ok' };
-    } catch (err) {
-      if (err instanceof HttpError && err.status === 401) throw err;
-      console.error(`[songs] could not load ${file.name}: ${err instanceof Error ? err.message : 'unknown error'}`);
-    }
-  }
-  return { blocks: null, file: null, status: 'failed' };
-}
-
-function isUtf8(bytes: Uint8Array): boolean {
-  try {
-    new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 /** `saved` is the result of getTrack: this arrangement's row, or else another arrangement's row of the same song. */
@@ -173,7 +129,7 @@ export async function countAgendaSongs(client: ChurchToolsClient, eventId: numbe
   }
 }
 
-export async function loadSetlist(client: ChurchToolsClient, eventId: number): Promise<SetlistSong[]> {
+export async function loadSetlist(client: ChurchToolsClient, jar: CookieJar, eventId: number): Promise<SetlistSong[]> {
   let agenda: unknown, songsRaw: unknown, editable: Set<number> | null;
   try {
     [agenda, songsRaw, editable] = await Promise.all([
@@ -192,7 +148,7 @@ export async function loadSetlist(client: ChurchToolsClient, eventId: number): P
   );
   const items = agendaSongItems(agenda);
 
-  return items.map((item, idx) => {
+  const toSetlistSong = async (item: Raw, idx: number): Promise<SetlistSong> => {
     const ref = item.song as Raw;
     const songId = num(ref.songId),
       arrangementId = num(ref.arrangementId);
@@ -210,8 +166,10 @@ export async function loadSetlist(client: ChurchToolsClient, eventId: number): P
       canEdit: mayOfferEditing(editable, song?.categoryId ?? null),
       ...resolveTrack(saved, arrangementId, arr),
       ...getSongOptions(songId, arrangementId),
+      lyrics: song && (await loadSetlistLyrics(jar, song.arrangements, arr)),
     };
-  });
+  };
+  return Promise.all(items.map(toSetlistSong));
 }
 
 /** Reads the song from ChurchTools; doubles as the visibility check (ChurchTools answers 403/404 otherwise). */
@@ -258,7 +216,7 @@ export async function loadSongDetail(
 ): Promise<SongDetail> {
   const song = await fetchSong(client, songId);
   const arr = song.arrangements.find((a) => a.id === arrangementId) ?? song.arrangements[0];
-  const lyrics = await loadLyrics(jar, song, arr);
+  const lyrics = await loadLyrics(jar, song.arrangements, arr);
   return {
     songId,
     arrangementId,
@@ -268,7 +226,7 @@ export async function loadSongDetail(
     ctBpm: arr?.bpm ?? null,
     ctMeter: arr?.meter ?? null,
     links: arr?.links ?? [],
-    lyrics: lyrics.blocks?.map((b) => ({ label: b.label, lines: b.lines })) ?? null,
+    lyrics: lyrics.song?.blocks.map((b) => ({ label: b.label, lines: b.lines })) ?? null,
     lyricsSource: lyrics.file,
     lyricsStatus: lyrics.status,
     ...resolveTrack(getTrack(songId, arrangementId), arrangementId, arr),

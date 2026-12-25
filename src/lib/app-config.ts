@@ -142,6 +142,19 @@ export const appConfig = {
     },
   },
 
+  /** The lyrics on the projector. */
+  beamer: {
+    /** The words change this long before they are sung, unless the person chose another of `leadChoices`. Unit: s. */
+    defaultLeadSeconds: 1,
+    leadChoices: [0, 0.5, 1, 1.5, 2, 3],
+    /** A section without page breaks in its file gets a new slide after at most this many lines. */
+    maxLines: 4,
+    /** A page of the file stays one slide up to this many lines. */
+    maxPageLines: 8,
+    /** The beamer is told a new time for a slide when it differs by more than this. Unit: ms. */
+    materialMs: 120,
+  },
+
   /** What a track may contain. */
   limits: {
     /** Slowest tempo. Unit: BPM. */
@@ -233,6 +246,12 @@ export const appConfig = {
       maxBytes: 512 * 1024,
       /** Time limit for that download. Unit: ms. */
       timeoutMs: 10_000,
+      /** Song texts are kept in memory this long, so that a whole band opening a service loads them once. Unit: ms. */
+      cacheMs: 10 * 60_000,
+      /** Most song texts kept. */
+      cacheEntries: 300,
+      /** A service does not wait longer than this for the text of a song (it opens without it). Unit: ms. */
+      setlistWaitMs: 8_000,
     },
     download: {
       /** Largest file downloaded unless the caller sets another limit. Unit: bytes. */

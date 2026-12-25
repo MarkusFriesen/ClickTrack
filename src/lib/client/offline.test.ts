@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { recentSetlists } from './offline';
+import { recentSetlists, keepLyrics } from './offline';
+import type { SetlistSong } from '@/lib/types';
 
 const now = Date.parse('2026-12-24T10:00:00Z');
 const service = (id: number, startDate: string, endDate = '') => ({
@@ -29,4 +30,17 @@ test('a saved service without an end counts from its start', () => {
     ),
     [2],
   );
+});
+
+test('a song text that could not be loaded again is kept from the saved copy', () => {
+  const song = (songId: number, lyrics?: SetlistSong['lyrics']) =>
+    ({ songId, arrangementId: 1, title: 'fresh', lyrics }) as SetlistSong;
+  const text = { blocks: [{ label: 'Verse 1', lines: ['a'] }] };
+  const saved = { songs: [song(1, text), song(2, text), song(3)] };
+  const fresh = { songs: [song(1), song(2, null), song(3), song(4)] };
+  assert.deepEqual(
+    keepLyrics(fresh, saved).songs.map((s) => s.lyrics),
+    [text, null, undefined, undefined],
+  );
+  assert.equal(keepLyrics(fresh, undefined), fresh);
 });
