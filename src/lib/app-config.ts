@@ -203,6 +203,8 @@ export const appConfig = {
       standard: 30_000,
       /** Saving a song's options. */
       saveOptions: 10_000,
+      /** A page cue for EventSong. */
+      pageCue: 5_000,
     },
     /** The app re-checks that the sign-in is still valid this often. Unit: ms. */
     authCheckIntervalMs: 20_000,
@@ -255,6 +257,19 @@ export const appConfig = {
       maxBytes: 256 * 1024,
       /** Longest church name kept. Unit: characters. */
       maxNameLength: 200,
+    },
+    /** Page cues for EventSong (src/lib/server/page-cue.ts). */
+    pageCue: {
+      /** Time limit for passing a cue on; a later one would come too late anyway. Unit: ms. */
+      timeoutMs: 2_000,
+      /** Once ChurchTools has confirmed that a person sees an event, it is not asked again for this long. Unit: ms. */
+      accessCacheMs: 5 * 60_000,
+      /** Largest cue accepted. Unit: bytes. */
+      maxJsonBytes: 16 * 1024,
+      /** Most sections in a cue. */
+      maxSections: 200,
+      /** Longest time until the next section. Unit: ms. */
+      maxAheadMs: 24 * 60 * 60_000,
     },
     /** Longest user name or password accepted at sign-in. Unit: characters. */
     maxLoginFieldLength: 200,

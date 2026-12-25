@@ -1,6 +1,7 @@
 // Fetch wrapper for this app's API (same origin; the server talks to ChurchTools).
 
-import type { CtEventSummary, LoginResponse, RestoredTrack, Setlist, SongDetail } from '@/lib/types';
+import type { PageCue } from '@/lib/page-cue';
+import type { CtEventSummary, LoginResponse, MeResponse, RestoredTrack, Setlist, SongDetail } from '@/lib/types';
 import type { ClickLevel, Track } from '@/lib/track';
 import { appConfig } from '@/lib/app-config';
 
@@ -74,7 +75,7 @@ export interface SignInBranding {
 }
 
 export const api = {
-  me: () => request<{ user: { id: number; firstName: string; lastName: string } }>('/api/auth/me', undefined, SHORT),
+  me: () => request<MeResponse>('/api/auth/me', undefined, SHORT),
   // the server asks ChurchTools for the name at most once an hour (5 s limit), then answers from memory
   branding: () => request<SignInBranding>('/api/branding', undefined, appConfig.network.timeoutMs.branding),
   login: (username: string, password: string, rememberMe: boolean) =>
@@ -115,6 +116,13 @@ export const api = {
     ),
   resetTrack: (songId: number, arrangementId: number) =>
     request<void>(`/api/songs/${songId}/${arrangementId}`, { method: 'DELETE' }, appConfig.network.timeoutMs.standard),
+  /** Page cue for EventSong; also delivered when the page is just being left. */
+  pageCue: (eventId: number, cue: PageCue) =>
+    request<void>(
+      `/api/eventsong/cue/${eventId}`,
+      { method: 'POST', body: JSON.stringify(cue), keepalive: true },
+      appConfig.network.timeoutMs.pageCue,
+    ),
   /** Undo of resetTrack: brings the deleted track back. */
   restoreTrack: (songId: number, arrangementId: number) =>
     request<RestoredTrack>(

@@ -13,6 +13,7 @@ import { StageHeader } from './StageHeader';
 import { StageLoading } from './StageLoading';
 import { StageMenu } from './StageMenu';
 import { StagePlay } from './StagePlay';
+import { usePageCues } from './usePageCues';
 import { useServiceTempo } from './useServiceTempo';
 import { useSongOptions } from './useSongOptions';
 import { useStageKeys } from './useStageKeys';
@@ -47,6 +48,7 @@ export function Stage({
   const savedTrack = setlist?.songs[index]?.track ?? undefined;
   const tempo = useServiceTempo({ player, savedTrack, overrides, setOverride, canSlide: settings.slideTempo });
   useStageKeys(player, menu);
+  const pageCues = usePageCues(setlist?.event.id ?? null, songs, player, online);
 
   if (!setlist) return <StageLoading failed={state === 'error'} online={online} onRetry={() => void onRefresh()} />;
 
@@ -104,6 +106,7 @@ export function Stage({
             onSignOut();
           }}
           onSongCountIn={song ? options.setCountIn : undefined}
+          pageCues={pageCues}
         />
       )}
     </div>

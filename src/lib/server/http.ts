@@ -62,11 +62,14 @@ export function requireSameOrigin(request: Request): void {
   if (!originHost || !own.includes(originHost.toLowerCase())) throw new HttpError(403, 'Cross-origin request rejected');
 }
 
-/** Parses the body as a JSON object (requires the JSON content type, at most MAX_JSON_BYTES). */
-export async function readJsonObject(request: Request): Promise<Record<string, unknown>> {
+/** Parses the body as a JSON object (requires the JSON content type, at most `maxBytes`). */
+export async function readJsonObject(
+  request: Request,
+  maxBytes: number = MAX_JSON_BYTES,
+): Promise<Record<string, unknown>> {
   requireJson(request);
   const length = Number(request.headers.get('content-length'));
-  if (Number.isFinite(length) && length > MAX_JSON_BYTES) throw new HttpError(413, 'Request body too large');
+  if (Number.isFinite(length) && length > maxBytes) throw new HttpError(413, 'Request body too large');
   let body: unknown;
   try {
     body = await request.json();

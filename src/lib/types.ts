@@ -6,6 +6,13 @@ export interface SessionUser {
   lastName: string;
 }
 
+/** GET /api/auth/me */
+export interface MeResponse {
+  user: SessionUser;
+  /** The server is set up to turn pages in EventSong. */
+  eventSong: boolean;
+}
+
 /** null = signed out, undefined = not known yet (or offline). */
 export type AuthState = SessionUser | null | undefined;
 

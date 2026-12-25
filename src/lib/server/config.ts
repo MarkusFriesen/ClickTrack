@@ -84,6 +84,47 @@ export function getBrandingConfig(): BrandingConfig {
   return parseBrandingConfig(process.env);
 }
 
+// --- EventSong ------------------------------------------------------------------------
+// The sibling app with the chord sheets; it gets page cues while a song plays (src/lib/server/page-cue.ts).
+
+export interface EventSongConfig {
+  /** Base URL as this server reaches it, without trailing slash. */
+  url: string;
+  /** Known to both servers: CLICKTRACK_CUE_SECRET there. */
+  secret: string;
+}
+
+/**
+ * EVENTSONG_URL and EVENTSONG_CUE_SECRET; null when neither is set (no page cues). Throws ConfigError when only one is
+ * set or a value is invalid.
+ */
+export function parseEventSongConfig(env: Record<string, string | undefined>): EventSongConfig | null {
+  const raw = env.EVENTSONG_URL?.trim();
+  const secret = env.EVENTSONG_CUE_SECRET?.trim();
+  if (!raw && !secret) return null;
+  if (!raw || !secret) throw new ConfigError('EVENTSONG_URL and EVENTSONG_CUE_SECRET must be set together.');
+  if (secret.length < 32) throw new ConfigError('EVENTSONG_CUE_SECRET must be at least 32 characters long.');
+  if (!URL.canParse(raw)) throw new ConfigError('EVENTSONG_URL is not a valid URL.');
+  const { protocol, origin, pathname } = new URL(raw);
+  if (protocol !== 'http:' && protocol !== 'https:')
+    throw new ConfigError('EVENTSONG_URL must start with http:// or https://.');
+  return { url: `${origin}${pathname}`.replace(/\/+$/, ''), secret };
+}
+
+export function getEventSongConfig(): EventSongConfig | null {
+  return parseEventSongConfig(process.env);
+}
+
+/** Whether page cues can be sent. A mistake in the configuration is logged and counts as no. */
+export function hasEventSong(): boolean {
+  try {
+    return getEventSongConfig() !== null;
+  } catch (err) {
+    console.error(`[config] ${err instanceof Error ? err.message : 'invalid EventSong settings'}`);
+    return false;
+  }
+}
+
 /** Folder of the SQLite track store (DATA_DIR, default ./data). Read lazily on each call. */
 export function getDataDir(): string {
   const raw = process.env.DATA_DIR?.trim();

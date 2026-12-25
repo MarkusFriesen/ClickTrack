@@ -101,6 +101,9 @@ export const general: Record<keyof typeof en, string> = {
     'Während der Klick läuft: über die Schlag-Tafeln nach rechts wischen macht schneller, nach links langsamer. Langsam wischen ändert fein, schnell wischen stärker.',
   slideTempo_hint:
     'Während ein Lied läuft: über die Schlag-Tafeln nach rechts wischen macht schneller, nach links langsamer. Langsam wischen ändert fein, schnell wischen stärker. Das Tempo gilt für diesen Gottesdienst auf diesem Gerät; „Gespeichert: …“ stellt es zurück.',
+  pageCues: 'Seiten in EventSong blättern',
+  pageCues_hint:
+    'Während ein Lied mit Teilen läuft, blättern die Akkordblätter aller, die diesen Gottesdienst in EventSong mit „Seite synchronisieren“ offen haben, zum nächsten Teil. Nur auf einem Gerät einschalten: dem, das führt. Braucht das Netz.',
   voices: 'Stimme',
   voices_builtin: 'Einzähler und Teile sind eure eigenen Aufnahmen (englisch).',
   voices_own: '{count} von {total} Wörtern nutzen eure eigenen Aufnahmen.',

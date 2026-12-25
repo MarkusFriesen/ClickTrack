@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { AudioLogGroup } from '@/components/settings/AudioLogGroup';
 import { LanguageGroup } from '@/components/settings/LanguageGroup';
 import { SettingsGroup } from '@/components/settings/SettingsGroup';
+import { PageCuesGroup } from '@/components/settings/PageCuesGroup';
 import { SongCountIn } from '@/components/settings/SongCountIn';
 import { VoiceGroup } from '@/components/settings/VoiceGroup';
 import { IconEdit, IconRecord, IconRefresh, IconList, IconMetronome, IconSignOut } from '@/components/shared/Icons';
@@ -25,6 +26,7 @@ export function StageMenu({
   onRefresh,
   onSignOut,
   onSongCountIn,
+  pageCues,
 }: {
   onClose: () => void;
   settings: PlayerSettings;
@@ -38,6 +40,8 @@ export function StageMenu({
   onSignOut: () => void;
   /** Sets the current song's own count-in (null = Standard). */
   onSongCountIn?: (v: CountIn | null) => void;
+  /** Turning pages in EventSong; left out when the server is not set up for it. */
+  pageCues?: { on: boolean; onChange: (on: boolean) => void };
 }) {
   const { t } = useI18n();
   const [refreshing, setRefreshing] = useState(false);
@@ -51,6 +55,7 @@ export function StageMenu({
         </div>
       )}
       <SettingsGroup settings={settings} updateSettings={updateSettings} forAllSongs />
+      {pageCues && <PageCuesGroup {...pageCues} />}
       <div className="group">
         {onEdit && (
           <button className="menu-item" onClick={onEdit} disabled={!online}>
