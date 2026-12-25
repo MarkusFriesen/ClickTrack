@@ -6,9 +6,12 @@ import type { PageCue } from '@/lib/page-cue';
 import { checkPageCue } from '@/lib/page-cue-check';
 
 const { cueTimeoutMs, statusTimeoutMs } = appConfig.network.eventSongHub;
-const plain = { credentials: 'omit', cache: 'no-store', redirect: 'error' } as const;
+const plain = { credentials: 'omit', redirect: 'error' } as const;
 
-/** Whether the cue arrived. A cue with something missing is not sent: none is better than a wrong one. */
+/**
+ * Whether the cue arrived. A cue with something missing is not sent: none is better than a wrong one. No `cache` here:
+ * with 'no-store' the browser also forgets that it may call the hub, and asks again (preflight) before each cue.
+ */
 async function postHubCue(hub: string, eventId: number, cue: PageCue): Promise<boolean> {
   try {
     const res = await fetch(`${hub}/api/live/cue/${eventId}`, {
@@ -62,7 +65,11 @@ async function isBlocked(): Promise<boolean> {
 
 export async function askHub(hub: string, eventId: number): Promise<HubState> {
   try {
-    const res = await fetch(`${hub}/api/hub/status`, { ...plain, signal: AbortSignal.timeout(statusTimeoutMs) });
+    const res = await fetch(`${hub}/api/hub/status`, {
+      ...plain,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(statusTimeoutMs),
+    });
     return res.ok ? hubStateOf(await res.json(), eventId) : 'unreachable';
   } catch {
     return (await isBlocked()) ? 'blocked' : 'unreachable';
