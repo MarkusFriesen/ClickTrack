@@ -1,0 +1,70 @@
+// Requests to an EventSong hub on this computer (see eventsong-hub.ts). They carry no cookies and follow no redirect.
+
+import { appConfig } from '@/lib/app-config';
+import { CueQueue, hubStateOf, type HubState } from '@/lib/eventsong-hub';
+import type { PageCue } from '@/lib/page-cue';
+import { checkPageCue } from '@/lib/page-cue-check';
+
+const { cueTimeoutMs, statusTimeoutMs } = appConfig.network.eventSongHub;
+const plain = { credentials: 'omit', cache: 'no-store', redirect: 'error' } as const;
+
+/** Whether the cue arrived. A cue with something missing is not sent: none is better than a wrong one. */
+async function postHubCue(hub: string, eventId: number, cue: PageCue): Promise<boolean> {
+  try {
+    const res = await fetch(`${hub}/api/live/cue/${eventId}`, {
+      ...plain,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(checkPageCue(cue)),
+      keepalive: true, // also when the page is just being left
+      signal: AbortSignal.timeout(cueTimeoutMs),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Sends cues to the hub without anybody waiting for them. `onTurn`: they stopped arriving, or arrive again; an outage
+ * is told once.
+ */
+export function hubSender(hub: string, onTurn: () => void): (eventId: number, cue: PageCue) => void {
+  let arriving = true;
+  const queues = new Map<number, CueQueue>();
+  return (eventId, cue) => {
+    let queue = queues.get(eventId);
+    if (!queue) {
+      queue = new CueQueue(async (c) => {
+        const arrived = await postHubCue(hub, eventId, c);
+        if (arrived !== arriving) onTurn();
+        arriving = arrived;
+        return arrived;
+      });
+      queues.set(eventId, queue);
+    }
+    queue.push(cue);
+  };
+}
+
+/** Chrome and Edge ask the person before a page may reach the own computer; the permission's name has changed. */
+async function isBlocked(): Promise<boolean> {
+  for (const name of ['loopback-network', 'local-network-access']) {
+    try {
+      const { state } = await navigator.permissions.query({ name: name as PermissionName });
+      return state === 'denied';
+    } catch {
+      /* this browser does not know the name */
+    }
+  }
+  return false;
+}
+
+export async function askHub(hub: string, eventId: number): Promise<HubState> {
+  try {
+    const res = await fetch(`${hub}/api/hub/status`, { ...plain, signal: AbortSignal.timeout(statusTimeoutMs) });
+    return res.ok ? hubStateOf(await res.json(), eventId) : 'unreachable';
+  } catch {
+    return (await isBlocked()) ? 'blocked' : 'unreachable';
+  }
+}

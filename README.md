@@ -82,6 +82,14 @@ EventSong (EventSongDownloaderJs) shows the chord sheets of the same ChurchTools
 - **How**: the stage works out from the frames it has heard which section comes next and in how many milliseconds (`src/lib/page-cue.ts`), and when to say so (`page-cue-tracker.ts`): at the start, when a section begins, one bar before the next one, after a tap on a section, and when the tempo changes. It goes to `POST /api/eventsong/cue/<event>` on this server, which checks the person and the event and passes it on to EventSong. Nothing waits for it, and the audio does not know about it.
 - **Limits**: both servers must be reachable; without network the click plays on and EventSong stays where it is. A song without sections only opens in EventSong. In the endless click nothing is known to come next. Free play sends nothing. When the section names do not match the chord sheet, EventSong says so on its devices; this app does not hear of it.
 
+### With EventSong on the same computer (no internet)
+
+When EventSong runs as an offline hub on the computer that plays the click, enter its address under stage menu → "Local EventSong hub", for example `http://localhost:3000`. Page cues then go from the browser straight to it, with or without network and without this app's server; the switch above is not needed. Empty means off. The setting belongs to the device.
+
+- Only `http://localhost`, `http://127.0.0.1` and `http://[::1]` with a port are accepted. The hub must allow this app's origin (CORS). Chrome and Edge ask once whether the app may reach other apps on the device (local network access): allow it, best at home.
+- The top bar shows "Hub connected", "Hub not reachable", "Service not on the hub" (prepare it in EventSong) or "Hub blocked" (permission refused). It is checked every 30 seconds and when a cue does not arrive.
+- Cues go out one at a time and in order (`src/lib/eventsong-hub.ts`). While the hub does not answer, only the latest one waits.
+
 ## Beamer display
 
 On a computer with a projector as a second, *extended* screen (Chrome or Edge), the congregation sees the words of the current verse or chorus, and the stage stays on the main screen. It works without network once the service was opened online.

@@ -4,6 +4,8 @@ import { IconBack, IconBeamer, IconCloudOff, IconEighth, IconInfinity, IconMenu 
 import type { SavedSetlist } from '@/lib/client/offline';
 import { useI18n } from '@/lib/i18n';
 import { go } from '@/lib/routes';
+import { HubBadge } from './HubBadge';
+import type { EventSongHub } from './useEventSongHub';
 import type { Beamer } from './useBeamer';
 import type { StagePlayer } from './useStagePlayer';
 
@@ -17,6 +19,7 @@ export function StageHeader({
   eighths,
   onToggleEighths,
   beamer,
+  hub,
   onMenu,
 }: {
   setlist: SavedSetlist;
@@ -25,6 +28,7 @@ export function StageHeader({
   eighths: boolean;
   onToggleEighths: () => void;
   beamer: Beamer;
+  hub: EventSongHub;
   onMenu: () => void;
 }) {
   const { t, dateTime } = useI18n();
@@ -46,6 +50,7 @@ export function StageHeader({
         <b>{setlist.event.name || t('events_untitled')}</b>
         <span>{dateTime(setlist.event.startDate, { weekday: 'short', ...DAY_AND_TIME })}</span>
       </div>
+      <HubBadge hub={hub} />
       {!online && (
         <span className="hint" title={t('offline_copy', { date: dateTime(setlist.savedAt, DAY_AND_TIME) })}>
           <IconCloudOff size={20} />

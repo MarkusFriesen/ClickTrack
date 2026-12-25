@@ -3,57 +3,21 @@
 
 import type { ChurchToolsClient } from '@churchtools/churchtools-client';
 import { appConfig } from '../app-config';
-import type { CueSection, NextSection, PageCue, PlayedSection } from '../page-cue';
-import { SECTION_KINDS } from '../track';
+import type { PageCue } from '../page-cue';
+import { agedCue, checkPageCue } from '../page-cue-check';
 import type { EventSongConfig } from './config';
 import { getStatus } from './churchtools';
 import { HttpError } from './http';
 
-type Raw = Record<string, unknown>;
 const limits = appConfig.server.pageCue;
-const PLAY_ID = /^[a-z0-9-]{1,40}$/;
 
-const invalid = (what: string) => new HttpError(400, `Invalid cue: ${what}`);
-
-function count(value: unknown, what: string, max: number, min = 0): number {
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) throw invalid(what);
-  return value;
-}
-
-function section(raw: unknown): CueSection {
-  const { kind, n } = (typeof raw === 'object' && raw !== null ? raw : {}) as Raw;
-  const known = SECTION_KINDS.find((k) => k === kind);
-  if (!known) throw invalid('section');
-  return n === undefined ? { kind: known } : { kind: known, n: count(n, 'section number', 99, 1) };
-}
-
-const played = (raw: unknown): PlayedSection => ({
-  ...section(raw),
-  index: count((raw as Raw).index, 'section index', limits.maxSections),
-});
-
-const upcoming = (raw: unknown): NextSection => ({
-  ...played(raw),
-  inMs: count((raw as Raw).inMs, 'time', limits.maxAheadMs),
-});
-
-/** The cue as this server passes it on: only what it knows, checked. EventSong checks it again. */
-export function parsePageCue(body: Raw): PageCue {
-  const { play, sections } = body;
-  if (typeof play !== 'string' || !PLAY_ID.test(play)) throw invalid('play');
-  if (sections !== undefined && (!Array.isArray(sections) || sections.length > limits.maxSections))
-    throw invalid('sections');
-  return {
-    songId: count(body.songId, 'song', Number.MAX_SAFE_INTEGER, 1),
-    arrangementId: count(body.arrangementId, 'arrangement', Number.MAX_SAFE_INTEGER),
-    position: count(body.position, 'position', 1_000_000, 1),
-    play,
-    seq: count(body.seq, 'number', 1_000_000_000, 1),
-    ...(body.start === true && { start: true, sections: (sections ?? []).map(section) }),
-    ...(body.now !== undefined && { now: played(body.now) }),
-    ...(body.next !== undefined && { next: upcoming(body.next) }),
-    ...(body.stop === true && { stop: true }),
-  };
+/** The cue as this server passes it on; 400 when something is wrong with it. */
+export function parsePageCue(body: Record<string, unknown>): PageCue {
+  try {
+    return checkPageCue(body);
+  } catch (err) {
+    throw new HttpError(400, err instanceof Error ? err.message : 'Invalid cue');
+  }
 }
 
 /** Until when a person is known to see an event ("user:event"), so that a cue does not cost a ChurchTools request. */
@@ -82,8 +46,7 @@ export async function forwardPageCue(
   cue: PageCue,
   receivedAt: number,
 ): Promise<void> {
-  const { next } = cue;
-  const sent = next ? { ...cue, next: { ...next, inMs: Math.max(0, next.inMs - (Date.now() - receivedAt)) } } : cue;
+  const sent = agedCue(cue, Date.now() - receivedAt);
   let status: number;
   try {
     const res = await fetch(`${url}/api/live/cue/${eventId}`, {

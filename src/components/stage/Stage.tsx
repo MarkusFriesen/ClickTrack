@@ -15,6 +15,7 @@ import { StageLoading } from './StageLoading';
 import { StageMenu } from './StageMenu';
 import { StagePlay } from './StagePlay';
 import { useBeamer } from './useBeamer';
+import { useEventSongHub } from './useEventSongHub';
 import { usePageCues } from './usePageCues';
 import { useServiceTempo } from './useServiceTempo';
 import { useSongOptions } from './useSongOptions';
@@ -51,7 +52,8 @@ export function Stage({
   const tempo = useServiceTempo({ player, savedTrack, overrides, setOverride, canSlide: settings.slideTempo });
   const beamer = useBeamer(songs, player);
   useStageKeys(player, beamer, menu);
-  const pageCues = usePageCues(setlist?.event.id ?? null, songs, player, online);
+  const hub = useEventSongHub(setlist?.event.id ?? null, songs);
+  const pageCues = usePageCues(setlist?.event.id ?? null, songs, player, online, hub);
 
   if (!setlist) return <StageLoading failed={state === 'error'} online={online} onRetry={() => void onRefresh()} />;
 
@@ -71,6 +73,7 @@ export function Stage({
         eighths={options.eighths}
         onToggleEighths={options.toggleEighths}
         beamer={beamer}
+        hub={hub}
         onMenu={() => setMenu(true)}
       />
       {songs.length === 0 ? (
@@ -112,6 +115,7 @@ export function Stage({
           }}
           onSongCountIn={song ? options.setCountIn : undefined}
           pageCues={pageCues}
+          hub={hub}
           beamer={beamer}
         />
       )}

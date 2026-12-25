@@ -73,3 +73,16 @@
   .transport { padding-top: 10px; padding-bottom: max(10px, calc(var(--safe-bottom) - 14px)); }
 }
 html[data-standalone] .transport { padding-top: 10px; padding-bottom: max(10px, calc(var(--safe-bottom) - 14px)); }
+
+/* the EventSong hub on this computer: a dot and a word in the top bar */
+.hub-badge {
+  flex: 0 1 auto; min-width: 0; font-size: 14px; color: var(--enamel-dim); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.hub-badge::before {
+  content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%;
+  background: var(--groove-strong);
+}
+.hub-badge.connected::before { background: var(--brass); }
+.hub-badge:not(.connected, .checking) { color: var(--enamel); }
+.hub-badge:not(.connected, .checking)::before { background: var(--stop); }

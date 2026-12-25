@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { AudioLogGroup } from '@/components/settings/AudioLogGroup';
 import { BeamerGroup } from '@/components/settings/BeamerGroup';
 import { LanguageGroup } from '@/components/settings/LanguageGroup';
+import { HubGroup } from '@/components/settings/HubGroup';
 import { SettingsGroup } from '@/components/settings/SettingsGroup';
 import { PageCuesGroup } from '@/components/settings/PageCuesGroup';
 import { SongCountIn } from '@/components/settings/SongCountIn';
@@ -15,6 +16,7 @@ import type { PlayerSettings } from '@/lib/client/usePlayer';
 import { useI18n } from '@/lib/i18n';
 import { go } from '@/lib/routes';
 import type { SetlistSong } from '@/lib/types';
+import type { EventSongHub } from './useEventSongHub';
 import type { Beamer } from './useBeamer';
 
 export function StageMenu({
@@ -29,6 +31,7 @@ export function StageMenu({
   onSignOut,
   onSongCountIn,
   pageCues,
+  hub,
   beamer,
 }: {
   onClose: () => void;
@@ -45,6 +48,7 @@ export function StageMenu({
   onSongCountIn?: (v: CountIn | null) => void;
   /** Turning pages in EventSong; left out when the server is not set up for it. */
   pageCues?: { on: boolean; onChange: (on: boolean) => void };
+  hub: EventSongHub;
   beamer: Beamer;
 }) {
   const { t } = useI18n();
@@ -60,6 +64,12 @@ export function StageMenu({
       )}
       <SettingsGroup settings={settings} updateSettings={updateSettings} forAllSongs />
       {pageCues && <PageCuesGroup {...pageCues} />}
+      <HubGroup
+        address={hub.address}
+        status={hub.state ? t(`hub_${hub.state}_hint`) : undefined}
+        onChange={hub.change}
+      />
+      {hub.state && hub.incomplete && <p className="error">{t('hub_incomplete_hint')}</p>}
       <BeamerGroup
         open={beamer.status.open}
         onStart={() => void beamer.show.open()}

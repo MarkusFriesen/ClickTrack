@@ -1,0 +1,74 @@
+// Checks a page cue before it leaves for EventSong: only what EventSong knows, nothing missing, nothing extra. Used by
+// this app's server for what a browser sends it, and by the browser for what it sends to a hub on the same computer.
+
+import { appConfig } from './app-config';
+import type { CueSection, NextSection, PageCue, PlayedSection } from './page-cue';
+import type { CueSong } from './page-cue-tracker';
+import { SECTION_KINDS } from './track';
+
+type Raw = Record<string, unknown>;
+const limits = appConfig.server.pageCue;
+const PLAY_ID = /^[a-z0-9-]{1,40}$/;
+
+const invalid = (what: string) => new Error(`Invalid cue: ${what}`);
+
+function count(value: unknown, what: string, max: number, min = 0): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) throw invalid(what);
+  return value;
+}
+
+/** Which song of the agenda a cue is about, the same three numbers as in EventSong. */
+const songOf = (raw: Raw): Pick<PageCue, 'songId' | 'arrangementId' | 'position'> => ({
+  songId: count(raw.songId, 'song', Number.MAX_SAFE_INTEGER, 1),
+  arrangementId: count(raw.arrangementId, 'arrangement', Number.MAX_SAFE_INTEGER),
+  position: count(raw.position, 'position', 1_000_000, 1),
+});
+
+/** Whether cues can name this song. Not so for an old copy of a service on the device that lacks one of the numbers. */
+export function canNameSong(song: Partial<CueSong>): boolean {
+  try {
+    songOf(song);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function section(raw: unknown): CueSection {
+  const { kind, n } = (typeof raw === 'object' && raw !== null ? raw : {}) as Raw;
+  const known = SECTION_KINDS.find((k) => k === kind);
+  if (!known) throw invalid('section');
+  return n === undefined ? { kind: known } : { kind: known, n: count(n, 'section number', 99, 1) };
+}
+
+const played = (raw: unknown): PlayedSection => ({
+  ...section(raw),
+  index: count((raw as Raw).index, 'section index', limits.maxSections),
+});
+
+const upcoming = (raw: unknown): NextSection => ({
+  ...played(raw),
+  inMs: count((raw as Raw).inMs, 'time', limits.maxAheadMs),
+});
+
+/** The cue as it is sent on; throws when something is wrong with it. EventSong checks it again. */
+export function checkPageCue(body: object): PageCue {
+  const raw = body as Raw;
+  const { play, sections } = raw;
+  if (typeof play !== 'string' || !PLAY_ID.test(play)) throw invalid('play');
+  if (sections !== undefined && (!Array.isArray(sections) || sections.length > limits.maxSections))
+    throw invalid('sections');
+  return {
+    ...songOf(raw),
+    play,
+    seq: count(raw.seq, 'number', 1_000_000_000, 1),
+    ...(raw.start === true && { start: true, sections: (sections ?? []).map(section) }),
+    ...(raw.now !== undefined && { now: played(raw.now) }),
+    ...(raw.next !== undefined && { next: upcoming(raw.next) }),
+    ...(raw.stop === true && { stop: true }),
+  };
+}
+
+/** The cue after it has waited: its next section is that much nearer. */
+export const agedCue = (cue: PageCue, ms: number): PageCue =>
+  cue.next ? { ...cue, next: { ...cue.next, inMs: Math.max(0, Math.round(cue.next.inMs - ms)) } } : cue;

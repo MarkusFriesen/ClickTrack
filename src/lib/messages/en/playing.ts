@@ -80,6 +80,24 @@ export const playing = {
   beamer_blocked: 'The browser blocked the window. Allow pop-ups for this page and tap again.',
   beamer_move: 'Drag the window to the projector, then click it or press F11 for full screen.',
   beamer_fullscreen: 'Click here for full screen (or press F11)',
+  // EventSong as a hub on this computer
+  hub_address: 'Local EventSong hub',
+  hub_hint:
+    'Only when EventSong runs on this computer: page turns then go straight to it, without the internet and without the switch for EventSong. Empty: off. If the browser asks whether this app may reach other apps or the local network, allow it.',
+  hub_wrong: 'Only an address on this computer with a port, such as http://localhost:3000.',
+  hub_checking: 'Hub …',
+  hub_checking_hint: 'Looking for the EventSong hub.',
+  hub_connected: 'Hub connected',
+  hub_connected_hint: 'The EventSong hub is connected and has this service.',
+  hub_unprepared: 'Service not on the hub',
+  hub_unprepared_hint: 'The EventSong hub answers, but this service is not prepared there.',
+  hub_unreachable: 'Hub not reachable',
+  hub_unreachable_hint: 'The EventSong hub does not answer. Is it running on this computer, at this address?',
+  hub_blocked: 'Hub blocked',
+  hub_blocked_hint: 'The browser does not let this app reach the hub. Allow local network access in the site settings.',
+  hub_incomplete: 'Reopen service online',
+  hub_incomplete_hint:
+    'The copy of this service on the device is from an old version and cannot turn pages for every song. Open it once while online.',
   // tempo changed for one service on this device
   bpm_edit: 'Change the tempo for this service (this device only)',
   bpm_changed: 'Tempo changed on this device (saved: {bpm} BPM)',
