@@ -1,5 +1,13 @@
 const TIMER_MS = 25;
 
+/** Seconds of audio scheduled ahead. Covers the longest spoken lead-in (a soft consonant before the beat). */
+const LOOKAHEAD_VISIBLE = 0.3;
+/** Hidden pages get throttled timers: schedule further ahead so the click does not stutter. */
+const LOOKAHEAD_HIDDEN = 1.6;
+
+export const isHidden = () => typeof document !== 'undefined' && document.hidden;
+export const lookahead = () => (isHidden() ? LOOKAHEAD_HIDDEN : LOOKAHEAD_VISIBLE);
+
 // A worker timer keeps ticking at ~25 ms when the main thread's timers are throttled.
 const WORKER_SOURCE = `
 let id = null;

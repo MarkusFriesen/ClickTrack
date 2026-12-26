@@ -28,9 +28,14 @@ export class FrameFeed {
     this.emit(null);
   }
 
-  private draw = (): void => {
+  /** Hands out the frame that is due. For a hidden page, which the browser does not draw. */
+  update(): void {
     const frame = this.take();
     if (frame) this.emit(frame);
+  }
+
+  private draw = (): void => {
+    this.update();
     this.raf = requestAnimationFrame(this.draw);
   };
 

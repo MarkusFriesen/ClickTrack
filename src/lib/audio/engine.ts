@@ -12,14 +12,10 @@ import { ClickSounds, playSynthClick } from './clicks';
 import { FrameFeed, takeDue } from './frame-feed';
 import { clockMoved, fadeOut, heardAt } from './recover';
 import { TickScheduler } from './scheduler';
-import { TickTimer } from './tick-timer';
+import { isHidden, lookahead, TickTimer } from './tick-timer';
 import type { ClickStrength, Frame, LiveOptions, PlayOptions } from './types';
 import { VoiceBank } from './voices';
 
-/** Seconds of audio scheduled ahead. Covers the longest spoken lead-in (a soft consonant before the beat). */
-const LOOKAHEAD_VISIBLE = 0.3;
-/** Hidden pages get throttled timers: schedule further ahead so the click does not stutter. */
-const LOOKAHEAD_HIDDEN = 1.6;
 /** Seconds until the first tick: room for the first count word's lead-in. */
 const START_DELAY = 0.3;
 /** A click that joins music already playing (startAt) is scheduled at least this far ahead. */
@@ -265,9 +261,11 @@ export class ClickEngine {
     const ctx = this.output.context;
     if (!this.playing || !ctx) return;
     const { scheduler } = this;
-    const ahead = typeof document !== 'undefined' && document.hidden ? LOOKAHEAD_HIDDEN : LOOKAHEAD_VISIBLE;
+    const ahead = lookahead();
     while (!scheduler.ended && scheduler.nextTickTime < ctx.currentTime + ahead)
       scheduler.scheduleTick(scheduler.nextTickTime);
+    // a hidden page is not drawn, but EventSong and the beamer still have to hear where the click is
+    if (isHidden()) this.frames.update();
   }
 
   private click(time: number, strength: ClickStrength): void {
