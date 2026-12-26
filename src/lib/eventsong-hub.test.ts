@@ -74,6 +74,7 @@ test('the cue is built from the setlist on the device alone', () => {
     sections: [{ kind: 'verse', n: 1 }, { kind: 'chorus' }],
     now: { kind: 'verse', n: 1, index: 0 },
     next: { kind: 'chorus', index: 1, inMs: 8000 },
+    aliveMs: 4000,
   });
 });
 

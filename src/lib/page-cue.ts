@@ -60,6 +60,11 @@ export interface PageCue extends SectionsAhead {
   /** First cue of a run; it carries the sections of the song in order. */
   start?: true;
   sections?: CueSection[];
+  /**
+   * The sender promises another cue of this run within this many milliseconds. A receiver that hears nothing for three
+   * times as long counts the run as stopped. Integer, 1000–60000. Missing in a stop.
+   */
+  aliveMs?: number;
   /** The click was stopped or the song is over. */
   stop?: true;
 }

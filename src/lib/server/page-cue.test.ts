@@ -18,6 +18,7 @@ const cue = {
     { kind: 'verse', n: 2, index: 3, inMs: 9000 },
     { kind: 'chorus', index: 0, inMs: 9001 },
   ],
+  aliveMs: 4000,
 };
 
 test('a cue passes unchanged, unknown fields are dropped', () => {
@@ -26,6 +27,9 @@ test('a cue passes unchanged, unknown fields are dropped', () => {
   const stop = { songId, arrangementId, position, play, seq, stop: true };
   assert.deepEqual(parsePageCue(stop), stop);
   assert.deepEqual(parsePageCue({ ...stop, ahead: cue.ahead }), stop);
+  assert.deepEqual(parsePageCue({ ...stop, aliveMs: 4000 }), stop);
+  for (const aliveMs of [1000, 60_000]) assert.equal(parsePageCue({ ...cue, aliveMs }).aliveMs, aliveMs);
+  assert.equal('aliveMs' in parsePageCue({ ...cue, aliveMs: undefined }), false);
   const { ahead, ...older } = cue;
   assert.deepEqual(parsePageCue(older), older);
   assert.deepEqual(parsePageCue({ ...older, ahead: [] }), older);
@@ -41,6 +45,11 @@ test('a malformed cue is refused', () => {
     { now: null },
     { next: { kind: 'chorus', index: 1 } },
     { next: { kind: 'chorus', index: 1, inMs: -1 } },
+    { aliveMs: 999 },
+    { aliveMs: 60_001 },
+    { aliveMs: 4000.5 },
+    { aliveMs: '4000' },
+    { aliveMs: null },
     { ahead: 'x' },
     { ahead: null },
     { ahead: [null] },

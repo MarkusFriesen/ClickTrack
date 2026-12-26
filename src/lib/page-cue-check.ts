@@ -8,6 +8,9 @@ import { SECTION_KINDS } from './track';
 
 type Raw = Record<string, unknown>;
 const limits = appConfig.server.pageCue;
+/** Limits of PageCue.aliveMs, the same in EventSong. */
+const MIN_ALIVE_MS = 1000;
+const MAX_ALIVE_MS = 60_000;
 const PLAY_ID = /^[a-z0-9-]{1,40}$/;
 
 const invalid = (what: string) => new Error(`Invalid cue: ${what}`);
@@ -76,6 +79,8 @@ export function checkPageCue(body: object): PageCue {
     ...(raw.now !== undefined && { now: played(raw.now) }),
     ...(next && { next }),
     ...(ahead.length > 0 && { ahead }),
+    ...(raw.aliveMs !== undefined &&
+      raw.stop !== true && { aliveMs: count(raw.aliveMs, 'alive time', MAX_ALIVE_MS, MIN_ALIVE_MS) }),
     ...(raw.stop === true && { stop: true }),
   };
 }

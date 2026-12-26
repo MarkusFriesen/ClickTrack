@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import type { QueuedFrame } from './audio/types';
 import { cueSections } from './page-cue';
 import { close, play, songOf } from './page-cue-harness';
-import { CueTracker } from './page-cue-tracker';
-import type { Track } from './track';
+import { CueTracker, heartbeatDue } from './page-cue-tracker';
+import { parseMeter, type Track } from './track';
 import { example } from './track/test-tracks';
 
 test('every section is cued with the time it really starts, tempo changes and gradual changes included', () => {
@@ -73,10 +73,7 @@ test('a tapped jump is cued with the time it lands', () => {
 test('endless click: nothing is known to come, until a section is tapped', () => {
   const p = play(example, { countIn: 0, startIndex: 1, hold: true });
   p.run(8 * 12);
-  assert.deepEqual(
-    p.cues.map((c) => [c.cue.now?.index, c.cue.next?.index]),
-    [[1, undefined]],
-  );
+  assert.ok(p.cues.every((c) => c.cue.now?.index === 1 && !c.cue.next && !c.cue.ahead));
   p.h.engine.jumpTo(2);
   p.run(8);
   assert.equal(p.cues.at(-1)!.cue.next?.index, 2);
@@ -131,5 +128,40 @@ test('stop is sent once; a song without sections only shows itself', () => {
   const plain = t.step({ ...base, frame: frameAt(1, 0), index: 1 })!;
   assert.deepEqual([plain.start, plain.sections, plain.next], [true, [], undefined]);
   assert.equal(t.step({ ...base, frame: frameAt(2, 0), index: 1 }), null);
+  const again = t.step({ ...base, frame: frameAt(3, 0), index: 1, at: 4000 })!;
+  assert.deepEqual([again.start, again.seq, again.aliveMs], [undefined, 2, 4000]);
+  assert.equal(t.stop()?.stop, true);
   assert.equal(t.stop(), null);
+});
+
+test('a cue is due when the next frame would come later than promised', () => {
+  const fast = { bpm: 120, meter: parseMeter('4/4') }; // a tick of 250 ms
+  const slow = { bpm: 30, meter: parseMeter('6/8') }; // of 2 s
+  assert.equal(heartbeatDue(1000, 4500, fast), false);
+  assert.equal(heartbeatDue(1000, 4501, fast), true);
+  assert.equal(heartbeatDue(1000, 2750, slow), false);
+  assert.equal(heartbeatDue(1000, 2751, slow), true);
+});
+
+test('while the click runs a cue goes out every 4 s at least and says so, also when nothing is new', () => {
+  const slow: Track = { bpm: 30, meter: '6/8', sections: [{ kind: 'verse', bars: 40 }] };
+  for (const [track, opts] of [
+    [example, { countIn: 2 }],
+    [example, { countIn: 0, startIndex: 1, hold: true }],
+    [slow, { countIn: 0 }],
+  ] as const) {
+    const p = play(track, opts);
+    p.run(400);
+    const end = p.starts.length ? p.cues.at(-1)!.at : 0;
+    assert.ok(end > 20_000);
+    p.cues.forEach(({ at, cue }, i) => {
+      assert.equal(cue.aliveMs, 4000);
+      assert.equal(cue.seq, i + 1);
+      if (i) assert.ok(at - p.cues[i - 1].at <= 4000, `${at - p.cues[i - 1].at} ms of silence`);
+    });
+    // not much more often than needed
+    if (track === slow || 'hold' in opts) assert.ok(p.cues.length <= end / 1900 + 1, `${p.cues.length} cues`);
+    const stop = p.tracker.stop()!;
+    assert.deepEqual([stop.stop, stop.aliveMs], [true, undefined]);
+  }
 });

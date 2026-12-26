@@ -10,7 +10,7 @@ import {
   type PageCue,
   type SectionsAhead,
 } from './page-cue';
-import type { Track } from './track';
+import { tickSeconds, type Track } from './track';
 
 /** A new time for the next section is passed on when it differs by more than this. */
 const MATERIAL_MS = 250;
@@ -21,6 +21,20 @@ const MIN_GAP_MS = 250;
  * right away. A small change of tempo adds up to seconds at the end of a song.
  */
 const PLAN_GAP_MS = 1000;
+
+/** While a song plays, a cue goes out at least this often, and says so (PageCue.aliveMs). */
+const ALIVE_MS = 4000;
+/** Room for a frame that comes a little late. */
+const FRAME_SLACK_MS = 250;
+
+/**
+ * Whether a cue has to go out with this frame to keep the promise of the last one (PageCue.aliveMs), though it has
+ * nothing new to say: the next frame would be too late. Frames come with every tick (0.05 to 2 s), also while the page
+ * is hidden (ClickEngine.pump). Where the browser allows no worker, a hidden page gets them about once a second; that
+ * and a lost cue or two are covered by the receiver waiting three times as long as promised.
+ */
+export const heartbeatDue = (sentAt: number, at: number, { bpm, meter }: Pick<CueFrame, 'bpm' | 'meter'>) =>
+  at + tickSeconds(bpm, meter) * 1000 + FRAME_SLACK_MS > sentAt + ALIVE_MS;
 
 export interface CueSong {
   songId: number;
@@ -69,21 +83,22 @@ export class CueTracker {
     run.bar = frame.bar;
     run.tick = frame.tick;
     const { track } = run.song;
+    const due = !run.sent || heartbeatDue(run.sent.at, at, frame);
     // only a click: EventSong shows the song, nothing more
-    if (!track?.sections.length) return run.seq ? null : this.cue(run, {}, at);
+    if (!track?.sections.length) return due ? this.cue(run, {}, at) : null;
 
     const newlyCued = frame.cuedIndex !== null && run.cued?.index !== frame.cuedIndex;
     if (frame.cuedIndex === null) run.cued = null;
     else if (newlyCued) run.cued = { index: frame.cuedIndex, inBar: frame.bar };
     const plan = sectionsAhead(track, frame, tempoScale, landingBar(run.cued?.inBar ?? frame.bar, frame.bar));
-    return newlyCued || this.changed(run, plan, at) ? this.cue(run, plan, at) : null;
+    return due || newlyCued || this.changed(run, plan, at) ? this.cue(run, plan, at) : null;
   }
 
   /** The click stopped, or cues are switched off. */
   stop(): PageCue | null {
     const { run } = this;
     this.run = null;
-    return run?.song.track?.sections.length ? { ...this.head(run), stop: true } : null;
+    return run?.sent ? { ...this.head(run), stop: true } : null;
   }
 
   /**
@@ -118,7 +133,12 @@ export class CueTracker {
   private cue(run: Run, plan: SectionsAhead, at: number): PageCue {
     const first = run.seq === 0;
     run.sent = { plan, at };
-    return { ...this.head(run), ...(first && { start: true, sections: cueSections(run.song.track) }), ...plan };
+    return {
+      ...this.head(run),
+      ...(first && { start: true, sections: cueSections(run.song.track) }),
+      ...plan,
+      aliveMs: ALIVE_MS,
+    };
   }
 
   private head(run: Run): Pick<PageCue, 'songId' | 'arrangementId' | 'position' | 'play' | 'seq'> {
