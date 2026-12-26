@@ -28,6 +28,10 @@ const BATCH = 6;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(precache());
+  // Edge, and so probably Chrome, can drop a request made while the page is being reloaded if it has to pass a
+  // worker's fetch handler, even with `keepalive`: the last page cue (usePageCues.ts) would be lost. This worker has
+  // no use for a POST anyway.
+  event.addRoutes?.({ condition: { requestMethod: 'post' }, source: 'network' })?.catch(() => undefined);
 });
 
 async function precache() {

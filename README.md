@@ -81,6 +81,7 @@ EventSong (EventSongDownloaderJs) shows the chord sheets of the same ChurchTools
 - **Switch on**: stage menu → "Turn pages in EventSong" (German: "Seiten in EventSong blättern"). It is off by default, kept per person and device, and only shown when the server is set up. Switch it on for one device only: the last one that pressed Play leads.
 - **How**: the stage works out from the frames it has heard which section comes next and in how many milliseconds (`src/lib/page-cue.ts`), and when to say so (`page-cue-tracker.ts`): at the start, when a section begins, one bar before the next one, after a tap on a section, when the endless click is switched on or off, and when the tempo changes. It goes to `POST /api/eventsong/cue/<event>` on this server, which checks the person and the event and passes it on to EventSong. Nothing waits for it, and the audio does not know about it.
 - **The whole plan in every cue**: besides `now` and `next`, a cue carries `ahead`: the sections after `next` in the order they will sound, each with the milliseconds until its first click (`{ kind, n?, index, inMs }`, at most 64, later and later). A device that loses the connection can turn the pages by it until it is back. It is the plan if nobody touches anything, at the tempo of this moment: after a tapped section the song goes on from there; a new tempo moves the times (when that shows only after `next`, a cue says so at most once a second). It is missing in the last sections, in the endless click and when the click stops. An older EventSong ignores it. The largest cue stays below 8 KB.
+- **Heartbeat and stop**: while the click runs, a cue goes out at least every 4 seconds and says so (`aliveMs`), so that a receiver that hears nothing for three times as long can count the song as stopped, for example after a crash of this page. A stop that did not arrive is sent again for 30 seconds or until the next song starts (`src/lib/page-cue-queue.ts`), and closing the page sends one, too.
 - **Limits**: both servers must be reachable; when this device has no network the click plays on, but EventSong hears nothing new. A song without sections only opens in EventSong. In the endless click nothing is known to come next. Free play sends nothing. When the section names do not match the chord sheet, EventSong says so on its devices; this app does not hear of it.
 
 ### With EventSong on the same computer (no internet)
@@ -89,7 +90,7 @@ When EventSong runs as an offline hub on the computer that plays the click, ente
 
 - Only `http://localhost`, `http://127.0.0.1` and `http://[::1]` with a port are accepted. The hub must allow this app's origin (CORS). Chrome and Edge ask once whether the app may reach other apps on the device (local network access): allow it, best at home.
 - The top bar shows "Hub connected", "Hub not reachable", "Service not on the hub" (prepare it in EventSong) or "Hub blocked" (permission refused). It is checked every 30 seconds and when a cue does not arrive.
-- Cues go out one at a time and in order (`src/lib/eventsong-hub.ts`). While the hub does not answer, only the latest one waits.
+- Cues go out one at a time and in order (`src/lib/page-cue-queue.ts`). While the hub does not answer, only the latest one waits.
 
 ## Beamer display
 

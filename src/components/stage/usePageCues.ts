@@ -1,17 +1,22 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { api } from '@/lib/client/api';
+import { api, ApiError } from '@/lib/client/api';
 import { getEngine } from '@/lib/client/usePlayer';
 import { useUserPref } from '@/lib/client/userPrefs';
-import type { PageCue } from '@/lib/page-cue';
+import { cueSender, fateOf } from '@/lib/page-cue-queue';
 import { CueTracker } from '@/lib/page-cue-tracker';
 import type { SetlistSong } from '@/lib/types';
 import type { EventSongHub } from './useEventSongHub';
 import type { StagePlayer } from './useStagePlayer';
 
-/** Sent and forgotten: the click never waits for it, and a cue that did not arrive is not sent again. */
-const sendToServer = (eventId: number, cue: PageCue) => void api.pageCue(eventId, cue).catch(() => undefined);
+/** The click never waits for it. One for the page: a stop is still sent again after the stage was left. */
+const sendToServer = cueSender((eventId, cue) =>
+  api.pageCue(eventId, cue).then(
+    () => 'arrived',
+    (err) => fateOf(err instanceof ApiError ? err.status : 0),
+  ),
+);
 
 /** Whether the server is set up to send cues to EventSong; asked again when the network is back. */
 function useAvailable(online: boolean): boolean {
@@ -65,6 +70,16 @@ export function usePageCues(
     },
     [tracker, send, eventId],
   );
+
+  // Closing or reloading the page runs no cleanup. If the browser brings the page back, the next frame starts a run.
+  useEffect(() => {
+    const onLeave = () => {
+      const cue = tracker.stop();
+      if (cue && eventId !== null) send(eventId, cue, true);
+    };
+    window.addEventListener('pagehide', onLeave);
+    return () => window.removeEventListener('pagehide', onLeave);
+  }, [tracker, send, eventId]);
 
   return available && !hub.send ? { on, onChange: setOn } : undefined;
 }
