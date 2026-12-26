@@ -1,13 +1,26 @@
 // Decides when EventSong needs a page cue (page-cue.ts): fed with every frame of the click, it answers with the cue to
 // send, or with nothing.
 
-import { landingBar, cueSections, sectionsAhead, type CueFrame, type PageCue, type SectionsAhead } from './page-cue';
+import {
+  landingBar,
+  cueSections,
+  sectionsAhead,
+  type CueFrame,
+  type NextSection,
+  type PageCue,
+  type SectionsAhead,
+} from './page-cue';
 import type { Track } from './track';
 
 /** A new time for the next section is passed on when it differs by more than this. */
 const MATERIAL_MS = 250;
 /** While the tempo slides the time changes with every click: at most one cue in this time. */
 const MIN_GAP_MS = 250;
+/**
+ * The same when only the plan after the next section has changed: devices need it when they lose the connection, not
+ * right away. A small change of tempo adds up to seconds at the end of a song.
+ */
+const PLAN_GAP_MS = 1000;
 
 export interface CueSong {
   songId: number;
@@ -38,8 +51,8 @@ interface Run {
   tick: number;
   /** The cued section and the bar in which it was cued. */
   cued: { index: number; inBar: number } | null;
-  /** The last cue that was sent; startsAt: when its next section starts. */
-  sent: { ahead: SectionsAhead; startsAt: number; at: number } | null;
+  /** What the last cue said, and when. */
+  sent: { plan: SectionsAhead; at: number } | null;
 }
 
 const newPlayId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -62,8 +75,8 @@ export class CueTracker {
     const newlyCued = frame.cuedIndex !== null && run.cued?.index !== frame.cuedIndex;
     if (frame.cuedIndex === null) run.cued = null;
     else if (newlyCued) run.cued = { index: frame.cuedIndex, inBar: frame.bar };
-    const ahead = sectionsAhead(track, frame, tempoScale, landingBar(run.cued?.inBar ?? frame.bar, frame.bar));
-    return newlyCued || this.changed(run, ahead, at) ? this.cue(run, ahead, at) : null;
+    const plan = sectionsAhead(track, frame, tempoScale, landingBar(run.cued?.inBar ?? frame.bar, frame.bar));
+    return newlyCued || this.changed(run, plan, at) ? this.cue(run, plan, at) : null;
   }
 
   /** The click stopped, or cues are switched off. */
@@ -89,17 +102,23 @@ export class CueTracker {
     this.run = song ? { index, song, play: newPlayId(), seq: 0, bar: 0, tick: 0, cued: null, sent: null } : null;
   }
 
-  private changed({ sent }: Run, { now, next }: SectionsAhead, at: number): boolean {
+  private changed({ sent }: Run, { now, next, ahead }: SectionsAhead, at: number): boolean {
     if (!sent) return true;
-    if (now?.index !== sent.ahead.now?.index || next?.index !== sent.ahead.next?.index) return true;
-    if (!next || at - sent.at < MIN_GAP_MS) return false;
-    return Math.abs(at + next.inMs - sent.startsAt) > MATERIAL_MS;
+    const { plan } = sent;
+    if (now?.index !== plan.now?.index || next?.index !== plan.next?.index) return true;
+    const since = at - sent.at;
+    /** Another section than the last cue said, or another time for it. */
+    const moved = (a?: NextSection, b?: NextSection) =>
+      a?.index !== b?.index || (a && b ? Math.abs(since + a.inMs - b.inMs) > MATERIAL_MS : false);
+    if (since >= MIN_GAP_MS && moved(next, plan.next)) return true;
+    // a new tempo shows most at the end of the plan
+    return since >= PLAN_GAP_MS && (ahead?.length !== plan.ahead?.length || moved(ahead?.at(-1), plan.ahead?.at(-1)));
   }
 
-  private cue(run: Run, ahead: SectionsAhead, at: number): PageCue {
+  private cue(run: Run, plan: SectionsAhead, at: number): PageCue {
     const first = run.seq === 0;
-    run.sent = { ahead, startsAt: at + (ahead.next?.inMs ?? 0), at };
-    return { ...this.head(run), ...(first && { start: true, sections: cueSections(run.song.track) }), ...ahead };
+    run.sent = { plan, at };
+    return { ...this.head(run), ...(first && { start: true, sections: cueSections(run.song.track) }), ...plan };
   }
 
   private head(run: Run): Pick<PageCue, 'songId' | 'arrangementId' | 'position' | 'play' | 'seq'> {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CueQueue, hubStateOf, parseHubAddress } from './eventsong-hub';
 import { CueTracker } from './page-cue-tracker';
-import { canNameSong, checkPageCue } from './page-cue-check';
+import { agedCue, canNameSong, checkPageCue } from './page-cue-check';
 import type { PageCue } from './page-cue';
 import { parseMeter } from './track';
 
@@ -121,6 +121,34 @@ test('cues go out one at a time; only the latest waits, with its time corrected'
   );
   assert.equal(sent[1].next?.inMs, 600);
   assert.equal(sent[1].start, undefined);
+});
+
+test('a cue that has waited has its whole plan corrected, and stays valid', () => {
+  const plan = (...times: number[]) => {
+    const [next, ...ahead] = times.map((inMs, index) => ({ kind: 'chorus' as const, index, inMs }));
+    return cue(1, { next, ahead });
+  };
+  const times = (c: PageCue) => [c.next!, ...(c.ahead ?? [])].map((s) => [s.index, s.inMs]);
+  assert.deepEqual(times(agedCue(plan(1000, 3000, 5000), 400.4)), [
+    [0, 600],
+    [1, 2600],
+    [2, 4600],
+  ]);
+  // the next section has begun; then the one after it, too; then all
+  assert.deepEqual(times(agedCue(plan(1000, 3000, 5000), 1500)), [
+    [0, 0],
+    [1, 1500],
+    [2, 3500],
+  ]);
+  const late = agedCue(plan(1000, 3000, 5000), 3500);
+  assert.deepEqual(times(late), [
+    [1, 0],
+    [2, 1500],
+  ]);
+  assert.deepEqual(checkPageCue(late), late);
+  const over = agedCue(plan(1000, 3000), 9000);
+  assert.deepEqual([times(over), 'ahead' in over], [[[1, 0]], false]);
+  assert.deepEqual(agedCue(cue(2, { stop: true }), 100), cue(2, { stop: true }));
 });
 
 test('when the first cue of a run did not arrive, the next one opens the run', async () => {

@@ -2,7 +2,7 @@
 // this app's server for what a browser sends it, and by the browser for what it sends to a hub on the same computer.
 
 import { appConfig } from './app-config';
-import type { CueSection, NextSection, PageCue, PlayedSection } from './page-cue';
+import { MAX_AHEAD, type CueSection, type NextSection, type PageCue, type PlayedSection } from './page-cue';
 import type { CueSong } from './page-cue-tracker';
 import { SECTION_KINDS } from './track';
 
@@ -51,6 +51,14 @@ const upcoming = (raw: unknown): NextSection => ({
   inMs: count((raw as Raw).inMs, 'time', limits.maxAheadMs),
 });
 
+/** The plan after the next section: later and later. */
+function plan(raw: unknown, next: NextSection | undefined): NextSection[] {
+  if (!next || !Array.isArray(raw) || raw.length > MAX_AHEAD) throw invalid('plan');
+  const ahead = raw.map(upcoming);
+  if (ahead.some(({ inMs }, i) => inMs <= (ahead[i - 1] ?? next).inMs)) throw invalid('plan');
+  return ahead;
+}
+
 /** The cue as it is sent on; throws when something is wrong with it. EventSong checks it again. */
 export function checkPageCue(body: object): PageCue {
   const raw = body as Raw;
@@ -58,17 +66,25 @@ export function checkPageCue(body: object): PageCue {
   if (typeof play !== 'string' || !PLAY_ID.test(play)) throw invalid('play');
   if (sections !== undefined && (!Array.isArray(sections) || sections.length > limits.maxSections))
     throw invalid('sections');
+  const next = raw.next === undefined ? undefined : upcoming(raw.next);
+  const ahead = raw.ahead === undefined || raw.stop === true ? [] : plan(raw.ahead, next);
   return {
     ...songOf(raw),
     play,
     seq: count(raw.seq, 'number', 1_000_000_000, 1),
     ...(raw.start === true && { start: true, sections: (sections ?? []).map(section) }),
     ...(raw.now !== undefined && { now: played(raw.now) }),
-    ...(raw.next !== undefined && { next: upcoming(raw.next) }),
+    ...(next && { next }),
+    ...(ahead.length > 0 && { ahead }),
     ...(raw.stop === true && { stop: true }),
   };
 }
 
-/** The cue after it has waited: its next section is that much nearer. */
-export const agedCue = (cue: PageCue, ms: number): PageCue =>
-  cue.next ? { ...cue, next: { ...cue.next, inMs: Math.max(0, Math.round(cue.next.inMs - ms)) } } : cue;
+/** The cue after it has waited: its sections are that much nearer. Of those that are due by now the latest is next. */
+export function agedCue({ next, ahead = [], ...cue }: PageCue, ms: number): PageCue {
+  if (!next) return cue;
+  const plan = [next, ...ahead].map((s) => ({ ...s, inMs: Math.max(0, Math.round(s.inMs - ms)) }));
+  const due = plan.findLastIndex((s) => s.inMs === 0);
+  const [first, ...rest] = plan.slice(Math.max(0, due));
+  return { ...cue, next: first, ...(rest.length > 0 && { ahead: rest }) };
+}

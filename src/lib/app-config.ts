@@ -291,7 +291,7 @@ export const appConfig = {
       maxJsonBytes: 16 * 1024,
       /** Most sections in a cue. */
       maxSections: 200,
-      /** Longest time until the next section. Unit: ms. */
+      /** Longest time until a section starts. Unit: ms. */
       maxAheadMs: 24 * 60 * 60_000,
     },
     /** Longest user name or password accepted at sign-in. Unit: characters. */
