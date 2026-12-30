@@ -77,7 +77,7 @@ The count-in numbers and section names come with a recorded voice. Replace it wi
 
 ### 📄 Song sheets follow the click
 
-Connected to [EventSong](https://github.com/MarkusFriesen/ChurchToolsExtentions), the chord sheets on the
+Connected to [EventSong](https://github.com/MarkusFriesen/EventSong), the chord sheets on the
 band's devices scroll to the next verse or chorus by themselves, a second before it starts.
 
 ### 📽️ Words on a projector
@@ -89,8 +89,8 @@ On a computer with a second screen, the app shows the text of the section being 
 A Windows or Mac computer at church runs ClickTrack and EventSong without internet. The drummer's phone
 plays the click from there, and the sheets and the slides in FreeShow follow. **Songs Hub** installs both on
 that computer; its installers come with the
-[releases of EventSong](https://github.com/MarkusFriesen/ChurchToolsExtentions/releases), and
-the folder `architecture` in [its repository](https://github.com/MarkusFriesen/ChurchToolsExtentions)
+[releases of EventSong](https://github.com/MarkusFriesen/EventSong/releases), and
+the folder `architecture` in [its repository](https://github.com/MarkusFriesen/EventSong)
 shows in one drawing how server, computer and phones work together.
 
 ### 🌍 English and German
