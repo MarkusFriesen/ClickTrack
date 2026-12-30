@@ -5,6 +5,7 @@ interface ApiError {
 import { ConfigError } from './config';
 import { describeError, getCtErrorMessage, getStatus } from './churchtools';
 import { appConfig } from '../app-config';
+import { readLimited } from './read-limited';
 
 /** An error that maps directly to an HTTP response. */
 export class HttpError extends Error {
@@ -68,11 +69,11 @@ export async function readJsonObject(
   maxBytes: number = MAX_JSON_BYTES,
 ): Promise<Record<string, unknown>> {
   requireJson(request);
-  const length = Number(request.headers.get('content-length'));
-  if (Number.isFinite(length) && length > maxBytes) throw new HttpError(413, 'Request body too large');
+  const bytes = await readLimited(request, maxBytes);
+  if (!bytes) throw new HttpError(413, 'Request body too large');
   let body: unknown;
   try {
-    body = await request.json();
+    body = JSON.parse(new TextDecoder().decode(bytes));
   } catch {
     throw new HttpError(400, 'Invalid JSON body');
   }

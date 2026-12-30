@@ -22,9 +22,10 @@ export async function getHubUser(): Promise<SessionUser | null> {
 }
 
 /** Like withChurchTools, in hub mode: 401 for a phone that has not joined. */
-export function withHubUser(handler: () => Promise<Response>, request?: Request): Promise<Response> {
+export function withHubUser(handler: (user: SessionUser) => Promise<Response>, request?: Request): Promise<Response> {
   return handleRoute(async () => {
-    if (!(await getHubUser())) throw new HttpError(401, 'unauthenticated');
-    return handler();
+    const user = await getHubUser();
+    if (!user) throw new HttpError(401, 'unauthenticated');
+    return handler(user);
   }, request);
 }

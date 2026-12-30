@@ -19,21 +19,15 @@ const sendToServer = cueSender((eventId, cue) =>
   ),
 );
 
-/** Whether the server is set up to send cues to EventSong; asked again when the network is back. */
-function useAvailable(online: boolean): boolean {
-  const [available, setAvailable] = useState(false);
-  useEffect(() => {
-    if (!online) return;
-    let cancelled = false;
-    void api
-      .me()
-      .then((me) => !cancelled && setAvailable(me.eventSong === true))
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [online]);
-  return available;
+interface Options {
+  eventId: number | null;
+  songs: SetlistSong[];
+  player: StagePlayer;
+  /** The server is set up to send cues to EventSong. */
+  available: boolean;
+  online: boolean;
+  /** EventSong on this computer. */
+  hub: EventSongHub;
 }
 
 /**
@@ -42,14 +36,7 @@ function useAvailable(online: boolean): boolean {
  * It only watches the frames that have been heard; the audio does not know about it. Returns the switch, or undefined
  * when there is a hub or the server is not set up for it.
  */
-export function usePageCues(
-  eventId: number | null,
-  songs: SetlistSong[],
-  player: StagePlayer,
-  online: boolean,
-  hub: EventSongHub,
-) {
-  const available = useAvailable(online);
+export function usePageCues({ eventId, songs, player, available, online, hub }: Options) {
   const onHub = useHubMode();
   const [chosen, setOn] = useUserPref<boolean | null>('pageCues', null);
   // a phone joins a hub to lead

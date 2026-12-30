@@ -77,11 +77,13 @@ A deleted track is kept for 14 days (`server.trackStore.deletedKeptDays` in `app
 
 EventSong shows the chord sheets of the same ChurchTools event. While a song with sections plays here, the devices that have the event open there with "Sync pages" on scroll so that the section about to start is on screen, one second before its first click. A section that is visible already does not move the sheet.
 
-- **Set up**: `EVENTSONG_URL` and `EVENTSONG_CUE_SECRET` here, `CLICKTRACK_CUE_SECRET` with the same value there. Both apps must use the same ChurchTools.
-- **Switch on**: stage menu → "Turn pages in EventSong" (German: "Seiten in EventSong blättern"). It is off by default, kept per person and device, and only shown when the server is set up. Switch it on for one device only: the last one that pressed Play leads.
-- **How**: the stage works out from the frames it has heard which section comes next and in how many milliseconds (`src/lib/page-cue.ts`), and when to say so (`page-cue-tracker.ts`): at the start, when a section begins, one bar before the next one, after a tap on a section, when the endless click is switched on or off, and when the tempo changes. It goes to `POST /api/eventsong/cue/<event>` on this server, which checks the person and the event and passes it on to EventSong. Nothing waits for it, and the audio does not know about it.
+- **Set up**: `EVENTSONG_URL` and `EVENTSONG_CUE_SECRET` here, `CLICKTRACK_CUE_SECRET` with the same value there. Both apps must use the same ChurchTools. The secret goes along with every cue: use `https://`, or the internal Docker network when both run on one server; plain `http://` is only accepted for localhost, a private address or a name without a dot.
+- **Switch on**: stage menu → "Turn pages in EventSong" (German: "Seiten in EventSong blättern"). It is off by default, kept per person and device, and only shown when the server is set up. Switch it on for one device only. If two people have it on, the one who pressed Play first leads until their click stops or is silent for 12 s; of one person's devices, the last one that pressed Play leads.
+- **How**: the stage works out from the frames it has heard which section comes next and in how many milliseconds (`src/lib/page-cue.ts`), and when to say so (`page-cue-tracker.ts`): at the start, when a section begins, one bar before the next one, after a tap on a section, when the endless click is switched on or off, and when the tempo changes. It goes to `POST /api/eventsong/cue/<event>` on this server, which checks the person and the event, adds who it is (`sender`), and passes it on to EventSong. The format is described in EventSong's `DOCUMENTATION.md` ("Format of a cue"). Nothing waits for it, and the audio does not know about it.
 - **The whole plan in every cue**: besides `now` and `next`, a cue carries `ahead`: the sections after `next` in the order they will sound, each with the milliseconds until its first click (`{ kind, n?, index, inMs }`, at most 64, later and later). A device that loses the connection can turn the pages by it until it is back. It is the plan if nobody touches anything, at the tempo of this moment: after a tapped section the song goes on from there; a new tempo moves the times (when that shows only after `next`, a cue says so at most once a second). It is missing in the last sections, in the endless click and when the click stops. An older EventSong ignores it. The largest cue stays below 8 KB.
+- **Names of the sections**: the first cue of a song names its sections (`start`, `sections`), each name once, and the first cue after 10 seconds names them again. So EventSong opens the song also when it missed the start, was restarted, or let somebody else lead until then.
 - **Heartbeat and stop**: while the click runs, a cue goes out at least every 4 seconds and says so (`aliveMs`), so that a receiver that hears nothing for three times as long can count the song as stopped, for example after a crash of this page. A stop that did not arrive is sent again for 30 seconds or until the next song starts (`src/lib/page-cue-queue.ts`), and closing the page sends one, too.
+- **Protection**: this server takes 10 cues a second per person (20 at once, then `429`) and has at most 8 on their way to EventSong (then `503`); the app itself sends about four a second at most, and a stop that was turned away is sent again. EventSong lets one person lead per event, limits how often songs are opened, and drops the rest without saying so. Everybody who can open the event in ChurchTools may lead, though; EventSong does not know who is meant to.
 - **Limits**: both servers must be reachable; when this device has no network the click plays on, but EventSong hears nothing new. A song without sections (only tempo and meter) is cued with an empty `sections`: it opens in EventSong at its top, and in FreeShow at its first slide, and is turned by hand from there; EventSong's hub page says so on the computer. A song without any track has nothing to play and sends nothing. In the endless click nothing is known to come next. Free play sends nothing. When the section names do not match the chord sheet, EventSong says so on its devices; this app does not hear of it.
 
 ### With EventSong on the same computer (no internet)
@@ -106,7 +108,7 @@ The installer *Songs Hub* of EventSong brings both apps with all settings (its `
 
 1. **Start it** on the computer with `HUB_MODE=offline`, its own `PORT` (EventSong has 3000), `HOSTNAME=0.0.0.0`, `SESSION_SECRET`, `HUB_HANDOVER_ORIGINS=<origin of the online ClickTrack>`, and `EVENTSONG_URL=http://localhost:3000` with `EVENTSONG_CUE_SECRET`. The firewall must let the port in. There is no ChurchTools and no signing in.
 2. **Hand the service over** while the computer has internet: open the online ClickTrack in Chrome or Edge on this computer, with the "Local EventSong hub" set (see above), and open the service. The page then gives its songs, tracks and texts to `<ClickTrack in hub mode>/api/hub/setlist/<event>`; the EventSong hub names that address (`clickTrack` in `GET /api/hub/status`; only an address of this computer counts). The top bar says "Hub and click tracks ready". Every new copy of the service is handed over again; one that did not arrive is tried again every 30 seconds.
-3. **Join with the phone**: `http://<address of the computer>:<port>/join?code=<code>`, best as the QR code on EventSong's hub page. The code is in the server's log, too. Turning the pages in EventSong is on for a phone that has joined (stage menu).
+3. **Join with the phone**: `http://<address of the computer>:<port>/join?code=<code>`, best as the QR code on EventSong's hub page. The code is in the server's log, too. Turning the pages in EventSong is on for a phone that has joined (stage menu). Each phone counts as a person of its own: while one leads, the cues of another do not count.
 
 - **Who may do what**: a browser on the computer itself needs no code. Any other device must have joined (20 wrong codes in ten minutes block it for a while). Services are only taken from this computer and from a page of `HUB_HANDOVER_ORIGINS`. The connection itself tells who asks, so do not put a reverse proxy in front.
 - **Nothing is saved for the song**: there is no editor and no recorder. Tempo, 8th notes, accents and count-in changed on the phone stay on that phone.
@@ -222,6 +224,8 @@ src/
     api/auth/*              sign-in, 2FA, sign-out, me (from EventSong)
     api/events/[id]/setlist agenda songs joined with tracks (saved, ChurchTools tempo only, or none)
     api/songs/[songId]/[arrangementId]   song detail for the editor; PUT saves, DELETE resets, POST restore undoes it
+    api/eventsong/cue/[eventId]          page cues on their way to EventSong
+    api/hub/*               hub mode: taking over a service, the pairing code for EventSong
     globals.css, styles/    the stylesheet, one file per part of the app (the order in globals.css matters)
   components/
     app/                    App, Router (screens by address), session and setlist state
@@ -231,7 +235,11 @@ src/
     shared/                 parts used by more than one screen: Transport, BeatPlates, Sheet, Icons, ...
   lib/
     routes.ts               the screens and their addresses
-    page-cue*.ts            page cues for EventSong: what comes next, the plan after it, and when to say so
+    page-cue.ts             page cues for EventSong: the message, what comes next, and the plan after it
+    page-cue-tracker.ts     page cues: when to send one (used by components/stage/usePageCues.ts)
+    page-cue-check.ts       page cues: the check before one leaves the browser or this server
+    page-cue-queue.ts       page cues: in order, and a stop until it has arrived
+    page-cue-config.ts      page cues: times and limits (part of app-config.ts)
     beamer/                 the words on the projector: slides, their times, messages between the windows
     track/                  track model, meters, section tempos, validation (import from "@/lib/track")
     audio/engine.ts         what the screens talk to: start, stop, jumps, cues, live tempo
@@ -241,7 +249,8 @@ src/
     generate/               lyrics (.sng / text) parsing, transcript parsing, alignment, bar counts (+ tests)
     server/hub/             hub mode: who asks, joining, the services handed over
     client/                 API client, IndexedDB, offline copies, player hooks (wake lock)
-    server/                 config, session, ChurchTools client, songs/setlist, SQLite store
+    server/                 config, session, ChurchTools client, songs/setlist, SQLite store,
+                            page-cue.ts (limits page cues and forwards them)
     messages/en, de         interface text
 public/sw.js                service worker, generated by `npm run build` from scripts/sw.src.js (scripts/build-sw.mjs)
 public/splash/              iOS launch images (scripts/make-icons.mjs)

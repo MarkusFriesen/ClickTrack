@@ -52,6 +52,7 @@ export function Router() {
             setlist={setlist}
             state={state}
             online={online}
+            eventSong={session.eventSong}
             onRefresh={() => load(route.id)}
             onSignOut={async () => {
               await signOut();

@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { isLocalHost } from './local-host';
 
 /** Raised when required environment variables are missing or invalid. */
 export class ConfigError extends Error {
@@ -129,7 +130,7 @@ export interface EventSongConfig {
 
 /**
  * EVENTSONG_URL and EVENTSONG_CUE_SECRET; null when neither is set (no page cues). Throws ConfigError when only one is
- * set or a value is invalid.
+ * set or a value is invalid. Plain http is only accepted in the local network: the secret goes along with every cue.
  */
 export function parseEventSongConfig(env: Record<string, string | undefined>): EventSongConfig | null {
   const raw = env.EVENTSONG_URL?.trim();
@@ -138,9 +139,13 @@ export function parseEventSongConfig(env: Record<string, string | undefined>): E
   if (!raw || !secret) throw new ConfigError('EVENTSONG_URL and EVENTSONG_CUE_SECRET must be set together.');
   if (secret.length < 32) throw new ConfigError('EVENTSONG_CUE_SECRET must be at least 32 characters long.');
   if (!URL.canParse(raw)) throw new ConfigError('EVENTSONG_URL is not a valid URL.');
-  const { protocol, origin, pathname } = new URL(raw);
+  const { protocol, origin, hostname, pathname } = new URL(raw);
   if (protocol !== 'http:' && protocol !== 'https:')
     throw new ConfigError('EVENTSONG_URL must start with http:// or https://.');
+  if (protocol === 'http:' && !isLocalHost(hostname))
+    throw new ConfigError(
+      'EVENTSONG_URL must start with https://. http:// is only for localhost, a private address or a Docker name.',
+    );
   return { url: `${origin}${pathname}`.replace(/\/+$/, ''), secret };
 }
 
@@ -148,12 +153,17 @@ export function getEventSongConfig(): EventSongConfig | null {
   return parseEventSongConfig(process.env);
 }
 
+/** The mistake that was logged last: every session check asks hasEventSong, once in the log is enough. */
+let loggedMistake = '';
+
 /** Whether page cues can be sent. A mistake in the configuration is logged and counts as no. */
 export function hasEventSong(): boolean {
   try {
     return getEventSongConfig() !== null;
   } catch (err) {
-    console.error(`[config] ${err instanceof Error ? err.message : 'invalid EventSong settings'}`);
+    const mistake = err instanceof Error ? err.message : 'invalid EventSong settings';
+    if (mistake !== loggedMistake) console.error(`[config] ${mistake}`);
+    loggedMistake = mistake;
     return false;
   }
 }

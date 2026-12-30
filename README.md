@@ -72,7 +72,7 @@ Environment variables; [.env.example](.env.example) explains each one.
 | `SESSION_TTL_HOURS_SHORT` | no | `12` | Sign-in lifetime without it |
 | `CHURCH_NAME` | no | from ChurchTools | Church name next to the ChurchTools mark on the sign-in screen (same variable as EventSong). Default: `siteName` from `<CHURCHTOOLS_URL>/api/info` |
 | `CHURCH_BRANDING` | no | `on` | `off` hides the church name and its ChurchTools mark on the sign-in screen; ChurchTools is then not asked for the name |
-| `EVENTSONG_URL` | no | – | Address of EventSong as this server reaches it, for [turning its pages](docs/guide.md#turning-pages-in-eventsong). Only together with the next one |
+| `EVENTSONG_URL` | no | – | Address of EventSong as this server reaches it, for [turning its pages](docs/guide.md#turning-pages-in-eventsong): `https://…`, or `http://` for localhost, a private address or a name in the Docker network. Only together with the next one |
 | `EVENTSONG_CUE_SECRET` | no | – | At least 32 characters, the same value as `CLICKTRACK_CUE_SECRET` in EventSong |
 | `HUB_MODE` | no | – | `offline`: [hub mode](docs/guide.md#the-drummers-phone-without-internet), without ChurchTools and over plain http. `CHURCHTOOLS_URL` is then not needed |
 | `HUB_HANDOVER_ORIGINS` | no | – | Hub mode: origins of the online ClickTrack that may hand services over, separated by commas |

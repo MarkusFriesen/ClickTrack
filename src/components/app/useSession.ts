@@ -8,9 +8,10 @@ import { clearOfflineData } from '@/lib/client/offline';
 import { setCurrentUser } from '@/lib/client/userPrefs';
 import type { AuthState, SessionUser } from '@/lib/types';
 
-/** Who is signed in, and whether the server can be reached. */
+/** Who is signed in, whether the server can be reached, and whether it is connected to EventSong. */
 export function useSession() {
   const [user, setUser] = useState<AuthState>(undefined);
+  const [eventSong, setEventSong] = useState(false);
   const [online, setOnline] = useState(true);
 
   useEffect(() => {
@@ -30,7 +31,7 @@ export function useSession() {
     else if (isNetworkError(err)) setOnline(false);
   }, []);
   const goOffline = useCallback(() => setOnline(false), []);
-  const signIn = useCallback((u: SessionUser) => {
+  const confirm = useCallback((u: SessionUser) => {
     setUser(u);
     setCurrentUser(u.id);
   }, []);
@@ -39,13 +40,22 @@ export function useSession() {
     try {
       const me = await api.me();
       setHubMode(me.hub === true);
-      signIn(me.user);
+      confirm(me.user);
+      setEventSong(me.eventSong);
       setOnline(true);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) setHubMode(err.hub);
       onApiError(err);
     }
-  }, [signIn, onApiError]);
+  }, [confirm, onApiError]);
+  /** Someone has just signed in; the check then says what this server can do for them. */
+  const signIn = useCallback(
+    (u: SessionUser) => {
+      confirm(u);
+      void checkAuth();
+    },
+    [confirm, checkAuth],
+  );
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- async fetch; state is set when it answers
     void checkAuth();
@@ -65,5 +75,5 @@ export function useSession() {
     setUser(null);
   }, []);
 
-  return { user, online, signIn, signOut, goOffline, onApiError };
+  return { user, online, eventSong, signIn, signOut, goOffline, onApiError };
 }

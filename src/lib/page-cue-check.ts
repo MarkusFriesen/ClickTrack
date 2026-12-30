@@ -2,7 +2,7 @@
 // this app's server for what a browser sends it, and by the browser for what it sends to a hub on the same computer.
 
 import { appConfig } from './app-config';
-import { MAX_AHEAD, type CueSection, type NextSection, type PageCue, type PlayedSection } from './page-cue';
+import { MAX_AHEAD, PLAY_ID, type CueSection, type NextSection, type PageCue, type PlayedSection } from './page-cue';
 import type { CueSong } from './page-cue-tracker';
 import { SECTION_KINDS } from './track';
 
@@ -11,7 +11,6 @@ const limits = appConfig.server.pageCue;
 /** Limits of PageCue.aliveMs, the same in EventSong. */
 const MIN_ALIVE_MS = 1000;
 const MAX_ALIVE_MS = 60_000;
-const PLAY_ID = /^[a-z0-9-]{1,40}$/;
 
 const invalid = (what: string) => new Error(`Invalid cue: ${what}`);
 
@@ -24,7 +23,7 @@ function count(value: unknown, what: string, max: number, min = 0): number {
 const songOf = (raw: Raw): Pick<PageCue, 'songId' | 'arrangementId' | 'position'> => ({
   songId: count(raw.songId, 'song', Number.MAX_SAFE_INTEGER, 1),
   arrangementId: count(raw.arrangementId, 'arrangement', Number.MAX_SAFE_INTEGER),
-  position: count(raw.position, 'position', 1_000_000, 1),
+  position: count(raw.position, 'position', limits.maxPosition, 1),
 });
 
 /** Whether cues can name this song. Not so for an old copy of a service on the device that lacks one of the numbers. */
@@ -41,12 +40,12 @@ function section(raw: unknown): CueSection {
   const { kind, n } = (typeof raw === 'object' && raw !== null ? raw : {}) as Raw;
   const known = SECTION_KINDS.find((k) => k === kind);
   if (!known) throw invalid('section');
-  return n === undefined ? { kind: known } : { kind: known, n: count(n, 'section number', 99, 1) };
+  return n === undefined ? { kind: known } : { kind: known, n: count(n, 'section number', limits.maxSectionNumber, 1) };
 }
 
 const played = (raw: unknown): PlayedSection => ({
   ...section(raw),
-  index: count((raw as Raw).index, 'section index', limits.maxSections),
+  index: count((raw as Raw).index, 'section index', appConfig.limits.maxSections),
 });
 
 const upcoming = (raw: unknown): NextSection => ({
@@ -74,7 +73,7 @@ export function checkPageCue(body: object): PageCue {
   return {
     ...songOf(raw),
     play,
-    seq: count(raw.seq, 'number', 1_000_000_000, 1),
+    seq: count(raw.seq, 'number', limits.maxSeq, 1),
     ...(raw.start === true && { start: true, sections: (sections ?? []).map(section) }),
     ...(raw.now !== undefined && { now: played(raw.now) }),
     ...(next && { next }),

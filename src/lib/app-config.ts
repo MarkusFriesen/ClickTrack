@@ -2,12 +2,14 @@
 //
 // Importable from client and server code. No secrets, no environment variables (per-deployment settings such as
 // CHURCHTOOLS_URL, SESSION_SECRET or PORT stay in src/lib/server/config.ts). Only `import type` from other
-// modules, so nothing can import back into a cycle (src/lib/track imports this file).
+// modules (page-cue-config.ts is a part of this file), so nothing can import back into a cycle (src/lib/track imports
+// this file).
 //
 // Not here on purpose: the audio scheduler timing in src/lib/audio (look-ahead, timer, join margin, start
 // delay, fade), storage keys and identifiers, domain vocabulary and parsing rules, and everything in scripts/
 // (the service worker is plain JavaScript built separately).
 
+import { pageCueLimits, pageCueTiming } from './page-cue-config';
 import type { MeterName } from './track';
 
 export const appConfig = {
@@ -200,6 +202,9 @@ export const appConfig = {
     matchThreshold: 0.6,
   },
 
+  /** Page cues for EventSong while a song plays (src/lib/page-cue-tracker.ts). Unit: ms. */
+  pageCues: pageCueTiming,
+
   /** Client requests. */
   network: {
     /** Request timeouts; a request that takes longer counts as offline. Unit: ms. */
@@ -282,18 +287,7 @@ export const appConfig = {
       maxNameLength: 200,
     },
     /** Page cues for EventSong (src/lib/server/page-cue.ts). */
-    pageCue: {
-      /** Time limit for passing a cue on; a later one would come too late anyway. Unit: ms. */
-      timeoutMs: 2_000,
-      /** Once ChurchTools has confirmed that a person sees an event, it is not asked again for this long. Unit: ms. */
-      accessCacheMs: 5 * 60_000,
-      /** Largest cue accepted. Unit: bytes. */
-      maxJsonBytes: 16 * 1024,
-      /** Most sections in a cue. */
-      maxSections: 200,
-      /** Longest time until a section starts. Unit: ms. */
-      maxAheadMs: 24 * 60 * 60_000,
-    },
+    pageCue: pageCueLimits,
     /** Longest user name or password accepted at sign-in. Unit: characters. */
     maxLoginFieldLength: 200,
   },

@@ -159,7 +159,12 @@ test('the plan has 64 sections at most, none a day away, and the largest cue sta
   const long = (bars: number): Track => ({
     bpm: 30,
     meter: '4/4',
-    sections: Array(100).fill({ kind: 'instrumental', n: 99, bars }),
+    // each name once: all of them are sent
+    sections: Array.from({ length: 100 }, (_, i) => ({
+      kind: i ? 'instrumental' : 'interlude',
+      n: (i % 99) + 1,
+      bars,
+    })),
   });
   const cue = new CueTracker().step({
     frame: { ...still, bpm: 30 },
