@@ -63,6 +63,10 @@ export function requireSameOrigin(request: Request): void {
   if (!originHost || !own.includes(originHost.toLowerCase())) throw new HttpError(403, 'Cross-origin request rejected');
 }
 
+/** Browsers name the origin with every request that changes something, and most say where the page comes from, too. */
+export const isFromBrowser = (request: Request): boolean =>
+  request.headers.has('origin') || request.headers.has('sec-fetch-site');
+
 /** Parses the body as a JSON object (requires the JSON content type, at most `maxBytes`). */
 export async function readJsonObject(
   request: Request,

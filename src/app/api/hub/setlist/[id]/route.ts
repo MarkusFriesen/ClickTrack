@@ -1,9 +1,10 @@
 import { HttpError, readJsonObject } from '@/lib/server/http';
-import { keepEarlierLyrics, withHandover } from '@/lib/server/hub/handover';
+import { withHandover } from '@/lib/server/hub/handover';
 import { hubLimits } from '@/lib/server/hub/limits';
 import { checkSetlist } from '@/lib/server/hub/setlist-check';
 import { readHubSetlist, saveHubSetlist } from '@/lib/server/hub/setlists';
 import { parseEventId } from '@/lib/server/validation';
+import { keepLyrics } from '@/lib/setlist';
 import type { Setlist } from '@/lib/types';
 
 export const runtime = 'nodejs';
@@ -27,7 +28,7 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
     } catch (err) {
       throw new HttpError(400, err instanceof Error ? err.message : 'Invalid setlist');
     }
-    saveHubSetlist(by === 'server' ? keepEarlierLyrics(setlist, readHubSetlist(eventId)) : setlist);
+    saveHubSetlist(by === 'server' ? keepLyrics(setlist, readHubSetlist(eventId)) : setlist);
     return done();
   });
 }

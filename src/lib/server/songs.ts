@@ -129,7 +129,7 @@ export async function countAgendaSongs(client: ChurchToolsClient, eventId: numbe
   }
 }
 
-export async function loadSetlist(client: ChurchToolsClient, jar: CookieJar, eventId: number): Promise<SetlistSong[]> {
+async function loadSetlist(client: ChurchToolsClient, jar: CookieJar, eventId: number): Promise<SetlistSong[]> {
   let agenda: unknown, songsRaw: unknown, editable: Set<number> | null;
   try {
     [agenda, songsRaw, editable] = await Promise.all([

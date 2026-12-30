@@ -3,10 +3,9 @@
 //   HUB_HANDOVER_ORIGINS.
 // - EventSong's server, which has fetched the service from the online ClickTrack. It knows the secret of the page cues.
 
-import { createHash, timingSafeEqual } from 'node:crypto';
-import type { Setlist } from '../../types';
 import { getEventSongConfig, getHubHandoverOrigins, isHubMode } from '../config';
-import { HttpError, handleRoute } from '../http';
+import { HttpError, handleRoute, isFromBrowser } from '../http';
+import { sameSecret } from '../same-secret';
 import { hubLimits } from './limits';
 import { isLoopback } from './peer';
 
@@ -17,17 +16,14 @@ function allowedOrigin(request: Request): string | null {
   return origin && getHubHandoverOrigins().includes(origin) ? origin : null;
 }
 
-/** A page never counts as a server, whatever it sends: browsers name the origin with every PUT to another one. */
-const isServer = (request: Request) =>
-  request.headers.has('authorization') && !request.headers.has('origin') && !request.headers.has('sec-fetch-site');
+/** A page never counts as a server, whatever it sends. */
+const isServer = (request: Request) => request.headers.has('authorization') && !isFromBrowser(request);
 
-const digest = (text: string) => createHash('sha256').update(text).digest();
-
-/** Throws 401 unless the request has the secret shared with EventSong. How long the check takes tells nothing. */
+/** Throws 401 unless the request has the secret shared with EventSong. */
 function requireSecret(request: Request): void {
   const secret = getEventSongConfig()?.secret;
-  const sent = digest(request.headers.get('authorization') ?? '');
-  if (!secret || !timingSafeEqual(sent, digest(`Bearer ${secret}`))) throw new HttpError(401, 'Wrong secret');
+  if (!secret || !sameSecret(request.headers.get('authorization') ?? '', `Bearer ${secret}`))
+    throw new HttpError(401, 'Wrong secret');
 }
 
 /**
@@ -56,16 +52,4 @@ export async function withHandover(
   response.headers.set('Access-Control-Allow-Private-Network', 'true');
   response.headers.set('Access-Control-Max-Age', String(hubLimits.preflightMaxAgeSeconds));
   return response;
-}
-
-/** A song text that could not be loaded now (it is missing then) is taken from the copy made before, if that has it. */
-export function keepEarlierLyrics(setlist: Setlist, earlier: Setlist | null): Setlist {
-  const songs = setlist.songs.map((song) => {
-    if (song.lyrics !== undefined) return song;
-    const known = earlier?.songs.find(
-      (s) => s.songId === song.songId && s.arrangementId === song.arrangementId && s.lyrics,
-    );
-    return known ? { ...song, lyrics: known.lyrics } : song;
-  });
-  return { ...setlist, songs };
 }

@@ -1,7 +1,8 @@
 // The code with which a phone joins the hub: whoever stands in the room can read it from the computer.
 
-import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
+import { randomInt } from 'node:crypto';
 import { getHubPairingCode } from '../config';
+import { sameSecret } from '../same-secret';
 
 /** Without the letters and digits that look alike. */
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -15,9 +16,7 @@ export function pairingCode(): string {
     getHubPairingCode() ?? Array.from({ length: LENGTH }, () => ALPHABET[randomInt(ALPHABET.length)]).join(''));
 }
 
-const digest = (text: string) => createHash('sha256').update(text).digest();
-
-/** Capital letters, spaces and hyphens do not matter. How long the check takes tells nothing about the code. */
+/** Capital letters, spaces and hyphens do not matter. */
 export function isPairingCode(sent: string): boolean {
-  return timingSafeEqual(digest(sent.replace(/[\s-]/g, '').toUpperCase()), digest(pairingCode()));
+  return sameSecret(sent.replace(/[\s-]/g, '').toUpperCase(), pairingCode());
 }

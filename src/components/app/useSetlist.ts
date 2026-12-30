@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/client/api';
-import { type SavedSetlist, keepLyrics, loadSavedSetlist, pruneSetlists, saveSetlist } from '@/lib/client/offline';
+import { type SavedSetlist, loadSavedSetlist, pruneSetlists, saveSetlist } from '@/lib/client/offline';
 import { keepDataOnDevice } from '@/lib/client/pwa';
 import { flushPendingSongOptions } from '@/lib/client/songOptions';
 import type { Route } from '@/lib/routes';
+import { keepLyrics } from '@/lib/setlist';
 import type { SetlistSong } from '@/lib/types';
 
 /** The service the screen works on, saved on the device. The stage, editor and recorder share the loaded copy. */

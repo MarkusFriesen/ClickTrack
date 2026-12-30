@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { recentSetlists, keepLyrics } from './offline';
+import { recentSetlists } from './offline';
+import { keepLyrics } from '@/lib/setlist';
 import type { SetlistSong } from '@/lib/types';
 
 const now = Date.parse('2026-12-24T10:00:00Z');
@@ -36,11 +37,12 @@ test('a song text that could not be loaded again is kept from the saved copy', (
   const song = (songId: number, lyrics?: SetlistSong['lyrics']) =>
     ({ songId, arrangementId: 1, title: 'fresh', lyrics }) as SetlistSong;
   const text = { blocks: [{ label: 'Verse 1', lines: ['a'] }] };
-  const saved = { songs: [song(1, text), song(2, text), song(3)] };
-  const fresh = { songs: [song(1), song(2, null), song(3), song(4)] };
+  // song 5 stands twice in it, the first time without its text
+  const saved = { songs: [song(1, text), song(2, text), song(3), song(5), song(5, text)] };
+  const fresh = { songs: [song(1), song(2, null), song(3), song(4), song(5)] };
   assert.deepEqual(
     keepLyrics(fresh, saved).songs.map((s) => s.lyrics),
-    [text, null, undefined, undefined],
+    [text, null, undefined, undefined, text],
   );
-  assert.equal(keepLyrics(fresh, undefined), fresh);
+  for (const none of [null, undefined]) assert.equal(keepLyrics(fresh, none), fresh);
 });

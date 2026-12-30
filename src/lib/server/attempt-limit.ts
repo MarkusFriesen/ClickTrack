@@ -1,9 +1,11 @@
 // Limits wrong codes and refused sessions, so that they cannot be guessed by trying. Kept in this process's memory.
 
 import { HttpError } from './http';
-import { hubLimits } from './hub/limits';
 
-const { attemptWindowMs, maxAttemptKeys } = hubLimits;
+/** Attempts are counted for this long; app-config.ts and docs/guide.md say "ten minutes", too. */
+const ATTEMPT_WINDOW_MS = 10 * 60_000;
+/** Safety limit for the memory used by the counts. */
+const MAX_ATTEMPT_KEYS = 10_000;
 
 interface Attempts {
   count: number;
@@ -18,9 +20,9 @@ function current(key: string): Attempts {
   const known = attempts.get(key);
   if (known && known.until > Date.now()) return known;
   attempts.delete(key); // so the new entry goes to the end of the map
-  const fresh = { count: 0, until: Date.now() + attemptWindowMs };
+  const fresh = { count: 0, until: Date.now() + ATTEMPT_WINDOW_MS };
   attempts.set(key, fresh);
-  if (attempts.size > maxAttemptKeys) attempts.delete(attempts.keys().next().value as string);
+  if (attempts.size > MAX_ATTEMPT_KEYS) attempts.delete(attempts.keys().next().value as string);
   return fresh;
 }
 

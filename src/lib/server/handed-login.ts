@@ -8,7 +8,7 @@ import { beginAttempt, clientAddress } from './attempt-limit';
 import { loadSessionUser } from './auth';
 import { createChurchToolsClient, getStatus, serializeJar } from './churchtools';
 import { getConfig, isHubMode } from './config';
-import { HttpError, handleRoute, readJsonObject } from './http';
+import { HttpError, handleRoute, isFromBrowser, readJsonObject } from './http';
 
 const limits = appConfig.server.handedLogin;
 
@@ -30,10 +30,9 @@ export function jarOfCookies(sent: unknown): CookieJar {
   return jar;
 }
 
-/** Only servers: a browser says where the page comes from, and pages have the session of this app. */
+/** Only servers: pages have the session of this app. */
 function requireServer(request: Request): void {
-  if (request.headers.has('origin') || request.headers.has('sec-fetch-site'))
-    throw new HttpError(403, 'Only for servers');
+  if (isFromBrowser(request)) throw new HttpError(403, 'Only for servers');
 }
 
 /**

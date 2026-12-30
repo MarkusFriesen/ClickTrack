@@ -1,10 +1,7 @@
 /** Hub mode: phones joining with the code, and what a handed-over setlist may contain. Same for every deployment. */
 export const hubLimits = {
-  /** Wrong codes per device within `attemptWindowMs`. */
+  /** Wrong codes per device within the window of attempt-limit.ts. */
   maxFailedCodes: 20,
-  attemptWindowMs: 10 * 60_000,
-  /** Safety limit for the memory used by the counts. */
-  maxAttemptKeys: 10_000,
   /** Largest setlist accepted. Unit: bytes. */
   maxJsonBytes: 4 * 1024 * 1024,
   maxSongs: 200,
