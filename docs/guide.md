@@ -189,7 +189,7 @@ Environment variables; [.env.example](../.env.example) explains each one.
 
 Settings live in two places:
 
-- **Environment variables** (the table in the [README](../README.md#configuration), read in `src/lib/server/config.ts`): everything that differs per deployment, such as the ChurchTools address, secrets, ports and folders. Change them without rebuilding.
+- **Environment variables** (the table [above](#configuration), read in `src/lib/server/config.ts`): everything that differs per deployment, such as the ChurchTools address, secrets, ports and folders. Change them without rebuilding.
 - **`src/lib/app-config.ts`**: product settings that are the same for every deployment of a build, each with a comment saying what it controls and its unit: how long saved services stay on a phone, the default services filter, click sound and defaults, tempo and track limits, request timeouts, download limits. Change one and rebuild; there are no secrets and no environment variables in this file.
 
 A value that must differ between deployments belongs in the environment, not in `app-config.ts`. Timing of the audio scheduler (`src/lib/audio/`), storage keys and the service worker (`scripts/`) are deliberately not settings.

@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Next.js (App Router) with server route handlers, the same approach as `EventSongDownloaderJs`: the browser talks only to this app, the server talks to ChurchTools with the user's own session kept in an encrypted iron-session cookie. Track data lives in a small SQLite database (Node's built-in `node:sqlite`) in a Docker volume. One Docker container. The client is an installable, offline-capable PWA (service worker + IndexedDB), used mainly on phones.
+Next.js (App Router) with server route handlers, the same approach as EventSong: the browser talks only to this app, the server talks to ChurchTools with the user's own session kept in an encrypted iron-session cookie. Track data lives in a small SQLite database (Node's built-in `node:sqlite`) in a Docker volume. One Docker container. The client is an installable, offline-capable PWA (service worker + IndexedDB), used mainly on phones.
 
 ## Users
 

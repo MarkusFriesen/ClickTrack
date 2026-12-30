@@ -7,7 +7,7 @@ type Permissions = Record<string, Record<string, unknown> | undefined> | null;
 /**
  * Who may create, change, delete and restore tracks: people who may upload files to the song in ChurchTools. That is
  * the right "edit songcategory" for the song's category (`GET /permissions/global`, a list of category ids), the same
- * right EventSongDownloaderJs asks for before it uploads a song file.
+ * right EventSong asks for before it uploads a song file.
  */
 
 /** A song's category id. 0 is a valid id and must not get lost; null: ChurchTools did not say. */

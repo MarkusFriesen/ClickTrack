@@ -4,7 +4,7 @@ import { appConfig } from '../app-config';
 
 /**
  * The church name next to the ChurchTools mark on the sign-in screen (no session yet). Modelled on
- * EventSongDownloaderJs (src/lib/server/branding.ts) and configured with the same variable, CHURCH_NAME.
+ * EventSong (src/lib/server/branding.ts) and configured with the same variable, CHURCH_NAME.
  * Cached and never throws: branding must never stand in the way of signing in.
  */
 

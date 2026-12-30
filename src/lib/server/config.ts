@@ -81,7 +81,7 @@ export function getHubHandoverOrigins(): string[] {
 }
 
 // --- sign-in branding ------------------------------------------------------------------
-// CHURCH_NAME is named as in the sibling app EventSongDownloaderJs, so both are configured alike; CHURCH_BRANDING
+// CHURCH_NAME is named as in the sibling app EventSong, so both are configured alike; CHURCH_BRANDING
 // is ClickTrack's own switch for the church name next to the ChurchTools mark.
 
 export interface BrandingConfig {
