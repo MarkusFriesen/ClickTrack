@@ -18,6 +18,7 @@ const { maxFailed } = appConfig.server.handedLogin;
 /** What ChurchTools was asked, with which cookies. */
 const asked: { path: string; cookie: string }[] = [];
 let down = false;
+let eventDown = false;
 
 /** Like the real one: whoami answers an unknown session with 200 and the anonymous person. */
 const churchTools = http.createServer((req, res) => {
@@ -34,6 +35,7 @@ const churchTools = http.createServer((req, res) => {
   if (!known) return send(401, null);
   if (pathname.startsWith(`/api/events/${HIDDEN}`)) return send(403, null);
   if (pathname === '/api/permissions/global') return send(200, { churchservice: { 'edit songcategory': [1] } });
+  if (eventDown && pathname === `/api/events/${EVENT}`) return send(503, null);
   if (pathname === `/api/events/${EVENT}`)
     return send(200, { id: EVENT, name: 'Service', startDate: '2026-12-27T09:00:00Z', endDate: '' });
   if (pathname === `/api/events/${EVENT}/agenda`)
@@ -55,6 +57,7 @@ before(async () => {
 afterEach(() => {
   asked.length = 0;
   down = false;
+  eventDown = false;
   delete process.env.HUB_MODE;
 });
 after(() => {
@@ -103,6 +106,12 @@ test('an anonymous or expired session is refused before anything else is asked',
 
 test('a person who may not see the event gets 403', async () => {
   assert.equal((await ask({ cookies: COOKIES }, {}, HIDDEN)).status, 403);
+});
+
+test('no setlist without the event: it could not be handed over', async () => {
+  eventDown = true;
+  assert.equal((await ask({ cookies: COOKIES })).status, 502);
+  assert.ok(asked.some((a) => a.path === `/api/events/${EVENT}/agenda`));
 });
 
 test('the cookies are for the configured ChurchTools only, whatever the sender says', () => {

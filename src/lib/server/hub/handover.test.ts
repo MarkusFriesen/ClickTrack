@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
+import { GET as INFO } from '../../../app/api/hub/info/route';
 import { OPTIONS, PUT } from '../../../app/api/hub/setlist/[id]/route';
 import { watchPeers } from './peer';
 import { hasHubSetlist, readHubSetlist } from './setlists';
@@ -124,4 +125,28 @@ test('a new copy replaces the tracks, but not a song text by none', async () => 
   assert.deepEqual(readHubSetlist(5)?.songs[0].lyrics, lyrics);
   await put(server, setlist({ lyrics: null }, 14)); // ChurchTools has none any more
   assert.equal(readHubSetlist(5)?.songs[0].lyrics, null);
+});
+
+test('EventSong is told which services are here and since when; the same copy again does not count as newer', async () => {
+  const info = async () => (await INFO(arrive('GET', HERE, {}))).json();
+  const none = await info();
+  assert.deepEqual([none.ok, none.app, none.events, none.savedAt], [true, 'clicktrack', [], {}]);
+
+  const before = Date.now();
+  await put(server);
+  const { events, savedAt } = await info();
+  assert.deepEqual(events, [5]);
+  assert.deepEqual(Object.keys(savedAt), ['5']);
+  assert.ok(Math.abs(Date.parse(savedAt['5']) - before) < 60_000);
+
+  const wednesday = new Date('2026-12-23T10:00:00.000Z');
+  fs.utimesSync(path.join(dir, 'hub', '5.json'), wednesday, wednesday);
+  assert.equal((await info()).savedAt['5'], wednesday.toISOString());
+  await put({ origin: PAGE }); // the page opened once more with its saved copy
+  await put(server, setlist({}, 11)); // an older one
+  assert.equal((await info()).savedAt['5'], wednesday.toISOString());
+  await put({ origin: PAGE }, setlist({ eighths: false })); // a setting changed on the page
+  assert.ok(Date.parse((await info()).savedAt['5']) >= before - 60_000);
+
+  assert.equal((await INFO(arrive('GET', PHONE, {}))).status, 403);
 });

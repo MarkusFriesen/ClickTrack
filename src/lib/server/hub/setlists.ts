@@ -3,6 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import type { Setlist } from '../../types';
 import { getHubDataDir } from '../config';
 import { checkSetlist } from './setlist-check';
@@ -29,6 +30,10 @@ export function readHubSetlist(eventId: number): Setlist | null {
 /** Quick: page cues ask several times a second. */
 export const hasHubSetlist = (eventId: number): boolean => fs.existsSync(/*turbopackIgnore: true*/ fileOf(eventId));
 
+/** When the setlist of a handed-over event was written here, as ISO time by this computer's clock. */
+export const hubSetlistSavedAt = (eventId: number): string =>
+  fs.statSync(/*turbopackIgnore: true*/ fileOf(eventId)).mtime.toISOString();
+
 /** All of them, the earliest service first. */
 export function listHubSetlists(): Setlist[] {
   const dir = getHubDataDir();
@@ -41,11 +46,15 @@ export function listHubSetlists(): Setlist[] {
     .sort((a, b) => Date.parse(a.event.startDate) - Date.parse(b.event.startDate));
 }
 
-/** Saves a checked setlist in one step, so nobody reads half a file. An older copy does not replace a newer one. */
+/**
+ * Saves a checked setlist in one step, so nobody reads half a file. An older copy does not replace a newer one, and the
+ * same one again (a page opened once more) leaves the file and its time alone: nothing newer has come.
+ */
 export function saveHubSetlist(setlist: Setlist): void {
   const { id } = setlist.event;
   const known = readHubSetlist(id);
   if (known && Date.parse(known.fetchedAt) > Date.parse(setlist.fetchedAt)) return;
+  if (isDeepStrictEqual(known, setlist)) return;
   const file = fileOf(id);
   const draft = `${file}.${randomBytes(6).toString('hex')}.tmp`;
   fs.mkdirSync(/*turbopackIgnore: true*/ path.dirname(file), { recursive: true });
