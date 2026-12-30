@@ -13,6 +13,19 @@ export async function saveSetlist(setlist: Setlist): Promise<void> {
   await idbPut('events', { ...setlist, savedAt: new Date().toISOString() } satisfies SavedSetlist, setlist.event.id);
 }
 
+/** The fresh setlist, with the saved texts of the songs whose text could not be loaded this time. */
+export function keepLyrics<T extends Pick<Setlist, 'songs'>>(fresh: T, saved: Pick<Setlist, 'songs'> | undefined): T {
+  if (!saved) return fresh;
+  return {
+    ...fresh,
+    songs: fresh.songs.map((s) => {
+      if (s.lyrics !== undefined) return s;
+      const before = saved.songs.find((o) => o.songId === s.songId && o.arrangementId === s.arrangementId);
+      return before?.lyrics ? { ...s, lyrics: before.lyrics } : s;
+    }),
+  };
+}
+
 export const loadSavedSetlist = (eventId: number) => idbGet<SavedSetlist>('events', eventId);
 
 /** Saved events, oldest first. */

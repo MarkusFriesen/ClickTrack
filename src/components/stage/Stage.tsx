@@ -8,11 +8,14 @@ import { usePlayerSettings } from '@/lib/client/usePlayer';
 import { useI18n } from '@/lib/i18n';
 import { go } from '@/lib/routes';
 import type { SetlistSong } from '@/lib/types';
+import { BeamerBar } from './BeamerBar';
 import { SetlistBoard } from './SetlistBoard';
 import { StageHeader } from './StageHeader';
 import { StageLoading } from './StageLoading';
 import { StageMenu } from './StageMenu';
 import { StagePlay } from './StagePlay';
+import { useBeamer } from './useBeamer';
+import { useEventSongHub } from './useEventSongHub';
 import { usePageCues } from './usePageCues';
 import { useServiceTempo } from './useServiceTempo';
 import { useSongOptions } from './useSongOptions';
@@ -50,8 +53,11 @@ export function Stage({
   const options = useSongOptions(player, onSongChange);
   const savedTrack = setlist?.songs[index]?.track ?? undefined;
   const tempo = useServiceTempo({ player, savedTrack, overrides, setOverride, canSlide: settings.slideTempo });
-  useStageKeys(player, menu);
-  const pageCues = usePageCues({ eventId: setlist?.event.id ?? null, songs, player, available: eventSong, online });
+  const beamer = useBeamer(songs, player);
+  useStageKeys(player, beamer, menu);
+  const hub = useEventSongHub(setlist, songs);
+  const eventId = setlist?.event.id ?? null;
+  const pageCues = usePageCues({ eventId, songs, player, available: eventSong, online, hub });
 
   if (!setlist) return <StageLoading failed={state === 'error'} online={online} onRetry={() => void onRefresh()} />;
 
@@ -60,7 +66,7 @@ export function Stage({
     go(hash);
   };
   const songPath = (screen: 'edit' | 'record') => `#/e/${setlist.event.id}/${screen}/${index}`;
-  const mayEdit = song?.canEdit !== false;
+  const mayEdit = !!song && song.canEdit !== false;
   /** Making a song's track leaves the stage: not while the click runs, where a tap beside the row would stop it. */
   const trackOf = (i: number) =>
     online && !player.playing && songs[i]?.canEdit !== false
@@ -75,6 +81,9 @@ export function Stage({
         player={player}
         eighths={options.eighths}
         onToggleEighths={options.toggleEighths}
+        beamer={beamer}
+        hub={hub}
+        mayEdit={mayEdit}
         onMenu={() => setMenu(true)}
       />
       {songs.length === 0 ? (
@@ -95,6 +104,7 @@ export function Stage({
           <SetlistBoard setlist={setlist} songs={songs} player={player} overrides={overrides} onTrack={trackOf} />
         </div>
       )}
+      {beamer.status.active && <BeamerBar beamer={beamer} song={song} />}
       <Transport
         playing={player.playing}
         canPlay={!!song?.track}
@@ -112,8 +122,8 @@ export function Stage({
           updateSettings={updateSettings}
           online={online}
           song={song}
-          onEdit={song && mayEdit ? () => leaveTo(songPath('edit')) : undefined}
-          onRecord={song && mayEdit ? () => leaveTo(songPath('record')) : undefined}
+          onEdit={mayEdit ? () => leaveTo(songPath('edit')) : undefined}
+          onRecord={mayEdit ? () => leaveTo(songPath('record')) : undefined}
           onRefresh={onRefresh}
           onSignOut={() => {
             player.stop();
@@ -121,6 +131,8 @@ export function Stage({
           }}
           onSongCountIn={song ? options.setCountIn : undefined}
           pageCues={pageCues}
+          hub={hub}
+          beamer={beamer}
         />
       )}
     </div>

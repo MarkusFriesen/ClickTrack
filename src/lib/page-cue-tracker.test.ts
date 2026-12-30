@@ -1,52 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { harness, schedulerOf } from './audio/engine-harness';
-import type { PlayOptions, QueuedFrame } from './audio/types';
-import { appConfig } from './app-config';
-import { cueSections, type PageCue } from './page-cue';
-import { CueTracker, type CueSong } from './page-cue-tracker';
+import type { QueuedFrame } from './audio/types';
+import { cueSections } from './page-cue';
+import { close, play, songOf } from './page-cue-harness';
+import { CueTracker } from './page-cue-tracker';
 import type { Track } from './track';
 import { example } from './track/test-tracks';
-
-const songOf = (track: Track | null, songId = 1): CueSong => ({ songId, arrangementId: 10, position: songId, track });
-
-/** Plays through the real scheduler, and passes every frame to the tracker as the stage does. */
-function play(track: Track, opts: Partial<PlayOptions> = {}, scale = 1) {
-  const h = harness({ track, ...opts });
-  const scheduler = schedulerOf(h.engine);
-  scheduler.load({ ...scheduler.opts!, ...opts, track });
-  scheduler.tempoScale = scale;
-  scheduler.startAt(0);
-  const tracker = new CueTracker();
-  const cues: { at: number; cue: PageCue; frame: QueuedFrame }[] = [];
-  /** When each section really started. */
-  const starts: { index: number; at: number }[] = [];
-  let last = -1;
-  const run = (ticks: number) => {
-    for (let k = 0; k < ticks && !scheduler.ended; k++) {
-      h.ticks(1);
-      for (const queued of scheduler.queue.splice(0)) {
-        const pending = scheduler.cursor.pending;
-        const frame = { ...queued, cuedIndex: pending ?? queued.cuedIndex };
-        const at = frame.time * 1000;
-        if (!frame.countIn && (frame.sectionIndex !== last || (frame.barInSection === 1 && frame.tick === 0)))
-          starts.push({ index: (last = frame.sectionIndex), at });
-        const cue = tracker.step({
-          frame,
-          songs: [songOf(track)],
-          index: 0,
-          queued: null,
-          tempoScale: scheduler.tempoScale,
-          at,
-        });
-        if (cue) cues.push({ at, cue, frame });
-      }
-    }
-  };
-  return { h, scheduler, tracker, cues, starts, run };
-}
-
-const close = (a: number, b: number, within: number) => assert.ok(Math.abs(a - b) <= within, `${a} is not near ${b}`);
 
 /** 6/8 at 190 eighths a minute, a chorus in 9/8 with a tempo of its own, and back. */
 const compound: Track = {
@@ -111,20 +70,6 @@ test('the first cue has the sections and the start; the numbers count up', () =>
   );
 });
 
-test('everything is said again every few seconds, the names of the sections with it', () => {
-  const { repeatMs } = appConfig.pageCues;
-  const p = play(example, { countIn: 0, startIndex: 1, hold: true });
-  p.run(8 * 12); // 40 s
-  assert.equal(p.cues.length, 4);
-  assert.ok(p.cues.every((c) => c.cue.start && c.cue.sections?.length && c.cue.now?.index === 1 && !c.cue.next));
-  // never silent for much longer, and not named more often, whatever else there is to say
-  const song = play(example, { countIn: 2 });
-  song.run(10_000);
-  const gaps = (list: { at: number }[]) => list.slice(1).map((c, i) => c.at - list[i].at);
-  assert.ok(Math.max(...gaps(song.cues)) < repeatMs + 1000);
-  assert.ok(Math.min(...gaps(song.cues.filter((c) => c.cue.start))) >= repeatMs);
-});
-
 test('an empty section belongs to the part before it', () => {
   const track: Track = {
     bpm: 120,
@@ -161,7 +106,7 @@ test('a jump to the section that follows anyway comes when the section is over, 
   p.h.engine.jumpTo(2);
   p.run(8 * 3);
   const landed = p.starts.find((s) => s.index === 2)!;
-  const cue = p.cues.find((c) => c.at > p.starts[0].at + 5000 && c.cue.next?.index === 2)!;
+  const cue = p.cues.find((c) => c.frame.cuedIndex === 2 && c.cue.next?.index === 2)!;
   close(cue.at + cue.cue.next!.inMs, landed.at, 2);
 });
 
@@ -201,7 +146,7 @@ test('a jump onto an empty section: the one after it is cued, for when it sounds
 test('endless click: nothing is known to come, until a section is tapped', () => {
   const p = play(example, { countIn: 0, startIndex: 1, hold: true });
   p.run(8 * 12);
-  assert.ok(p.cues.every((c) => c.cue.now?.index === 1 && !c.cue.next));
+  assert.ok(p.cues.every((c) => c.cue.now?.index === 1 && !c.cue.next && !c.cue.ahead));
   p.h.engine.jumpTo(2);
   p.run(8);
   assert.equal(p.cues.at(-1)!.cue.next?.index, 2);
@@ -258,11 +203,14 @@ test('stop is sent once; a song without sections only shows itself', () => {
   const t = new CueTracker();
   const base = { songs: [songOf(example, 1), songOf(null, 2)], queued: null, tempoScale: 1, at: 0 };
   t.step({ ...base, frame: frameAt(1, 0), index: 0 });
-  assert.equal(t.step({ ...base, frame: null, index: 0 })!.stop, true);
+  const stop = t.step({ ...base, frame: null, index: 0 })!;
+  assert.deepEqual([stop.stop, stop.seq, stop.next, stop.ahead], [true, 2, undefined, undefined]);
   assert.equal(t.step({ ...base, frame: null, index: 0 }), null);
   const plain = t.step({ ...base, frame: frameAt(1, 0), index: 1 })!;
   assert.deepEqual([plain.start, plain.sections, plain.next], [true, [], undefined]);
   assert.equal(t.step({ ...base, frame: frameAt(2, 0), index: 1 }), null);
+  const again = t.step({ ...base, frame: frameAt(3, 0), index: 1, at: 4000 })!;
+  assert.deepEqual([again.start, again.seq, again.aliveMs], [undefined, 2, 4000]);
   assert.equal(t.stop()?.stop, true); // it led in EventSong all the same
   assert.equal(t.stop(), null);
 });

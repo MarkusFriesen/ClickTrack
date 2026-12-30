@@ -14,3 +14,4 @@
 @import './styles/backup.css';            /* all clicktracks and their backup */
 @import './styles/tempo-slide.css';       /* the beat plates as a tempo slider */
 @import './styles/tour.css';              /* the guided tour */
+@import './styles/beamer.css';            /* the words on the projector, and their controls on the stage */

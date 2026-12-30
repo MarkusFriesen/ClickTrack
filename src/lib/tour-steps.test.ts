@@ -12,7 +12,7 @@ const sources = readdirSync(root, { recursive: true, encoding: 'utf8' })
 
 test('every tour step points at something the screens still mark', () => {
   for (const [name, { ready, steps }] of Object.entries(TOURS)) {
-    const selectors = [ready, ...steps.flatMap((s) => s.at ?? [])];
+    const selectors = [ready, ...steps.flatMap((s) => [...(s.at ?? []), s.instead?.at ?? ''])];
     for (const [, mark] of selectors.join(' ').matchAll(/data-tour="([\w-]+)"/g))
       assert.ok(sources.includes(`data-tour="${mark}"`), `${name}: ${mark}`);
   }

@@ -1,3 +1,4 @@
+import type { SongLyrics } from './generate/lyrics';
 import type { ClickLevel, MeterName, Track } from './track';
 
 export interface SessionUser {
@@ -11,6 +12,8 @@ export interface MeResponse {
   user: SessionUser;
   /** The server is set up to turn pages in EventSong. */
   eventSong: boolean;
+  /** The server runs in hub mode (HUB_MODE=offline). */
+  hub?: true;
 }
 
 /** null = signed out, undefined = not known yet (or offline). */
@@ -63,6 +66,11 @@ export interface SetlistSong {
   countIn: 0 | 1 | 2 | null;
   /** Accent / normal / mute per 8th-note tick of the bar (saved per song); null = first accented, the rest normal. */
   clicks: ClickLevel[] | null;
+  /**
+   * The text of the song's SongBeamer file, for the beamer. null: ChurchTools has none. Missing: it could not be
+   * loaded, or the copy on the device is from an earlier version; the beamer then has only the text in the track.
+   */
+  lyrics?: SongLyrics | null;
 }
 
 /** A deleted track that was brought back. */

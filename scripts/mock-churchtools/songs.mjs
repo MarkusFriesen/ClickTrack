@@ -19,6 +19,11 @@ const block = (label, n, seed) => [
     (_, i) => `${lorem[(seed + i) % lorem.length]} ${label.toLowerCase().replace(/\s/g, '')}`,
   ),
 ];
+/** The same with a page break ("--") after every `per` lines. */
+const paged = (label, n, seed, per) =>
+  block(label, n, seed).flatMap((line, i) => (i > 1 && (i - 1) % per === 0 ? ['--', line] : [line]));
+/** The same in two languages, line by line. */
+const bilingual = (label, n, seed) => block(label, n, seed).flatMap((line, i) => (i ? [line, `(en) ${line}`] : [line]));
 
 const SONGS = [
   {
@@ -29,8 +34,9 @@ const SONGS = [
     key: 'D',
     link: 'https://www.youtube.com/watch?v=example-shepherd',
     sng: {
+      headers: ['#(c)=2020 Mock Music', '#CCLI=1234567'],
       order: 'Verse 1,Chorus,Verse 2,Chorus,Bridge,Chorus',
-      blocks: [block('Verse 1', 8, 0), block('Chorus', 8, 2), block('Verse 2', 4, 4), block('Bridge', 4, 6)],
+      blocks: [paged('Verse 1', 8, 0, 2), paged('Chorus', 8, 2, 4), block('Verse 2', 4, 4), block('Bridge', 4, 6)],
     },
   },
   {
@@ -40,8 +46,14 @@ const SONGS = [
     beat: '6/8',
     key: 'G',
     sng: {
-      order: 'Strophe 1,Refrain,Strophe 2,Refrain,Refrain',
-      blocks: [block('Strophe 1', 4, 1), block('Refrain', 4, 3), block('Strophe 2', 4, 5)],
+      languages: 2,
+      order: 'Strophe 1,Refrain 1,Strophe 2,Refrain 2,Refrain 2',
+      blocks: [
+        bilingual('Strophe 1', 4, 1),
+        bilingual('Refrain 1', 4, 3),
+        bilingual('Strophe 2', 4, 5),
+        bilingual('Refrain 2', 4, 6),
+      ],
     },
   },
   {
@@ -92,7 +104,8 @@ export const SONG_BY_ID = new Map(SONGS.map((s) => [s.id, s]));
 export const arrId = (s) => s.id * 10 + 1;
 
 export function sngText(s) {
-  const lines = ['#LangCount=1', `#Title=${s.name}`, '#Editor=Mock ChurchTools'];
+  const lines = [`#LangCount=${s.sng.languages ?? 1}`, `#Title=${s.name}`, '#Editor=Mock ChurchTools'];
+  lines.push(...(s.sng.headers ?? []));
   if (s.sng.order) lines.push(`#VerseOrder=${s.sng.order}`);
   for (const b of s.sng.blocks) lines.push('---', ...b);
   return lines.join('\r\n') + '\r\n';

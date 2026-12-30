@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ClickEngine } from './engine';
-import { setContext, fakeCtx, node, song, rafRequests, interruptible, wait } from './engine-harness';
+import {
+  harness,
+  internals,
+  setContext,
+  fakeCtx,
+  node,
+  song,
+  rafRequests,
+  interruptible,
+  wait,
+} from './engine-harness';
 import type { PlayOptions } from './types';
 
 function startable() {
@@ -190,4 +200,25 @@ test('a start whose audio clock moves is left alone', async () => {
   assert.equal(engine.playing, true);
   assert.equal(engine.output.status, 'ok');
   engine.stop();
+});
+
+test('a hidden page, which is not drawn, still hears where the click is', () => {
+  const h = harness({ track: song, countIn: 0 });
+  const seen: number[] = [];
+  h.engine.subscribe((frame) => frame && seen.push(frame.tick));
+  const pumpAt = (seconds: number, hidden: boolean) => {
+    (globalThis as unknown as Record<string, unknown>).document = { hidden };
+    setContext(h.engine, { ...fakeCtx, currentTime: seconds });
+    (internals(h.engine) as { pump: () => void }).pump();
+  };
+  try {
+    pumpAt(0, false);
+    pumpAt(0.3, false); // drawn by the browser, not by the pump
+    assert.deepEqual(seen, []);
+    pumpAt(0.6, true);
+    pumpAt(1.1, true);
+    assert.deepEqual(seen, [2, 4]);
+  } finally {
+    delete (globalThis as unknown as Record<string, unknown>).document;
+  }
 });

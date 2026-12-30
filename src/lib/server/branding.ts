@@ -90,6 +90,7 @@ export async function getChurchName(): Promise<string | null> {
   const config = readConfig();
   if (!config?.churchIdentity) return null;
   if (config.churchName) return config.churchName;
+  if (!config.churchToolsUrl) return null; // hub mode
   const key = config.churchToolsUrl;
   const now = Date.now();
   if (nameCache && nameCache.key === key && nameCache.expires > now) return nameCache.value;

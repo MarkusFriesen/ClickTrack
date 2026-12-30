@@ -14,6 +14,8 @@ export const tour = {
   tour_home_welcome: 'Welcome to ClickTrack',
   tour_home_welcome_text: 'A short tour. Every screen shows you what it can do the first time you open it.',
   tour_home_services_text: 'Open a service once while online. After that it also plays without a network.',
+  tour_home_services_hub_text:
+    'The services on the church computer. Keep ClickTrack open during the service: opening it again needs that computer.',
   tour_home_filter: 'Days and weeks',
   tour_home_filter_text: 'Choose which weekdays are listed, and how many weeks ahead.',
   tour_home_free_text: 'A click without a song. You cue the sections by hand.',
@@ -30,7 +32,11 @@ export const tour = {
   tour_stage_switches: '8ths and endless',
   tour_stage_switches_text:
     'The note adds the 8ths between the beats of this song. The loop keeps the click going, without cues and without an end.',
-  tour_stage_menu_text:
+  tour_stage_switches_beamer: '8ths, endless, beamer',
+  tour_stage_switches_beamer_text:
+    'The note adds the 8ths between the beats of this song. The loop keeps the click going, without cues and without an end. The screen shows the words of each section on a projector connected as a second screen.',
+  tour_stage_menu_text: 'Count-in, cues, your own voice recordings and the language.',
+  tour_stage_menu_edit_text:
     'Edit or record the song’s track. Also: count-in, cues, your own voice recordings and the language.',
   // editor
   tour_editor_tempo_text: 'In 6/8, 9/8 and 12/8 the tempo counts 8th notes, as in most metronome apps.',

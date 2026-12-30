@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/client/api';
-import { type SavedSetlist, loadSavedSetlist, pruneSetlists, saveSetlist } from '@/lib/client/offline';
+import { type SavedSetlist, keepLyrics, loadSavedSetlist, pruneSetlists, saveSetlist } from '@/lib/client/offline';
 import { keepDataOnDevice } from '@/lib/client/pwa';
 import { flushPendingSongOptions } from '@/lib/client/songOptions';
 import type { Route } from '@/lib/routes';
@@ -31,7 +31,7 @@ export function useSetlist(route: Route, onApiError: (err: unknown) => void) {
         return;
       }
       try {
-        const fresh = await flushPendingSongOptions(await api.setlist(id));
+        const fresh = keepLyrics(await flushPendingSongOptions(await api.setlist(id)), saved);
         await saveSetlist(fresh);
         // a service is on the device now: ask the browser to keep it (quietly ignored if refused)
         void keepDataOnDevice();

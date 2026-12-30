@@ -1,0 +1,38 @@
+// Limits wrong codes, so that the pairing code cannot be guessed by trying. Kept in this process's memory.
+
+import { HttpError } from './http';
+import { hubLimits } from './hub/limits';
+
+const { attemptWindowMs, maxAttemptKeys } = hubLimits;
+
+interface Attempts {
+  count: number;
+  until: number;
+}
+
+// on globalThis so the counts survive module reloads in development
+const store = globalThis as typeof globalThis & { __attempts?: Map<string, Attempts> };
+const attempts: Map<string, Attempts> = (store.__attempts ??= new Map());
+
+function current(key: string): Attempts {
+  const known = attempts.get(key);
+  if (known && known.until > Date.now()) return known;
+  attempts.delete(key); // so the new entry goes to the end of the map
+  const fresh = { count: 0, until: Date.now() + attemptWindowMs };
+  attempts.set(key, fresh);
+  if (attempts.size > maxAttemptKeys) attempts.delete(attempts.keys().next().value as string);
+  return fresh;
+}
+
+/**
+ * Counts an attempt under `key`; 429 if there were `max` failed ones lately. It counts as failed until the returned
+ * function is called, so attempts sent at the same time cannot get past the limit.
+ */
+export function beginAttempt(key: string, max: number): () => void {
+  const entry = current(key);
+  if (entry.count >= max) throw new HttpError(429, 'Too many attempts, please try again later');
+  entry.count++;
+  return () => {
+    entry.count--;
+  };
+}

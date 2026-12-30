@@ -4,7 +4,9 @@ import type { CookieJar } from 'tough-cookie';
 import type { IronSession } from 'iron-session';
 import type { SessionUser } from '@/lib/types';
 import { createChurchToolsClient, fetchWhoAmI, getStatus, serializeJar } from './churchtools';
+import { isHubMode } from './config';
 import { HttpError, handleRoute } from './http';
+import { getHubUser } from './hub/access';
 import { getSession, type SessionData } from './session';
 
 /**
@@ -12,6 +14,7 @@ import { getSession, type SessionData } from './session';
  */
 export async function getCurrentUser(): Promise<SessionUser | null> {
   try {
+    if (isHubMode()) return await getHubUser();
     const session = await getSession();
     return session.jar && session.user ? session.user : null;
   } catch (err) {
@@ -45,12 +48,14 @@ export interface ChurchToolsContext {
 /**
  * Wraps a route handler that needs a logged-in ChurchTools session: loads the session,
  * builds a per-request client, persists the refreshed jar and maps errors to responses.
+ * 404 in hub mode: what is needed there has a way of its own (withHubUser).
  */
 export function withChurchTools(
   handler: (ctx: ChurchToolsContext) => Promise<Response>,
   request?: Request,
 ): Promise<Response> {
   return handleRoute(async () => {
+    if (isHubMode()) throw new HttpError(404, 'Not found');
     const session = await getSession();
     if (!session.jar || !session.user) throw new HttpError(401, 'unauthenticated');
 

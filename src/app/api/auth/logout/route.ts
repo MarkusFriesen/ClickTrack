@@ -1,4 +1,5 @@
 import { createChurchToolsClient } from '@/lib/server/churchtools';
+import { isHubMode } from '@/lib/server/config';
 import { handleRoute } from '@/lib/server/http';
 import { getSession } from '@/lib/server/session';
 import { appConfig } from '@/lib/app-config';
@@ -12,7 +13,7 @@ export async function POST(request: Request): Promise<Response> {
     const serializedJar = session.jar;
     session.destroy();
 
-    if (serializedJar) {
+    if (serializedJar && !isHubMode()) {
       // Best effort: also end the session on the ChurchTools side.
       try {
         const { client } = createChurchToolsClient(serializedJar);

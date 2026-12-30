@@ -8,6 +8,8 @@ export interface TourStep {
   picture?: 'swipe';
   /** What the step points at: the first of these that is on screen. Without any the step is left out. */
   at?: string[];
+  /** What the step says instead where this is on screen. */
+  instead?: { at: string; title?: MessageKey; text: MessageKey };
   /** Where the text goes if there is room; else, and by default, below or above. */
   side?: 'top';
   /** The person may use it during this step. */
@@ -22,7 +24,12 @@ export const TOURS: Record<TourName, { ready: string; steps: TourStep[] }> = {
     ready: `${at('services')} > *, .page > .empty`,
     steps: [
       { title: 'tour_home_welcome', text: 'tour_home_welcome_text' },
-      { title: 'events_title', text: 'tour_home_services_text', at: [`${at('services')} > *`] },
+      {
+        title: 'events_title',
+        text: 'tour_home_services_text',
+        at: [`${at('services')} > *`],
+        instead: { at: `${at('services')}[data-hub]`, text: 'tour_home_services_hub_text' },
+      },
       { title: 'tour_home_filter', text: 'tour_home_filter_text', at: [at('filter')] },
       { title: 'free_title', text: 'tour_home_free_text', at: [at('free')] },
       { title: 'backup_link', text: 'tour_home_backup_text', at: [at('backup')] },
@@ -38,8 +45,18 @@ export const TOURS: Record<TourName, { ready: string; steps: TourStep[] }> = {
       { title: 'tour_beats', text: 'tour_beats_text', at: [at('beats')] },
       { title: 'slideTempo', text: 'tour_swipe_text', at: [at('beats')], picture: 'swipe' },
       { title: 'tour_stage_tempo', text: 'tour_stage_tempo_text', at: [at('tempo')] },
-      { title: 'tour_stage_switches', text: 'tour_stage_switches_text', at: [at('switches')] },
-      { title: 'menu', text: 'tour_stage_menu_text', at: [at('menu')] },
+      {
+        title: 'tour_stage_switches',
+        text: 'tour_stage_switches_text',
+        at: [at('switches')],
+        instead: { at: at('beamer'), title: 'tour_stage_switches_beamer', text: 'tour_stage_switches_beamer_text' },
+      },
+      {
+        title: 'menu',
+        text: 'tour_stage_menu_text',
+        at: [at('menu')],
+        instead: { at: `${at('menu')}[data-edit]`, text: 'tour_stage_menu_edit_text' },
+      },
     ],
   },
   editor: {

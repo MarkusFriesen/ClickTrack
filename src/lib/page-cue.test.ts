@@ -42,13 +42,18 @@ test('the longest track has no more names than the servers accept', () => {
   const sections = Array.from({ length: appConfig.limits.maxSections }, (_, k): Section => {
     return { kind: 'verse', n: k + 1, bars: 1 };
   });
-  assert.equal(cueSections({ ...track, sections }).length, appConfig.server.pageCue.maxSections);
+  assert.equal(cueSections({ ...track, sections }).length, sections.length);
+  assert.ok(sections.length <= appConfig.server.pageCue.maxSections);
 });
 
 test('the time to the next section counts the empty one before it, and the live tempo', () => {
   assert.deepEqual(sectionsAhead(track, frame({}), 1, 2), {
     now: { kind: 'verse', n: 1, index: 0 },
     next: { kind: 'chorus', index: 2, inMs: 9000 }, // 4 bars of 2 s, one of 1 s
+    ahead: [
+      { kind: 'verse', n: 2, index: 3, inMs: 17_000 },
+      { kind: 'chorus', index: 4, inMs: 25_000 },
+    ],
   });
   assert.equal(sectionsAhead(track, frame({ bpm: 240 }), 2, 2).next?.inMs, 4500);
 });

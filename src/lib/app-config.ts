@@ -2,12 +2,14 @@
 //
 // Importable from client and server code. No secrets, no environment variables (per-deployment settings such as
 // CHURCHTOOLS_URL, SESSION_SECRET or PORT stay in src/lib/server/config.ts). Only `import type` from other
-// modules, so nothing can import back into a cycle (src/lib/track imports this file).
+// modules (page-cue-config.ts is a part of this file), so nothing can import back into a cycle (src/lib/track imports
+// this file).
 //
 // Not here on purpose: the audio scheduler timing in src/lib/audio (look-ahead, timer, join margin, start
 // delay, fade), storage keys and identifiers, domain vocabulary and parsing rules, and everything in scripts/
 // (the service worker is plain JavaScript built separately).
 
+import { pageCueLimits, pageCueTiming } from './page-cue-config';
 import type { MeterName } from './track';
 
 export const appConfig = {
@@ -142,6 +144,19 @@ export const appConfig = {
     },
   },
 
+  /** The lyrics on the projector. */
+  beamer: {
+    /** The words change this long before they are sung, unless the person chose another of `leadChoices`. Unit: s. */
+    defaultLeadSeconds: 1,
+    leadChoices: [0, 0.5, 1, 1.5, 2, 3],
+    /** A section without page breaks in its file gets a new slide after at most this many lines. */
+    maxLines: 4,
+    /** A page of the file stays one slide up to this many lines. */
+    maxPageLines: 8,
+    /** The beamer is told a new time for a slide when it differs by more than this. Unit: ms. */
+    materialMs: 120,
+  },
+
   /** What a track may contain. */
   limits: {
     /** Slowest tempo. Unit: BPM. */
@@ -188,14 +203,7 @@ export const appConfig = {
   },
 
   /** Page cues for EventSong while a song plays (src/lib/page-cue-tracker.ts). Unit: ms. */
-  pageCues: {
-    /** A new time for the next section is passed on when it differs by more than this. */
-    materialMs: 250,
-    /** While the tempo slides the time changes with every click: at most one cue for that in this time. */
-    minGapMs: 250,
-    /** Everything is said again this often, for devices that missed it; EventSong gives up on a leader after 30 s. */
-    repeatMs: 10_000,
-  },
+  pageCues: pageCueTiming,
 
   /** Client requests. */
   network: {
@@ -218,6 +226,10 @@ export const appConfig = {
       /** The backup of all clicktracks: its download, its restore, and the list of saved clicktracks. */
       backup: 90_000,
     },
+    /**
+     * EventSong as a hub on this computer. The status may take long: the browser asks for permission first. Unit: ms.
+     */
+    eventSongHub: { cueTimeoutMs: 1500, statusTimeoutMs: 30_000, statusIntervalMs: 30_000, handOverTimeoutMs: 10_000 },
     /** The app re-checks that the sign-in is still valid this often. Unit: ms. */
     authCheckIntervalMs: 20_000,
     /** The launch screen waits at most this long for the first sign-in check. Unit: ms. */
@@ -245,6 +257,12 @@ export const appConfig = {
       maxBytes: 512 * 1024,
       /** Time limit for that download. Unit: ms. */
       timeoutMs: 10_000,
+      /** Song texts are kept in memory this long, so that a whole band opening a service loads them once. Unit: ms. */
+      cacheMs: 10 * 60_000,
+      /** Most song texts kept. */
+      cacheEntries: 300,
+      /** A service does not wait longer than this for the text of a song (it opens without it). Unit: ms. */
+      setlistWaitMs: 8_000,
     },
     download: {
       /** Largest file downloaded unless the caller sets another limit. Unit: bytes. */
@@ -271,29 +289,7 @@ export const appConfig = {
       maxNameLength: 200,
     },
     /** Page cues for EventSong (src/lib/server/page-cue.ts). */
-    pageCue: {
-      /** Time limit for passing a cue on; a later one would come too late anyway. Unit: ms. */
-      timeoutMs: 2_000,
-      /** Once ChurchTools has confirmed that a person sees an event, it is not asked again for this long. Unit: ms. */
-      accessCacheMs: 5 * 60_000,
-      /** Largest cue accepted. Unit: bytes. */
-      maxJsonBytes: 16 * 1024,
-      /** Most section names in a cue. */
-      maxSections: 60,
-      /** Highest number a section can have, as in "Verse 2". */
-      maxSectionNumber: 99,
-      /** Highest place of a song in the agenda. */
-      maxPosition: 1_000_000,
-      /** Highest number of a cue within a run. */
-      maxSeq: 1_000_000_000,
-      /** Longest time until the next section. Unit: ms. */
-      maxAheadMs: 24 * 60 * 60_000,
-      /** Cues one person may send: a second in the long run (the app sends about four at most), and at once. */
-      perSecond: 10,
-      burst: 20,
-      /** Cues on their way to EventSong at the same time; more are dropped, they would come too late. */
-      maxForwards: 8,
-    },
+    pageCue: pageCueLimits,
     /** Longest user name or password accepted at sign-in. Unit: characters. */
     maxLoginFieldLength: 200,
   },

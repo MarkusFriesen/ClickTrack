@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { appConfig } from '@/lib/app-config';
 import { ApiError, api, isNetworkError } from '@/lib/client/api';
+import { setHubMode } from '@/lib/client/hubMode';
 import { clearOfflineData } from '@/lib/client/offline';
 import { setCurrentUser } from '@/lib/client/userPrefs';
 import type { AuthState, SessionUser } from '@/lib/types';
@@ -38,10 +39,12 @@ export function useSession() {
   const checkAuth = useCallback(async () => {
     try {
       const me = await api.me();
+      setHubMode(me.hub === true);
       confirm(me.user);
       setEventSong(me.eventSong);
       setOnline(true);
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401) setHubMode(err.hub);
       onApiError(err);
     }
   }, [confirm, onApiError]);

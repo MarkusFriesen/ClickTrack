@@ -47,9 +47,13 @@ export function SavedSong({
     };
   }, [songId, arrangementId, onApiError, round]);
 
-  const song = useMemo<SetlistSong | undefined>(() => (detail ? { ...detail, position: 1 } : undefined), [detail]);
+  // the editor takes the words from `detail`; a setlist song has them in another form, for the projector
+  const song = useMemo<SetlistSong | undefined>(
+    () => (detail ? { ...detail, position: 1, lyrics: undefined } : undefined),
+    [detail],
+  );
   const update = useCallback(
-    (patch: Partial<SetlistSong>) => setDetail((now) => (now ? { ...now, ...patch } : now)),
+    (patch: Partial<SetlistSong>) => setDetail((now) => (now ? { ...now, ...patch, lyrics: now.lyrics } : now)),
     [],
   );
 

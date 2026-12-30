@@ -8,12 +8,23 @@ import {
   newPlayId,
   sectionsAhead,
   type CueFrame,
+  type NextSection,
   type PageCue,
   type SectionsAhead,
 } from './page-cue';
+import { tickSeconds } from './track';
 import type { SetlistSong } from './types';
 
-const { materialMs, minGapMs, repeatMs } = appConfig.pageCues;
+const { materialMs, minGapMs, planGapMs, aliveMs, frameSlackMs, namesMs } = appConfig.pageCues;
+
+/**
+ * Whether a cue has to go out with this frame to keep the promise of the last one (PageCue.aliveMs), though it has
+ * nothing new to say: the next frame would be too late. Frames come with every tick (0.05 to 2 s), also while the page
+ * is hidden (ClickEngine.pump). Where the browser allows no worker, a hidden page gets them about once a second; that
+ * and a lost cue or two are covered by the receiver waiting three times as long as promised.
+ */
+export const heartbeatDue = (sentAt: number, at: number, { bpm, meter }: Pick<CueFrame, 'bpm' | 'meter'>) =>
+  at + tickSeconds(bpm, meter) * 1000 + frameSlackMs > sentAt + aliveMs;
 
 export type CueSong = Pick<SetlistSong, 'songId' | 'arrangementId' | 'position' | 'track'>;
 
@@ -40,9 +51,9 @@ interface Run {
   tick: number;
   /** The cued section and the bar in which it was cued. */
   cued: { index: number; inBar: number } | null;
-  /** The last cue that was sent; startsAt: when its next section starts. */
-  sent: { ahead: SectionsAhead; startsAt: number; at: number } | null;
-  /** When the sections were last sent. */
+  /** What the last cue said, and when. */
+  sent: { plan: SectionsAhead; at: number } | null;
+  /** When the sections were last named. */
   namedAt: number;
 }
 
@@ -58,8 +69,9 @@ export class CueTracker {
     if (!run) return null;
     run.bar = frame.bar;
     run.tick = frame.tick;
-    const { ahead, newlyCued } = this.look(run, frame, input.tempoScale);
-    return newlyCued || this.changed(run, ahead, at) ? this.cue(run, ahead, at) : null;
+    const { plan, newlyCued } = this.look(run, frame, input.tempoScale);
+    const due = !run.sent || heartbeatDue(run.sent.at, at, frame);
+    return due || newlyCued || this.changed(run, plan, at) ? this.cue(run, plan, at) : null;
   }
 
   /** The click stopped, or cues are switched off. */
@@ -87,33 +99,40 @@ export class CueTracker {
       : null;
   }
 
-  private look(run: Run, frame: CueFrame, tempoScale: number): { ahead: SectionsAhead; newlyCued: boolean } {
+  private look(run: Run, frame: CueFrame, tempoScale: number): { plan: SectionsAhead; newlyCued: boolean } {
     const { track } = run.song;
     // only a click: EventSong shows the song, nothing more
-    if (!track?.sections.length) return { ahead: {}, newlyCued: false };
+    if (!track?.sections.length) return { plan: {}, newlyCued: false };
     const newlyCued = frame.cuedIndex !== null && run.cued?.index !== frame.cuedIndex;
     if (frame.cuedIndex === null) run.cued = null;
     else if (newlyCued) run.cued = { index: frame.cuedIndex, inBar: frame.bar };
     const jumpBar = landingBar(run.cued?.inBar ?? frame.bar, frame.bar);
-    return { ahead: sectionsAhead(track, frame, tempoScale, jumpBar), newlyCued };
+    return { plan: sectionsAhead(track, frame, tempoScale, jumpBar), newlyCued };
   }
 
-  private changed({ sent }: Run, { now, next }: SectionsAhead, at: number): boolean {
-    if (!sent || at - sent.at >= repeatMs) return true;
-    if (now?.index !== sent.ahead.now?.index || next?.index !== sent.ahead.next?.index) return true;
-    if (!next || at - sent.at < minGapMs) return false;
-    return Math.abs(at + next.inMs - sent.startsAt) > materialMs;
+  private changed({ sent }: Run, { now, next, ahead }: SectionsAhead, at: number): boolean {
+    if (!sent) return true;
+    const { plan } = sent;
+    if (now?.index !== plan.now?.index || next?.index !== plan.next?.index) return true;
+    const since = at - sent.at;
+    /** Another section than the last cue said, or another time for it. */
+    const moved = (a?: NextSection, b?: NextSection) =>
+      a?.index !== b?.index || (a && b ? Math.abs(since + a.inMs - b.inMs) > materialMs : false);
+    if (since >= minGapMs && moved(next, plan.next)) return true;
+    // a new tempo shows most at the end of the plan
+    return since >= planGapMs && (ahead?.length !== plan.ahead?.length || moved(ahead?.at(-1), plan.ahead?.at(-1)));
   }
 
-  private cue(run: Run, ahead: SectionsAhead, at: number): PageCue {
-    const naming = run.seq === 0 || at - run.namedAt >= repeatMs;
+  private cue(run: Run, plan: SectionsAhead, at: number): PageCue {
+    const naming = !run.sent || at - run.namedAt >= namesMs;
     if (naming) run.namedAt = at;
     run.seq++;
-    run.sent = { ahead, startsAt: at + (ahead.next?.inMs ?? 0), at };
+    run.sent = { plan, at };
     return {
       ...this.head(run, run.seq),
       ...(naming && { start: true, sections: cueSections(run.song.track) }),
-      ...ahead,
+      ...plan,
+      aliveMs,
     };
   }
 

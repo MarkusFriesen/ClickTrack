@@ -7,6 +7,8 @@ export interface SessionData {
   /** Minimal serialized ChurchTools cookie jar (see churchtools.ts). */
   jar?: string;
   user?: SessionUser;
+  /** Joined with the pairing code (hub mode): `user` is a phone then, not a person in ChurchTools. */
+  hub?: boolean;
   /** Set between password login and the 2FA code. `remember` is the choice made in the password step. */
   pendingTotp?: { personId: number; remember: boolean };
   /** "Eingeloggt bleiben": true = persistent cookie, false = browser-session cookie. Missing (old sessions) = true. */

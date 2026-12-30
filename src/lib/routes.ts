@@ -36,6 +36,12 @@ export function parseHash(hash: string): Route {
   return { name: 'home' };
 }
 
+const HOME: Route = { name: 'home' };
+
+/** In hub mode there is no ChurchTools, so no list of all clicktracks and no backup: the services are shown instead. */
+export const hubRoute = (route: Route): Route =>
+  route.name === 'backup' || route.name === 'savedEdit' || route.name === 'savedRecord' ? HOME : route;
+
 export const savedSongPath = (
   { songId, arrangementId }: { songId: number; arrangementId: number },
   what: 'edit' | 'record',

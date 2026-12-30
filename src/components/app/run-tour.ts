@@ -24,15 +24,16 @@ export function runTour(name: TourName, t: (key: MessageKey) => string): () => v
   const begin = async () => {
     const { driver } = await import('driver.js');
     if (ended) return;
-    const shown = steps.flatMap(({ title, text, at, side, usable, picture }) => {
+    const shown = steps.flatMap(({ title, text, at, instead, side, usable, picture }) => {
       const element = at?.find(visible);
       if (at && !element) return [];
+      const said = { title, text, ...(instead && visible(instead.at) ? instead : {}) };
       return [
         {
           element,
           data: { picture },
           disableActiveInteraction: !usable,
-          popover: { title: t(title), description: t(text), side },
+          popover: { title: t(said.title), description: t(said.text), side },
         },
       ];
     });

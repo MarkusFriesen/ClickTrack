@@ -43,8 +43,7 @@ The click track is derived from data the church already has (ChurchTools songs, 
 ## Evidence on Hand
 
 - `prototype/index.html` + `prototype/voices.js` / `prototype/voices/nova/*.wav`: working engine and voice set, confirmed by ear.
-- One real track: "Shepherd" (CityAlight), 75 BPM in dotted quarters = 225 in 8th notes, 6/8, Intro 12, Verse 1 24, Pre-Chorus 6, Chorus 24, Verse 2 12, Pre-Chorus 6, Chorus 24, Bridge 24, Chorus 24, Tag 12 (168 bars). Chart: `reference/shepherd-chords.pdf`.
-- `reference/tempo-app-screenshot.jpg`: metronome app the user likes as a starting direction (not to be copied).
+- One real track: "Shepherd" (CityAlight), 75 BPM in dotted quarters = 225 in 8th notes, 6/8, Intro 12, Verse 1 24, Pre-Chorus 6, Chorus 24, Verse 2 12, Pre-Chorus 6, Chorus 24, Bridge 24, Chorus 24, Tag 12 (168 bars).
 
 ## Product Principles
 

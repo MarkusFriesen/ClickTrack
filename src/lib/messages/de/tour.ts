@@ -17,6 +17,8 @@ export const tour: Record<keyof typeof en, string> = {
   tour_home_welcome: 'Willkommen bei ClickTrack',
   tour_home_welcome_text: 'Ein kurzer Rundgang. Jede Seite zeigt dir beim ersten Öffnen, was sie kann.',
   tour_home_services_text: 'Öffne einen Gottesdienst einmal mit Netz. Danach läuft er auch ohne.',
+  tour_home_services_hub_text:
+    'Die Gottesdienste auf dem Computer der Gemeinde. Lass ClickTrack im Gottesdienst offen: Zum erneuten Öffnen braucht es diesen Computer.',
   tour_home_filter: 'Tage und Wochen',
   tour_home_filter_text: 'Wähle, welche Wochentage hier stehen und wie viele Wochen im Voraus.',
   tour_home_free_text: 'Ein Klick ohne Lied. Die Teile sagst du von Hand an.',
@@ -33,7 +35,11 @@ export const tour: Record<keyof typeof en, string> = {
   tour_stage_switches: 'Achtel und Endlos',
   tour_stage_switches_text:
     'Die Note fügt bei diesem Lied die Achtel zwischen den Schlägen hinzu. Die Schleife lässt den Klick weiterlaufen, ohne Ansagen und ohne Ende.',
-  tour_stage_menu_text:
+  tour_stage_switches_beamer: 'Achtel, Endlos, Beamer',
+  tour_stage_switches_beamer_text:
+    'Die Note fügt bei diesem Lied die Achtel zwischen den Schlägen hinzu. Die Schleife lässt den Klick weiterlaufen, ohne Ansagen und ohne Ende. Der Bildschirm zeigt den Text jedes Teils auf einem Beamer, der als zweiter Bildschirm angeschlossen ist.',
+  tour_stage_menu_text: 'Einzähler, Ansagen, eigene Stimmaufnahmen und Sprache.',
+  tour_stage_menu_edit_text:
     'Den Track des Liedes bearbeiten oder aufnehmen. Dazu Einzähler, Ansagen, eigene Stimmaufnahmen und Sprache.',
   // Editor
   tour_editor_tempo_text: 'Im 6/8, 9/8 und 12/8 zählt das Tempo Achtel, wie in den meisten Metronom-Apps.',

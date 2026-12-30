@@ -9,7 +9,8 @@ import { Login } from '@/components/login/Login';
 import { Recorder } from '@/components/recorder/Recorder';
 import { Stage } from '@/components/stage/Stage';
 import { setDeletedTrack, useDeletedTrack } from '@/lib/client/deletedTrack';
-import { go } from '@/lib/routes';
+import { useHubMode } from '@/lib/client/hubMode';
+import { go, hubRoute } from '@/lib/routes';
 import { EditNotAllowed } from './EditNotAllowed';
 import { SavedSong } from './SavedSong';
 import { Tour } from './Tour';
@@ -21,7 +22,8 @@ import { useSplash } from './useSplash';
 
 /** Picks the screen for the address, and hands it the session and the service it works on. */
 export function Router() {
-  const route = useRoute();
+  const address = useRoute();
+  const route = useHubMode() ? hubRoute(address) : address;
   const session = useSession();
   const { user, online } = session;
   const { setlist, state, load, updateSong, updateSongById, forget } = useSetlist(route, session.onApiError);

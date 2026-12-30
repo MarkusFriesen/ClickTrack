@@ -150,3 +150,15 @@ test('lyrics stay with the section of the same kind and number', () => {
     [undefined, 'A', 'C', 'B', undefined],
   );
 });
+
+test('recorded choruses, which have no number, take the lyrics of numbered ones in order', () => {
+  const old = [
+    { kind: 'chorus' as const, n: 1, lyrics: 'A' },
+    { kind: 'chorus' as const, n: 2, lyrics: 'B' },
+  ];
+  const next = [{ kind: 'chorus' as const }, { kind: 'chorus' as const }, { kind: 'chorus' as const }];
+  assert.deepEqual(
+    carryLyrics(next, old).map((s) => (s as { lyrics?: string }).lyrics),
+    ['A', 'B', undefined],
+  );
+});

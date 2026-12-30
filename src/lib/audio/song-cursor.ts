@@ -36,9 +36,13 @@ export class SongCursor {
     return this.hold || this.pending !== null;
   }
 
-  /** The section shown as cued: the tapped one, else the next one when an automatic cue has been spoken for it. */
+  /**
+   * The section shown as cued: the tapped one, else the next one when an automatic cue has been spoken for it. That
+   * cue is void once the endless click is switched on: the song stays where it is.
+   */
   get cued(): number | null {
     if (this.pending !== null) return this.pending;
+    if (this.hold) return null;
     // cues may run ahead across short sections
     return this.autoCued !== null && this.autoCued > this.index ? this.index + 1 : null;
   }

@@ -1,6 +1,7 @@
 import type { LoginResponse } from '@/lib/types';
 import { loadSessionUser } from '@/lib/server/auth';
 import { createChurchToolsClient, getCtErrorMessage, getStatus, serializeJar } from '@/lib/server/churchtools';
+import { isHubMode } from '@/lib/server/config';
 import { HttpError, handleRoute, json, readJsonObject } from '@/lib/server/http';
 import { getSession, setRemember } from '@/lib/server/session';
 import { appConfig } from '@/lib/app-config';
@@ -21,6 +22,7 @@ function credential(value: unknown, field: string): string {
 
 export async function POST(request: Request): Promise<Response> {
   return handleRoute(async () => {
+    if (isHubMode()) throw new HttpError(404, 'Not found');
     const body = await readJsonObject(request);
     const username = credential(body.username, 'username');
     const password = credential(body.password, 'password');
