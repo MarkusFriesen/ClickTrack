@@ -51,6 +51,7 @@ export const playing = {
   row_noTrack: 'no track yet',
   editTrack: 'Edit track of “{title}”',
   refresh: 'Reload from ChurchTools',
+  refresh_hub: 'Reload service',
   otherEvent: 'Other service',
   // free play
   free_title: 'Free play',
@@ -89,6 +90,12 @@ export const playing = {
   hub_checking_hint: 'Looking for the EventSong hub.',
   hub_connected: 'Hub connected',
   hub_connected_hint: 'The EventSong hub is connected and has this service.',
+  hub_complete: 'Hub and click tracks ready',
+  hub_complete_hint:
+    'The EventSong hub is connected. The chord sheets and click tracks of this service are on this computer.',
+  hub_noTracks: 'Click tracks not on hub',
+  hub_noTracks_hint:
+    'The EventSong hub is connected, but the click tracks of this service are not on this computer: ClickTrack did not take them. Is it running there?',
   hub_unprepared: 'Service not on the hub',
   hub_unprepared_hint: 'The EventSong hub answers, but this service is not prepared there.',
   hub_unreachable: 'Hub not reachable',

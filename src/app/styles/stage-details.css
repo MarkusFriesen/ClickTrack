@@ -83,6 +83,6 @@ html[data-standalone] .transport { padding-top: 10px; padding-bottom: max(10px, 
   content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%;
   background: var(--groove-strong);
 }
-.hub-badge.connected::before { background: var(--brass); }
-.hub-badge:not(.connected, .checking) { color: var(--enamel); }
-.hub-badge:not(.connected, .checking)::before { background: var(--stop); }
+.hub-badge:is(.connected, .complete)::before { background: var(--brass); }
+.hub-badge:not(.connected, .complete, .checking) { color: var(--enamel); }
+.hub-badge:not(.connected, .complete, .checking)::before { background: var(--stop); }

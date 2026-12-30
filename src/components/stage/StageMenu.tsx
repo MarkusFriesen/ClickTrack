@@ -12,6 +12,7 @@ import { VoiceGroup } from '@/components/settings/VoiceGroup';
 import { IconEdit, IconRecord, IconRefresh, IconList, IconMetronome, IconSignOut } from '@/components/shared/Icons';
 import { Sheet } from '@/components/shared/Sheet';
 import type { CountIn } from '@/lib/audio/types';
+import { useHubMode } from '@/lib/client/hubMode';
 import type { PlayerSettings } from '@/lib/client/usePlayer';
 import { useI18n } from '@/lib/i18n';
 import { go } from '@/lib/routes';
@@ -52,6 +53,8 @@ export function StageMenu({
   beamer: Beamer;
 }) {
   const { t } = useI18n();
+  /** The page comes from a server in hub mode: no editing, no signing out, and the cues go through that server. */
+  const onHub = useHubMode();
   const [refreshing, setRefreshing] = useState(false);
   return (
     <Sheet title={t('menu')} onClose={onClose} closeLabel={t('close')}>
@@ -64,11 +67,13 @@ export function StageMenu({
       )}
       <SettingsGroup settings={settings} updateSettings={updateSettings} forAllSongs />
       {pageCues && <PageCuesGroup {...pageCues} />}
-      <HubGroup
-        address={hub.address}
-        status={hub.state ? t(`hub_${hub.state}_hint`) : undefined}
-        onChange={hub.change}
-      />
+      {!onHub && (
+        <HubGroup
+          address={hub.address}
+          status={hub.state ? t(`hub_${hub.state}_hint`) : undefined}
+          onChange={hub.change}
+        />
+      )}
       {hub.state && hub.incomplete && <p className="error">{t('hub_incomplete_hint')}</p>}
       <BeamerGroup
         open={beamer.status.open}
@@ -89,7 +94,7 @@ export function StageMenu({
             {t('recordTrack', { title: song?.title ?? '' })}
           </button>
         )}
-        {song?.canEdit === false && <p className="hint">{t('edit_notAllowed')}</p>}
+        {song?.canEdit === false && !onHub && <p className="hint">{t('edit_notAllowed')}</p>}
         <button
           className="menu-item"
           disabled={!online || refreshing}
@@ -101,9 +106,9 @@ export function StageMenu({
           }}
         >
           <IconRefresh />
-          {refreshing ? t('busy') : t('refresh')}
+          {refreshing ? t('busy') : t(onHub ? 'refresh_hub' : 'refresh')}
         </button>
-        {!online && <p className="hint">{t('needsNetwork')}</p>}
+        {!online && !onHub && <p className="hint">{t('needsNetwork')}</p>}
         <button className="menu-item" onClick={() => go('#/')}>
           <IconList />
           {t('otherEvent')}
@@ -116,12 +121,14 @@ export function StageMenu({
       <VoiceGroup />
       <LanguageGroup />
       <AudioLogGroup />
-      <div className="group">
-        <button className="menu-item danger" onClick={onSignOut} disabled={!online}>
-          <IconSignOut />
-          {t('signOut')}
-        </button>
-      </div>
+      {!onHub && (
+        <div className="group">
+          <button className="menu-item danger" onClick={onSignOut} disabled={!online}>
+            <IconSignOut />
+            {t('signOut')}
+          </button>
+        </div>
+      )}
     </Sheet>
   );
 }

@@ -1,8 +1,10 @@
 // Per-song playback options (8th notes, count-in) are saved on the server. A change made offline is kept on
-// this device and sent the next time the service is loaded from ChurchTools.
+// this device and sent the next time the service is loaded from ChurchTools. A server in hub mode saves nothing: there
+// every change stays on the device.
 
 import type { Setlist } from '@/lib/types';
 import { api, type SongOptionsPatch } from './api';
+import { inHubMode } from './hubMode';
 import { getPref, setPref } from './offline';
 
 type Pending = Record<string, { songId: number; arrangementId: number; patch: SongOptionsPatch }>;
@@ -16,6 +18,7 @@ export async function saveSongOptions(
 ): Promise<boolean> {
   const key = keyOf(songId, arrangementId);
   try {
+    if (inHubMode()) throw new Error('hub mode');
     await api.saveOptions(songId, arrangementId, patch);
     const pending = await getPref<Pending>(KEY, {});
     if (pending[key]) {

@@ -52,6 +52,7 @@ export const playing: Record<keyof typeof en, string> = {
   row_noTrack: 'noch kein Track',
   editTrack: 'Track von „{title}“ bearbeiten',
   refresh: 'Neu aus ChurchTools laden',
+  refresh_hub: 'Gottesdienst neu laden',
   otherEvent: 'Anderer Gottesdienst',
   free_title: 'Freies Spielen',
   free_sub: 'Ein Klick ohne Lied. Die Teile sagst du von Hand an.',
@@ -87,6 +88,12 @@ export const playing: Record<keyof typeof en, string> = {
   hub_checking_hint: 'Der EventSong-Hub wird gesucht.',
   hub_connected: 'Hub verbunden',
   hub_connected_hint: 'Der EventSong-Hub ist verbunden und hat diesen Gottesdienst.',
+  hub_complete: 'Hub und Klicks bereit',
+  hub_complete_hint:
+    'Der EventSong-Hub ist verbunden. Akkordblätter und Klicks dieses Gottesdienstes sind auf diesem Computer.',
+  hub_noTracks: 'Klicks fehlen im Hub',
+  hub_noTracks_hint:
+    'Der EventSong-Hub ist verbunden, aber die Klicks dieses Gottesdienstes sind nicht auf diesem Computer: ClickTrack hat sie dort nicht angenommen. Läuft es?',
   hub_unprepared: 'Gottesdienst fehlt im Hub',
   hub_unprepared_hint: 'Der EventSong-Hub antwortet, aber dieser Gottesdienst ist dort nicht vorbereitet.',
   hub_unreachable: 'Hub nicht erreichbar',

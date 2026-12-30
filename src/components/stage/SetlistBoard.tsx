@@ -1,6 +1,7 @@
 'use client';
 
 import { type BpmOverrides, bpmKey } from '@/lib/client/bpmOverrides';
+import { useHubMode } from '@/lib/client/hubMode';
 import type { SavedSetlist } from '@/lib/client/offline';
 import { useI18n } from '@/lib/i18n';
 import type { SetlistSong } from '@/lib/types';
@@ -21,6 +22,7 @@ export function SetlistBoard({
   overrides: BpmOverrides;
 }) {
   const { t, plural, dateTime } = useI18n();
+  const hub = useHubMode();
   const { index, played, queued, queueFraction } = player;
   const savedAt = dateTime(setlist.savedAt, {
     weekday: 'short',
@@ -49,7 +51,7 @@ export function SetlistBoard({
       ))}
       <div className="board-foot">
         <ReadyLine eventId={setlist.event.id} />
-        <p>{t('offline_copy', { date: savedAt })}</p>
+        {!hub && <p>{t('offline_copy', { date: savedAt })}</p>}
       </div>
     </section>
   );

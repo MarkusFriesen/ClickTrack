@@ -13,7 +13,7 @@ const nextConfig: NextConfig = {
   // 'data/**' also throws out node_modules/form-data, which axios needs: every API route then fails with
   // "Cannot find module 'form-data'". Keep the leading slash and the file extensions.
   // Guarded by src/lib/server/tracing.test.ts.
-  outputFileTracingExcludes: { '*': ['/data/*.sqlite*', '/data/*.wav'] },
+  outputFileTracingExcludes: { '*': ['/data/*.sqlite*', '/data/*.wav', '/data/hub/*.json'] },
   serverExternalPackages: ['@churchtools/churchtools-client', 'axios', 'axios-cookiejar-support', 'tough-cookie'],
   async headers() {
     return [

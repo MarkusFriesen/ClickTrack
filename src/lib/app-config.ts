@@ -222,7 +222,7 @@ export const appConfig = {
     /**
      * EventSong as a hub on this computer. The status may take long: the browser asks for permission first. Unit: ms.
      */
-    eventSongHub: { cueTimeoutMs: 1500, statusTimeoutMs: 30_000, statusIntervalMs: 30_000 },
+    eventSongHub: { cueTimeoutMs: 1500, statusTimeoutMs: 30_000, statusIntervalMs: 30_000, handOverTimeoutMs: 10_000 },
     /** The app re-checks that the sign-in is still valid this often. Unit: ms. */
     authCheckIntervalMs: 20_000,
     /** The launch screen waits at most this long for the first sign-in check. Unit: ms. */

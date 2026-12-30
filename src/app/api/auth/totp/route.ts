@@ -1,6 +1,7 @@
 import type { LoginResponse } from '@/lib/types';
 import { loadSessionUser } from '@/lib/server/auth';
 import { createChurchToolsClient, getCtErrorMessage, getStatus, serializeJar } from '@/lib/server/churchtools';
+import { isHubMode } from '@/lib/server/config';
 import { HttpError, handleRoute, json, readJsonObject } from '@/lib/server/http';
 import { getSession, setRemember } from '@/lib/server/session';
 
@@ -9,6 +10,7 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request): Promise<Response> {
   return handleRoute(async () => {
+    if (isHubMode()) throw new HttpError(404, 'Not found');
     const body = await readJsonObject(request);
     const code = typeof body.code === 'string' ? body.code.trim() : '';
     if (!/^\d{6,8}$/.test(code)) throw new HttpError(400, 'The code must consist of 6 to 8 digits');

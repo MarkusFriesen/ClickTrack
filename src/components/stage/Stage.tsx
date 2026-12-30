@@ -52,7 +52,7 @@ export function Stage({
   const tempo = useServiceTempo({ player, savedTrack, overrides, setOverride, canSlide: settings.slideTempo });
   const beamer = useBeamer(songs, player);
   useStageKeys(player, beamer, menu);
-  const hub = useEventSongHub(setlist?.event.id ?? null, songs);
+  const hub = useEventSongHub(setlist, songs);
   const pageCues = usePageCues(setlist?.event.id ?? null, songs, player, online, hub);
 
   if (!setlist) return <StageLoading failed={state === 'error'} online={online} onRetry={() => void onRefresh()} />;

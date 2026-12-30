@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { hubStateOf, parseHubAddress } from './eventsong-hub';
+import { clickTrackOf, hubStateOf, parseHubAddress, withTracks } from './eventsong-hub';
 import { CueTracker } from './page-cue-tracker';
 import { canNameSong, checkPageCue } from './page-cue-check';
 import { parseMeter } from './track';
@@ -36,6 +36,22 @@ test('the status of the hub for a service', () => {
   assert.equal(hubStateOf({ ok: true, events: [] }, 5), 'unprepared');
   for (const body of [null, 'x', {}, { ok: false, events: [5] }, { ok: true }])
     assert.equal(hubStateOf(body, 5), 'unreachable');
+});
+
+test('the ClickTrack for the phone is only taken from this computer', () => {
+  const says = (clickTrack: unknown) => clickTrackOf({ ok: true, events: [], clickTrack });
+  assert.equal(says('http://localhost:3001'), 'http://localhost:3001');
+  for (const other of [undefined, null, 3001, '', 'http://192.168.2.5:3001', 'https://evil.example', 'localhost:3001'])
+    assert.equal(says(other), null);
+  assert.equal(clickTrackOf({ clickTrack: 'http://localhost:3001' }), null);
+  assert.equal(clickTrackOf(null), null);
+});
+
+test('the state with the click tracks', () => {
+  assert.equal(withTracks('connected', undefined), 'connected');
+  assert.equal(withTracks('connected', true), 'complete');
+  assert.equal(withTracks('connected', false), 'noTracks');
+  assert.equal(withTracks('unprepared', true), 'unprepared');
 });
 
 const track = {

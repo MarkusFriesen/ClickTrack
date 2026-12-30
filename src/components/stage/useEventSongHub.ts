@@ -2,20 +2,25 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { appConfig } from '@/lib/app-config';
-import { askHub, hubSender } from '@/lib/client/eventSongHub';
-import { getPref, setPref } from '@/lib/client/offline';
-import { parseHubAddress, type HubState } from '@/lib/eventsong-hub';
+import { askHub, hubSender, type HubAnswer } from '@/lib/client/eventSongHub';
+import { type SavedSetlist, getPref, setPref } from '@/lib/client/offline';
+import { parseHubAddress, withTracks, type HubState } from '@/lib/eventsong-hub';
 import { canNameSong } from '@/lib/page-cue-check';
 import type { SetlistSong } from '@/lib/types';
+import { useHandOver } from './useHandOver';
 
 const PREF = 'eventSongHub';
 const NO_HUB = '';
 
-/** The EventSong hub on this computer: its address (a setting of the device), how it is, and the way to send cues. */
-export function useEventSongHub(eventId: number | null, songs: SetlistSong[]) {
+/**
+ * The EventSong hub on this computer: its address (a setting of the device), how it is, and the way to send cues. Where
+ * the hub names a ClickTrack for the drummer's phone, that gets the service.
+ */
+export function useEventSongHub(setlist: SavedSetlist | null, songs: SetlistSong[]) {
+  const eventId = setlist?.event.id ?? null;
   /** undefined: not read from the device yet. */
   const [address, setAddress] = useState<string>();
-  const [answer, setAnswer] = useState<{ of: string; state: HubState }>();
+  const [answer, setAnswer] = useState<HubAnswer & { of: string }>();
   const [asked, setAsked] = useState(0);
   const of = `${address} ${eventId}`;
 
@@ -29,9 +34,9 @@ export function useEventSongHub(eventId: number | null, songs: SetlistSong[]) {
     let timer: ReturnType<typeof setTimeout>;
     let cancelled = false;
     const ask = async () => {
-      const state = await askHub(address, eventId);
+      const next = await askHub(address, eventId);
       if (cancelled) return;
-      setAnswer({ of, state });
+      setAnswer({ of, ...next });
       timer = setTimeout(ask, appConfig.network.eventSongHub.statusIntervalMs);
     };
     void ask();
@@ -41,7 +46,9 @@ export function useEventSongHub(eventId: number | null, songs: SetlistSong[]) {
     };
   }, [address, eventId, of, asked]);
 
-  const state: HubState = answer?.of === of ? answer.state : 'checking';
+  const current = answer?.of === of ? answer : null;
+  const handedOver = useHandOver(current?.clickTrack ?? null, setlist, current);
+  const state: HubState = current ? withTracks(current.state, handedOver) : 'checking';
   const send = useMemo(() => (address ? hubSender(address, () => setAsked((n) => n + 1)) : null), [address]);
 
   const change = useCallback((next: string) => {

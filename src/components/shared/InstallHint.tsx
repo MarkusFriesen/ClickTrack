@@ -2,12 +2,13 @@
 
 import { useSyncExternalStore, useState, useEffect } from 'react';
 import { appConfig } from '@/lib/app-config';
+import { useHubMode } from '@/lib/client/hubMode';
 import { getPref, setPref } from '@/lib/client/offline';
 import { isStandalone, iosBrowser, usePwa, promptInstall } from '@/lib/client/pwa';
 import { useI18n } from '@/lib/i18n';
 import { IconDownload, IconCompass, IconShare, IconAddHome } from './Icons';
 
-type Where = 'standalone' | 'ios-safari' | 'ios-other' | 'ios-inapp' | 'browser';
+type Where = 'standalone' | 'insecure' | 'ios-safari' | 'ios-other' | 'ios-inapp' | 'browser';
 
 const subscribeDisplayMode = (cb: () => void) => {
   const mq = window.matchMedia('(display-mode: standalone)');
@@ -17,6 +18,7 @@ const subscribeDisplayMode = (cb: () => void) => {
 
 const where = (): Where => {
   if (isStandalone()) return 'standalone';
+  if (!window.isSecureContext) return 'insecure'; // plain http: nothing can be installed or kept for offline use
   const ios = iosBrowser();
   return ios ? `ios-${ios}` : 'browser';
 };
@@ -29,18 +31,19 @@ const HIDE_DAYS = appConfig.device.installHintHideDays;
  * How to install the app. Where the browser offers it (Chrome, Edge, Samsung Internet): an Install button that opens
  * the install dialog at once. On iPhone and iPad no page can start an install, so: the two steps with the icons the
  * person will look for; in an app's built-in browser, which cannot install at all, a pointer to Safari.
- * Nothing when already installed. Only on the services and sign-in screens.
+ * Nothing when already installed, and nothing in hub mode or over plain http. Only on the services and sign-in screens.
  */
 export function InstallHint() {
   const { t } = useI18n();
   const { canInstall } = usePwa();
+  const hub = useHubMode();
   const env = useSyncExternalStore(subscribeDisplayMode, where, () => 'standalone' as Where);
   const [hidden, setHidden] = useState(true);
   useEffect(() => {
     void getPref<number>(HIDE_KEY, 0).then((until) => setHidden(until > Date.now()));
   }, []);
 
-  if (env === 'standalone' || hidden || (env === 'browser' && !canInstall)) return null;
+  if (hub || env === 'standalone' || env === 'insecure' || hidden || (env === 'browser' && !canInstall)) return null;
   const later = () => {
     setHidden(true);
     void setPref(HIDE_KEY, Date.now() + HIDE_DAYS * 86_400_000);

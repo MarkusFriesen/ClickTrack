@@ -30,6 +30,12 @@ export const general = {
   totp_code: 'Code',
   totp_submit: 'Confirm',
   signOut: 'Sign out',
+  // hub mode
+  hub_code: 'Code from the computer',
+  hub_code_wrong: 'The code is not correct.',
+  hub_phone: 'Phone {n}',
+  hub_computer: 'This computer',
+  hub_noEvents: 'No service is on this computer yet.',
   // events
   events_title: 'Services',
   events_sub: 'Open a service once while online. Its songs and tracks then stay on this device for the service.',

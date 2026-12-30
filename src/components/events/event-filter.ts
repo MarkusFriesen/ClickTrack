@@ -12,6 +12,12 @@ export const DEFAULT_FILTER: EventFilter = {
   weeks: appConfig.services.defaultWeeks,
 };
 
+/** Hub mode: there are only the few services handed over to it, so all of them are shown and there is no filter. */
+export const HUB_FILTER: EventFilter = {
+  days: [...appConfig.services.weekdayOrder],
+  weeks: Math.max(...appConfig.services.weeksChoices),
+};
+
 export const weekdayOf = (e: CtEvent) => new Date(e.startDate).getDay();
 
 const ymd = (d: Date) =>

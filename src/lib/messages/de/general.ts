@@ -30,6 +30,11 @@ export const general: Record<keyof typeof en, string> = {
   totp_code: 'Code',
   totp_submit: 'Bestätigen',
   signOut: 'Abmelden',
+  hub_code: 'Code vom Computer',
+  hub_code_wrong: 'Der Code ist falsch.',
+  hub_phone: 'Handy {n}',
+  hub_computer: 'Dieser Computer',
+  hub_noEvents: 'Auf diesem Computer ist noch kein Gottesdienst.',
   events_title: 'Gottesdienste',
   events_sub:
     'Öffne einen Gottesdienst einmal mit Verbindung. Lieder und Tracks bleiben dann für den Gottesdienst auf diesem Gerät.',

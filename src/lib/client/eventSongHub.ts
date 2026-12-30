@@ -1,12 +1,13 @@
 // Requests to an EventSong hub on this computer (see eventsong-hub.ts). They carry no cookies and follow no redirect.
 
 import { appConfig } from '@/lib/app-config';
-import { hubStateOf, type HubState } from '@/lib/eventsong-hub';
+import { clickTrackOf, hubStateOf, type HubState } from '@/lib/eventsong-hub';
 import type { PageCue } from '@/lib/page-cue';
 import { checkPageCue } from '@/lib/page-cue-check';
 import { cueSender, fateOf, type CueFate, type CueSender } from '@/lib/page-cue-queue';
+import type { Setlist } from '@/lib/types';
 
-const { cueTimeoutMs, statusTimeoutMs } = appConfig.network.eventSongHub;
+const { cueTimeoutMs, handOverTimeoutMs, statusTimeoutMs } = appConfig.network.eventSongHub;
 const plain = { credentials: 'omit', redirect: 'error' } as const;
 
 /**
@@ -63,15 +64,38 @@ async function isBlocked(): Promise<boolean> {
   return false;
 }
 
-export async function askHub(hub: string, eventId: number): Promise<HubState> {
+/** What the hub says about a service, and where ClickTrack in hub mode runs on this computer (null: nowhere). */
+export interface HubAnswer {
+  state: HubState;
+  clickTrack: string | null;
+}
+
+export async function askHub(hub: string, eventId: number): Promise<HubAnswer> {
   try {
     const res = await fetch(`${hub}/api/hub/status`, {
       ...plain,
       cache: 'no-store',
       signal: AbortSignal.timeout(statusTimeoutMs),
     });
-    return res.ok ? hubStateOf(await res.json(), eventId) : 'unreachable';
+    const body: unknown = res.ok ? await res.json() : null;
+    return { state: hubStateOf(body, eventId), clickTrack: clickTrackOf(body) };
   } catch {
-    return (await isBlocked()) ? 'blocked' : 'unreachable';
+    return { state: (await isBlocked()) ? 'blocked' : 'unreachable', clickTrack: null };
+  }
+}
+
+/** Gives a service to the ClickTrack in hub mode on this computer; whether it took it. */
+export async function handOver(clickTrack: string, setlist: Setlist, signal: AbortSignal): Promise<boolean> {
+  try {
+    const res = await fetch(`${clickTrack}/api/hub/setlist/${setlist.event.id}`, {
+      ...plain,
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(setlist),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(handOverTimeoutMs)]),
+    });
+    return res.status === 204;
+  } catch {
+    return false;
   }
 }

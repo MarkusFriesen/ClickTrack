@@ -18,6 +18,7 @@ test('tracing excludes keep the local data folder out of the build', () => {
     '../../../../data/clicktrack.sqlite-wal',
     '../../../../data/clicktrack.sqlite-shm',
     '../../../../data/countdown.wav',
+    '../../../../data/hub/4711.json',
   ]) {
     assert.equal(excluded(p), true, p);
   }

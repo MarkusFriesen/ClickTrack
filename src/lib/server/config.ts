@@ -9,7 +9,7 @@ export class ConfigError extends Error {
 }
 
 export interface AppConfig {
-  /** ChurchTools base URL without trailing slash. */
+  /** ChurchTools base URL without trailing slash; empty in hub mode. */
   churchToolsUrl: string;
   /** Origin (scheme + host + port) of the ChurchTools instance. */
   churchToolsOrigin: string;
@@ -46,12 +46,45 @@ function positive(name: string, fallback: number): number {
   return value;
 }
 
+// --- hub mode ---------------------------------------------------------------------------
+// On a computer without internet: serves the setlists handed over to it to phones on the same Wi-Fi, over plain http.
+
+/** HUB_MODE=offline: no ChurchTools, whatever else is set. */
+export function isHubMode(env: Record<string, string | undefined> = process.env): boolean {
+  return env.HUB_MODE?.trim().toLowerCase() === 'offline';
+}
+
+/** Folder of the handed-over setlists (HUB_DATA_DIR, default `<DATA_DIR>/hub`). */
+export function getHubDataDir(): string {
+  const raw = process.env.HUB_DATA_DIR?.trim();
+  return path.resolve(/*turbopackIgnore: true*/ raw || path.join(/*turbopackIgnore: true*/ getDataDir(), 'hub'));
+}
+
+/** Fixed code for joining (HUB_PAIRING_CODE), in capital letters; null: not set, each start makes a new one. */
+export function getHubPairingCode(): string | null {
+  const code = process.env.HUB_PAIRING_CODE?.replace(/[\s-]/g, '').toUpperCase();
+  if (!code) return null;
+  if (!/^[A-Z0-9]{6,32}$/.test(code)) throw new ConfigError('HUB_PAIRING_CODE must be 6 to 32 letters and digits.');
+  return code;
+}
+
+/** Origins of the online ClickTrack pages that may hand over a service (HUB_HANDOVER_ORIGINS); empty: none. */
+export function getHubHandoverOrigins(): string[] {
+  const entries = (process.env.HUB_HANDOVER_ORIGINS ?? '').split(',').map((entry) => entry.trim());
+  return entries.filter(Boolean).map((entry) => {
+    const url = URL.canParse(entry) ? new URL(entry) : null;
+    if (!url || !/^https?:$/.test(url.protocol) || url.pathname !== '/' || url.search || url.hash || url.username)
+      throw new ConfigError('HUB_HANDOVER_ORIGINS must list origins like https://click.example.org, with commas.');
+    return url.origin;
+  });
+}
+
 // --- sign-in branding ------------------------------------------------------------------
 // CHURCH_NAME is named as in the sibling app EventSongDownloaderJs, so both are configured alike; CHURCH_BRANDING
 // is ClickTrack's own switch for the church name next to the ChurchTools mark.
 
 export interface BrandingConfig {
-  /** ChurchTools base URL without trailing slash. */
+  /** ChurchTools base URL without trailing slash; empty in hub mode. */
   churchToolsUrl: string;
   churchToolsOrigin: string;
   /** false when CHURCH_BRANDING=off: no church name, and ChurchTools is not asked for one. */
@@ -70,10 +103,10 @@ function readSwitch(name: string, value: string | undefined, fallback: boolean):
 
 /**
  * Reads the sign-in branding variables from `env` (does not require SESSION_SECRET). Throws ConfigError if
- * CHURCHTOOLS_URL or CHURCH_BRANDING are invalid.
+ * CHURCHTOOLS_URL (not needed in hub mode) or CHURCH_BRANDING are invalid.
  */
 export function parseBrandingConfig(env: Record<string, string | undefined>): BrandingConfig {
-  const { url, origin } = readChurchToolsUrl(env.CHURCHTOOLS_URL);
+  const { url, origin } = isHubMode(env) ? { url: '', origin: '' } : readChurchToolsUrl(env.CHURCHTOOLS_URL);
   const churchIdentity = readSwitch('CHURCH_BRANDING', env.CHURCH_BRANDING, true);
   const churchName = env.CHURCH_NAME?.trim().slice(0, 200) || undefined;
   return { churchToolsUrl: url, churchToolsOrigin: origin, churchIdentity, churchName };
@@ -128,13 +161,14 @@ export function hasEventSong(): boolean {
 /** Folder of the SQLite track store (DATA_DIR, default ./data). Read lazily on each call. */
 export function getDataDir(): string {
   const raw = process.env.DATA_DIR?.trim();
-  return path.resolve(/*turbopackIgnore: true*/ raw || path.join(process.cwd(), 'data'));
+  return path.resolve(/*turbopackIgnore: true*/ raw || path.join(/*turbopackIgnore: true*/ process.cwd(), 'data'));
 }
 
 /** Reads and validates the environment on first use (never at import/build time). */
 export function getConfig(): AppConfig {
   if (cached) return cached;
-  const { url, origin } = readChurchToolsUrl(process.env.CHURCHTOOLS_URL);
+  const hub = isHubMode();
+  const { url, origin } = hub ? { url: '', origin: '' } : readChurchToolsUrl(process.env.CHURCHTOOLS_URL);
   const sessionSecret = process.env.SESSION_SECRET ?? '';
   if (sessionSecret.length < 32)
     throw new ConfigError('Environment variable SESSION_SECRET is required and must be at least 32 characters long.');
@@ -142,7 +176,8 @@ export function getConfig(): AppConfig {
     churchToolsUrl: url,
     churchToolsOrigin: origin,
     sessionSecret,
-    cookieSecure: process.env.COOKIE_SECURE?.trim().toLowerCase() !== 'false',
+    // the hub is reached over plain http
+    cookieSecure: !hub && process.env.COOKIE_SECURE?.trim().toLowerCase() !== 'false',
     // A musician signs in at home and must still be signed in on Sunday: default 30 days.
     sessionTtlSeconds: Math.round(positive('SESSION_TTL_DAYS', 30) * 24 * 3600),
     sessionTtlShortSeconds: Math.round(positive('SESSION_TTL_HOURS_SHORT', 12) * 3600),

@@ -19,8 +19,11 @@ export function parseHubAddress(text: string): string | null {
   }
 }
 
-/** blocked: the person or the browser does not let this page reach programs on the computer. */
-export type HubState = 'checking' | 'connected' | 'unprepared' | 'unreachable' | 'blocked';
+/**
+ * blocked: the person or the browser does not let this page reach programs on the computer. complete, noTracks:
+ * connected, and the click tracks of the service are, or are not, on this computer for the drummer's phone.
+ */
+export type HubState = 'checking' | 'connected' | 'complete' | 'noTracks' | 'unprepared' | 'unreachable' | 'blocked';
 
 /** What the hub's answer to GET /api/hub/status says about a service. */
 export function hubStateOf(body: unknown, eventId: number): HubState {
@@ -28,3 +31,13 @@ export function hubStateOf(body: unknown, eventId: number): HubState {
   if (ok !== true || !Array.isArray(events)) return 'unreachable'; // something else answers there
   return events.includes(eventId) ? 'connected' : 'unprepared';
 }
+
+/** Where ClickTrack in hub mode runs on this computer, as the same answer says; null: nowhere. */
+export function clickTrackOf(body: unknown): string | null {
+  const { ok, clickTrack } = (typeof body === 'object' && body !== null ? body : {}) as Record<string, unknown>;
+  return ok === true && typeof clickTrack === 'string' ? parseHubAddress(clickTrack) : null;
+}
+
+/** `handedOver`: whether the service is in that ClickTrack; undefined: there is none, or it is not known yet. */
+export const withTracks = (state: HubState, handedOver: boolean | undefined): HubState =>
+  state !== 'connected' || handedOver === undefined ? state : handedOver ? 'complete' : 'noTracks';

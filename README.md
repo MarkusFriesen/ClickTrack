@@ -92,6 +92,18 @@ When EventSong runs as an offline hub on the computer that plays the click, ente
 - The top bar shows "Hub connected", "Hub not reachable", "Service not on the hub" (prepare it in EventSong) or "Hub blocked" (permission refused). It is checked every 30 seconds and when a cue does not arrive.
 - Cues go out one at a time and in order (`src/lib/page-cue-queue.ts`). While the hub does not answer, only the latest one waits.
 
+## The drummer's phone without internet
+
+In a church with Wi-Fi but no internet, the drummer's phone plays the click and has full control (play, stop, songs, sections, tempo), and the iPads and the projector follow. The installed ClickTrack comes over https, and a browser does not let such a page call a computer on the Wi-Fi. So the computer that runs the EventSong hub also runs this app, in **hub mode**, and the phone opens it there over plain http.
+
+1. **Start it** on the computer with `HUB_MODE=offline`, its own `PORT` (EventSong has 3000), `HOSTNAME=0.0.0.0`, `SESSION_SECRET`, `HUB_HANDOVER_ORIGINS=<origin of the online ClickTrack>`, and `EVENTSONG_URL=http://localhost:3000` with `EVENTSONG_CUE_SECRET`. The firewall must let the port in. There is no ChurchTools and no signing in.
+2. **Hand the service over** while the computer has internet: open the online ClickTrack in Chrome or Edge on this computer, with the "Local EventSong hub" set (see above), and open the service. The page then gives its songs, tracks and texts to `<ClickTrack in hub mode>/api/hub/setlist/<event>`; the EventSong hub names that address (`clickTrack` in `GET /api/hub/status`; only an address of this computer counts). The top bar says "Hub and click tracks ready". Every new copy of the service is handed over again; one that did not arrive is tried again every 30 seconds.
+3. **Join with the phone**: `http://<address of the computer>:<port>/join?code=<code>`, best as the QR code on EventSong's hub page. The code is in the server's log, too. Turning the pages in EventSong is on for a phone that has joined (stage menu).
+
+- **Who may do what**: a browser on the computer itself needs no code. Any other device must have joined (20 wrong codes in ten minutes block it for a while). Services are only taken from this computer and from a page of `HUB_HANDOVER_ORIGINS`. The connection itself tells who asks, so do not put a reverse proxy in front.
+- **Nothing is saved for the song**: there is no editor and no recorder. Tempo, 8th notes, accents and count-in changed on the phone stay on that phone.
+- **What a phone loses over plain http**: the app is not stored on the phone (the page needs the computer when it opens or reloads; what is open plays on), it cannot be installed, and the screen is not kept awake. Set the phone's automatic lock to "never" for the service.
+
 ## Beamer display
 
 On a computer with a projector as a second, *extended* screen (Chrome or Edge), the congregation sees the words of the current verse or chorus, and the stage stays on the main screen. It works without network once the service was opened online.
@@ -107,7 +119,7 @@ On a computer with a projector as a second, *extended* screen (Chrome or Edge), 
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
-| `CHURCHTOOLS_URL` | yes | – | Base URL of the ChurchTools instance, no trailing slash |
+| `CHURCHTOOLS_URL` | yes, except in hub mode | – | Base URL of the ChurchTools instance, no trailing slash |
 | `SESSION_SECRET` | yes | – | At least 32 characters; encrypts the session cookie |
 | `COOKIE_SECURE` | no | `true` | Set `false` only for plain-http local testing |
 | `SESSION_TTL_DAYS` | no | `30` | Sign-in lifetime with "Stay signed in" |
@@ -116,6 +128,10 @@ On a computer with a projector as a second, *extended* screen (Chrome or Edge), 
 | `CHURCH_BRANDING` | no | `on` | `off` hides the church name and its ChurchTools mark on the sign-in screen; ChurchTools is then not asked for the name |
 | `EVENTSONG_URL` | no | – | Address of EventSong as this server reaches it, for [turning its pages](#turning-pages-in-eventsong). Only together with the next one |
 | `EVENTSONG_CUE_SECRET` | no | – | At least 32 characters, the same value as `CLICKTRACK_CUE_SECRET` in EventSong |
+| `HUB_MODE` | no | – | `offline`: [hub mode](#the-drummers-phone-without-internet), without ChurchTools and over plain http. `CHURCHTOOLS_URL` is then not needed |
+| `HUB_HANDOVER_ORIGINS` | no | – | Hub mode: origins of the online ClickTrack that may hand services over, separated by commas |
+| `HUB_PAIRING_CODE` | no | random | Hub mode: fixed code with which phones join, 6 to 32 letters and digits |
+| `HUB_DATA_DIR` | no | `<DATA_DIR>/hub` | Hub mode: folder of the services handed over, one file per event |
 | `DATA_DIR` | no | `./data` (Docker: `/data`) | Folder of the SQLite track store |
 | `PORT` | no | `3000` | Port inside the container; docker compose publishes the same port and the health check uses it |
 
@@ -231,6 +247,7 @@ src/
     audio/audio-output.ts   getting and keeping the phone's sound (recover.ts: the steps)
     audio/voices.ts         built-in voice and own recordings
     generate/               lyrics (.sng / text) parsing, transcript parsing, alignment, bar counts (+ tests)
+    server/hub/             hub mode: who asks, joining, the services handed over
     client/                 API client, IndexedDB, offline copies, player hooks (wake lock)
     server/                 config, session, ChurchTools client, songs/setlist, SQLite store
     messages/en, de         interface text

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '@/lib/client/api';
+import { useHubMode } from '@/lib/client/hubMode';
 import { getEngine } from '@/lib/client/usePlayer';
 import { useUserPref } from '@/lib/client/userPrefs';
 import { cueSender, fateOf } from '@/lib/page-cue-queue';
@@ -49,7 +50,10 @@ export function usePageCues(
   hub: EventSongHub,
 ) {
   const available = useAvailable(online);
-  const [on, setOn] = useUserPref('pageCues', false);
+  const onHub = useHubMode();
+  const [chosen, setOn] = useUserPref<boolean | null>('pageCues', null);
+  // a phone joins a hub to lead
+  const on = chosen ?? onHub;
   const [tracker] = useState(() => new CueTracker());
   const { live, index, queued } = player;
   const send = hub.send ?? sendToServer;

@@ -12,6 +12,8 @@ export interface MeResponse {
   user: SessionUser;
   /** The server is set up to turn pages in EventSong. */
   eventSong: boolean;
+  /** The server runs in hub mode (HUB_MODE=offline). */
+  hub?: true;
 }
 
 /** null = signed out, undefined = not known yet (or offline). */

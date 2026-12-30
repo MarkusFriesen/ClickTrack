@@ -9,6 +9,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** The server runs in hub mode (said by GET /api/auth/me). */
+    readonly hub = false,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -52,7 +54,8 @@ async function request<T>(
     if (!res.ok) {
       const error =
         body && typeof body === 'object' && 'error' in body && typeof body.error === 'string' ? body.error : '';
-      throw new ApiError(res.status, error || `HTTP ${res.status}`);
+      const hub = !!body && typeof body === 'object' && 'hub' in body && body.hub === true;
+      throw new ApiError(res.status, error || `HTTP ${res.status}`, hub);
     }
     return body as T;
   } finally {
