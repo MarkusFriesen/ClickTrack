@@ -24,8 +24,8 @@ export function useSetlist(route: Route, onApiError: (err: unknown) => void) {
   /** Loads the setlist from ChurchTools (and saves it for offline use); falls back to the saved copy. */
   const load = useCallback(
     async (id: number, preferNetwork = true) => {
-      const saved = await loadSavedSetlist(id).catch(() => undefined);
       setState('loading');
+      const saved = await loadSavedSetlist(id).catch(() => undefined);
       if (saved) setSetlist(saved);
       if (!preferNetwork && saved) {
         setState('idle');

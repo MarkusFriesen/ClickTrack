@@ -11,6 +11,7 @@ import { Stage } from '@/components/stage/Stage';
 import { setDeletedTrack, useDeletedTrack } from '@/lib/client/deletedTrack';
 import { useHubMode } from '@/lib/client/hubMode';
 import { go, hubRoute } from '@/lib/routes';
+import type { SessionUser } from '@/lib/types';
 import { EditNotAllowed } from './EditNotAllowed';
 import { SavedSong } from './SavedSong';
 import { Tour } from './Tour';
@@ -33,6 +34,11 @@ export function Router() {
   // signed in or out, or offline
   useSplash(user !== undefined || !online || route.name === 'free');
 
+  const signIn = (signedIn: SessionUser) => {
+    session.signIn(signedIn);
+    // the service in the address was asked for before, in vain
+    if ('id' in route && !setlist) void load(route.id);
+  };
   const signOut = async () => {
     setDeletedTrack(null);
     await session.signOut();
@@ -44,7 +50,7 @@ export function Router() {
     route.name === 'free' ||
     route.name === 'savedRecord' ||
     ((route.name === 'event' || route.name === 'record') && setlist !== null);
-  if (user === null && !worksSignedOut) return <Login onSignedIn={session.signIn} />;
+  if (user === null && !worksSignedOut) return <Login onSignedIn={signIn} />;
 
   const mayEdit = !('index' in route) || setlist?.songs[route.index]?.canEdit !== false;
   if (!mayEdit) return <EditNotAllowed back={`#/e/${route.id}`} />;
