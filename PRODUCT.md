@@ -12,7 +12,7 @@ Next.js (App Router) with server route handlers, the same approach as `EventSong
 
 ## Users
 
-- **Primary: musicians of a church worship team** (drummer, band leader, singers with in-ear monitors) who play along to a click track with spoken cues during rehearsal and during the Sunday service. They use a phone on a music stand or the floor, often with one hand, under stage light, and need to start a song and move to the next one in seconds.
+- **Primary: musicians of a church worship team** (the Music Director, whose phone runs the click, and the band and singers with in-ear monitors) who play along to a click track with spoken cues during rehearsal and during the Sunday service. They use a phone on a music stand or the floor, often with one hand, under stage light, and need to start a song and move to the next one in seconds.
 - **Secondary: whoever prepares the setlist** (often the same band leader) who creates or corrects a song's track before the week's rehearsal: tempo, meter and the section list with bar counts.
 
 ## Product Purpose

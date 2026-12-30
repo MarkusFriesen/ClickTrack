@@ -26,10 +26,10 @@
 
 ---
 
-A self-hosted web app that puts itself in front of your church's ChurchTools instance. The drummer opens the
-next service on a phone and gets exactly the songs on its agenda, in order, each with its tempo, a spoken
-count-in and spoken cues for the sections. Everyone logs in with their own ChurchTools account, so the app
-stores **no passwords and no API keys**.
+A self-hosted web app that puts itself in front of your church's ChurchTools instance. The Music
+Director opens the next service on a phone and gets exactly the songs on its agenda, in order, each with its
+tempo, a spoken count-in and spoken cues for the sections. Everyone logs in with their own ChurchTools
+account, so the app stores **no passwords and no API keys**.
 
 A track is data, not audio: tempo, time signature and the sections with their length in bars. The browser
 makes the click from that while it plays, so nobody needs an audio file for each song.
@@ -86,9 +86,10 @@ On a computer with a second screen, the app shows the text of the section being 
 
 ### 📡 Offline hub: no internet at church
 
-A Windows or Mac computer at church runs ClickTrack and EventSong without internet. The drummer's phone
-plays the click from there, and the sheets and the slides in FreeShow follow. **Songs Hub** installs both on
-that computer; its installers come with the
+A Windows or Mac computer at church runs ClickTrack and EventSong without internet. The Music Director's
+phone plays the click from there, and the sheets and the slides in FreeShow follow. **Songs Hub** installs
+both on that computer; "Download for offline" there saves the chord sheets and the click tracks of a service in
+one go. Its installers come with the
 [releases of EventSong](https://github.com/MarkusFriesen/EventSong/releases), and
 the folder `architecture` in [its repository](https://github.com/MarkusFriesen/EventSong)
 shows in one drawing how server, computer and phones work together.

@@ -15,7 +15,7 @@ const CONNECTED: HubState[] = ['connected', 'complete', 'noTracks'];
 
 /**
  * The EventSong hub on this computer: its address (a setting of the device), how it is, and the way to send cues. Where
- * the hub names a ClickTrack for the drummer's phone, that gets the service.
+ * the hub names a ClickTrack for the Music Director's phone, that gets the service.
  */
 export function useEventSongHub(setlist: SavedSetlist | null, songs: SetlistSong[]) {
   const eventId = setlist?.event.id ?? null;

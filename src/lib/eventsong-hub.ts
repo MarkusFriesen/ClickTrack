@@ -21,7 +21,7 @@ export function parseHubAddress(text: string): string | null {
 
 /**
  * blocked: the person or the browser does not let this page reach programs on the computer. complete, noTracks:
- * connected, and the click tracks of the service are, or are not, on this computer for the drummer's phone.
+ * connected, and the click tracks of the service are, or are not, on this computer for the Music Director's phone.
  */
 export type HubState = 'checking' | 'connected' | 'complete' | 'noTracks' | 'unprepared' | 'unreachable' | 'blocked';
 
