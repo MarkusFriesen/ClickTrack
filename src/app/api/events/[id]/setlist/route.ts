@@ -4,7 +4,7 @@ import { isHubMode } from '@/lib/server/config';
 import { HttpError, json } from '@/lib/server/http';
 import { withHubUser } from '@/lib/server/hub/access';
 import { readHubSetlist } from '@/lib/server/hub/setlists';
-import { loadSetlist, toCtEvent } from '@/lib/server/songs';
+import { loadEventSetlist } from '@/lib/server/songs';
 import { parseEventId } from '@/lib/server/validation';
 
 export const runtime = 'nodejs';
@@ -19,15 +19,7 @@ export async function GET(_request: Request, ctx: { params: Promise<{ id: string
       if (!setlist) throw new HttpError(404, 'This event has not been handed over');
       return json<Setlist>(setlist);
     });
-  return withChurchTools(async ({ client, jar }) => {
-    const eventId = parseEventId(id);
-    const [event, songs] = await Promise.all([
-      client
-        .get<Record<string, unknown>>(`/events/${eventId}`)
-        .then(toCtEvent)
-        .catch(() => ({ id: eventId, name: '', startDate: '', endDate: '' })),
-      loadSetlist(client, jar, eventId),
-    ]);
-    return json<Setlist>({ event, songs, fetchedAt: new Date().toISOString() });
-  });
+  return withChurchTools(async ({ client, jar }) =>
+    json<Setlist>(await loadEventSetlist(client, jar, parseEventId(id))),
+  );
 }

@@ -1,4 +1,4 @@
-// Limits wrong codes, so that the pairing code cannot be guessed by trying. Kept in this process's memory.
+// Limits wrong codes and refused sessions, so that they cannot be guessed by trying. Kept in this process's memory.
 
 import { HttpError } from './http';
 import { hubLimits } from './hub/limits';
@@ -35,4 +35,12 @@ export function beginAttempt(key: string, max: number): () => void {
   return () => {
     entry.count--;
   };
+}
+
+/**
+ * The address a request came from: the last one in `X-Forwarded-For`, which the reverse proxy in front of the app has
+ * added itself. The ones before it are sent by the client and can be made up. Not for hub mode, see hub/peer.ts.
+ */
+export function clientAddress(request: Request): string {
+  return request.headers.get('x-forwarded-for')?.split(',').pop()?.trim() || 'unknown';
 }

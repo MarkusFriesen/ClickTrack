@@ -4,7 +4,7 @@
 
 import type { ChurchToolsClient } from '@churchtools/churchtools-client';
 import type { CookieJar } from 'tough-cookie';
-import type { CtEvent, SetlistSong, SongDetail, TrackSource } from '@/lib/types';
+import type { CtEvent, Setlist, SetlistSong, SongDetail, TrackSource } from '@/lib/types';
 import { isMeterName, type MeterName, type Track } from '@/lib/track';
 import {
   categoryIdOf,
@@ -170,6 +170,18 @@ export async function loadSetlist(client: ChurchToolsClient, jar: CookieJar, eve
     };
   };
   return Promise.all(items.map(toSetlistSong));
+}
+
+/** The event with its agenda songs in order, each with its track (saved, seeded from ChurchTools, or none). */
+export async function loadEventSetlist(client: ChurchToolsClient, jar: CookieJar, eventId: number): Promise<Setlist> {
+  const [event, songs] = await Promise.all([
+    client
+      .get<Raw>(`/events/${eventId}`)
+      .then(toCtEvent)
+      .catch(() => ({ id: eventId, name: '', startDate: '', endDate: '' })),
+    loadSetlist(client, jar, eventId),
+  ]);
+  return { event, songs, fetchedAt: new Date().toISOString() };
 }
 
 /** Reads the song from ChurchTools; doubles as the visibility check (ChurchTools answers 403/404 otherwise). */

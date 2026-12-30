@@ -290,6 +290,8 @@ export const appConfig = {
     },
     /** Page cues for EventSong (src/lib/server/page-cue.ts). */
     pageCue: pageCueLimits,
+    /** Sessions EventSong's server hands over (handed-login.ts). maxFailed: refused, per address in ten minutes. */
+    handedLogin: { maxJsonBytes: 16 * 1024, maxCookieChars: 8 * 1024, maxCookies: 30, maxFailed: 30 },
     /** Longest user name or password accepted at sign-in. Unit: characters. */
     maxLoginFieldLength: 200,
   },
