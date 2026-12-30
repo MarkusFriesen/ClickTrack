@@ -9,6 +9,7 @@ import { SongCountIn } from '@/components/settings/SongCountIn';
 import { VoiceGroup } from '@/components/settings/VoiceGroup';
 import { IconEdit, IconRecord, IconRefresh, IconList, IconMetronome, IconSignOut } from '@/components/shared/Icons';
 import { Sheet } from '@/components/shared/Sheet';
+import { TourButton } from '@/components/shared/TourButton';
 import type { CountIn } from '@/lib/audio/types';
 import type { PlayerSettings } from '@/lib/client/usePlayer';
 import { useI18n } from '@/lib/i18n';
@@ -51,7 +52,6 @@ export function StageMenu({
         <div className="group">
           <span className="group-label">{t('countIn_song_title', { title: song.title })}</span>
           <SongCountIn value={song.countIn} fallback={settings.countIn} onChange={onSongCountIn} />
-          <p className="hint">{t('countIn_song_hint')}</p>
         </div>
       )}
       <SettingsGroup settings={settings} updateSettings={updateSettings} forAllSongs />
@@ -92,6 +92,7 @@ export function StageMenu({
           <IconMetronome />
           {t('free_title')}
         </button>
+        <TourButton onStart={onClose} />
       </div>
       <VoiceGroup />
       <LanguageGroup />

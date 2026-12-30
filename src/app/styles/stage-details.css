@@ -43,6 +43,23 @@
 .strip.strip-none {
   border: 1.5px dashed var(--groove-strong); border-radius: var(--r-small); display: grid; place-items: center;
   color: var(--enamel-faint); font: 600 14px var(--font-plate); }
+/* a click without sections: the empty strip is where its track is made */
+.strip.strip-add {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% - 2 * var(--gutter));
+  color: var(--enamel); font: 600 16px var(--font-text);
+}
+.strip.strip-add:active { background: var(--board); }
+/* the same in the setlist: the button lies on the row's second line, beside the row's own button, not in it */
+.song-line { position: relative; }
+.song-line .song-row { min-height: 76px; }
+.track-room { display: block; height: 38px; }
+.track-btn {
+  position: absolute; left: 48px; bottom: 7px; display: inline-flex; align-items: center; gap: 6px;
+  height: 34px; padding: 0 12px 0 8px; border-radius: var(--r-small); border: 1.5px solid var(--groove-strong);
+  color: var(--enamel); font-weight: 600; font-size: 14px;
+}
+.track-btn::after { content: ''; position: absolute; inset: -5px; }
+.track-btn:active { background: var(--board-raised); }
 /* per-song switches in the top bar: enamel when on */
 .switch-btn { color: var(--enamel-dim); }
 .switch-btn[aria-pressed='true'] { background: var(--enamel); color: var(--ink); }

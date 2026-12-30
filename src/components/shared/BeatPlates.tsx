@@ -53,7 +53,6 @@ export function BeatPlates({
         className={cls}
         onClick={() => onToggle(toggleClick(clicks, m, i * g.ticksPerPulse))}
         aria-label={t('click_plate', { beat: i + 1, level: t(`click_${level}`) })}
-        title={t('click_plate_title')}
       >
         {body}
       </button>

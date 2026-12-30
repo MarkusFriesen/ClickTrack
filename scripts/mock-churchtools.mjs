@@ -3,7 +3,9 @@
 // Lyrics are placeholder text, not real song lyrics.
 //
 //   node scripts/mock-churchtools.mjs            -> http://localhost:4000
-//   users: demo/demo, totp/totp (code 123456), viewer/viewer (may see songs but not upload files, so no track editing)
+//   users: demo/demo, totp/totp (code 123456), viewer/viewer (may see songs but not upload files, so no track editing),
+//          editor/editor (may edit only one of two song categories: tracks, but not the backup),
+//          admin/admin (administrator without the right to edit songs: the backup, but no track editing)
 
 import http from 'node:http';
 import crypto from 'node:crypto';
@@ -17,11 +19,15 @@ const USERS = {
   demo: { password: 'demo', personId: 1 },
   totp: { password: 'totp', personId: 2, totp: true },
   viewer: { password: 'viewer', personId: 3 },
+  editor: { password: 'editor', personId: 4 },
+  admin: { password: 'admin', personId: 5 },
 };
 const PERSONS = {
   1: { id: 1, firstName: 'Dana', lastName: 'Demo' },
   2: { id: 2, firstName: 'Toni', lastName: 'Totp' },
   3: { id: 3, firstName: 'Vera', lastName: 'Viewer' },
+  4: { id: 4, firstName: 'Edda', lastName: 'Editor' },
+  5: { id: 5, firstName: 'Ada', lastName: 'Admin' },
 };
 const sessions = new Map();
 
@@ -97,10 +103,11 @@ http
     if (path === '/api/whoami') return send(res, 200, { data: s?.ok ? PERSONS[s.personId] : { id: -1 } });
     if (path === '/api/permissions/global') {
       const songs = {
-        'view songcategory': s?.ok ? [1] : [],
-        'edit songcategory': s?.ok && s.personId !== 3 ? [1] : [],
+        'view songcategory': s?.ok ? [1, 2] : [],
+        'edit songcategory': (s?.ok && { 1: [1, 2], 2: [1, 2], 4: [1] }[s.personId]) || [],
       };
-      return send(res, 200, { data: { churchservice: songs } });
+      const core = { 'administer settings': Boolean(s?.ok) && s.personId === 5 };
+      return send(res, 200, { data: { churchcore: core, churchservice: songs } });
     }
     if (!s?.ok) return send(res, 401, { message: 'Session expired!' });
     if (path === '/api/events') {
@@ -134,6 +141,19 @@ http
     if (m) {
       const e = EVENT_BY_ID.get(Number(m[1]));
       return e ? send(res, 200, { data: e }) : send(res, 404, { message: 'Event not found' });
+    }
+    if (path === '/api/songs') {
+      const ids = url.searchParams.getAll('ids[]').map(Number);
+      const limit = Number(url.searchParams.get('limit')) || 10;
+      const start = ((Number(url.searchParams.get('page')) || 1) - 1) * limit;
+      const songs = [...SONG_BY_ID.values()].filter((song) => !ids.length || ids.includes(song.id));
+      return send(res, 200, {
+        data: songs.slice(start, start + limit).map(songJson),
+        meta: {
+          count: songs.length,
+          pagination: { total: songs.length, limit, lastPage: Math.ceil(songs.length / limit) },
+        },
+      });
     }
     m = path.match(/^\/api\/songs\/(\d+)$/);
     if (m) {

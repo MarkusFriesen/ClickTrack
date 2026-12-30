@@ -1,5 +1,6 @@
 'use client';
 
+import { IconPlus } from '@/components/shared/Icons';
 import { Slot } from '@/components/shared/Slot';
 import type { Frame } from '@/lib/audio/types';
 import { useI18n } from '@/lib/i18n';
@@ -20,6 +21,7 @@ export function NowPlaying({
   bpmChanged,
   onBpm,
   slideBpm,
+  onTrack,
 }: {
   song?: SetlistSong;
   curIndex: number;
@@ -32,6 +34,8 @@ export function NowPlaying({
   onBpm?: (bpm: number | null) => void;
   /** The tempo being set by a slide across the beat plates right now (null: no slide). */
   slideBpm: number | null;
+  /** Opens the editor, where a song without a track gets one. */
+  onTrack?: () => void;
 }) {
   const { t, section } = useI18n();
   const track = song?.track;
@@ -39,14 +43,16 @@ export function NowPlaying({
     return (
       <>
         <div className="now">
-          <h1 className="small">{t('noTrack')}</h1>
-          <div className="where" />
+          {onTrack ? (
+            <button className="btn primary" onClick={onTrack}>
+              <IconPlus size={20} />
+              {t('track_add')}
+            </button>
+          ) : (
+            <h1 className="small">{t('noTrack')}</h1>
+          )}
         </div>
-        <div className="next">
-          <p>
-            <span className="rest dim">{t(song?.canEdit === false ? 'noTrack_sub_view' : 'noTrack_sub')}</span>
-          </p>
-        </div>
+        <div className="next" />
       </>
     );
   }

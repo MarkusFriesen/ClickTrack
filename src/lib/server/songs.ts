@@ -256,8 +256,9 @@ export async function loadSongDetail(
   songId: number,
   arrangementId: number,
 ): Promise<SongDetail> {
-  const song = await fetchSong(client, songId);
-  const arr = song.arrangements.find((a) => a.id === arrangementId) ?? song.arrangements[0];
+  const [song, editable] = await Promise.all([fetchSong(client, songId), loadEditableCategoriesForDisplay(client)]);
+  const own = song.arrangements.find((a) => a.id === arrangementId);
+  const arr = own ?? song.arrangements[0];
   const lyrics = await loadLyrics(jar, song, arr);
   return {
     songId,
@@ -271,6 +272,7 @@ export async function loadSongDetail(
     lyrics: lyrics.blocks?.map((b) => ({ label: b.label, lines: b.lines })) ?? null,
     lyricsSource: lyrics.file,
     lyricsStatus: lyrics.status,
+    canEdit: own !== undefined && mayOfferEditing(editable, song.categoryId),
     ...resolveTrack(getTrack(songId, arrangementId), arrangementId, arr),
     ...getSongOptions(songId, arrangementId),
   };

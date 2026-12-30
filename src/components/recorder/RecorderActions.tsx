@@ -17,7 +17,6 @@ export function RecorderActions({
   const { t } = useI18n();
   return (
     <div className="rec-actions">
-      {hasResult && <p className="hint">{t('rec_kept')}</p>}
       {hasResult && (
         <button className="btn primary" onClick={onReview}>
           {t('rec_review')}

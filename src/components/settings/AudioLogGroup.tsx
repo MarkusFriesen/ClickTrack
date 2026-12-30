@@ -24,7 +24,6 @@ export function AudioLogGroup() {
   return (
     <div className="group">
       <span className="group-label">{t('audio_log')}</span>
-      <p className="hint">{t('audio_log_hint')}</p>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button
           className="btn small"

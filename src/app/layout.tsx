@@ -4,6 +4,7 @@ import '@fontsource/barlow/500.css';
 import '@fontsource/barlow/600.css';
 import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/barlow-condensed/700.css';
+import 'driver.js/dist/driver.css';
 import './globals.css';
 import { Splash } from '@/components/app/Splash';
 import startup from '@/lib/startup-images.json';

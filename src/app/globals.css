@@ -11,4 +11,6 @@
 @import './styles/recorder.css';          /* recording sections live */
 @import './styles/event-filter.css';      /* the filter of the services list */
 @import './styles/section-changes.css';   /* time and tempo changes inside a song: editor rows, section sheet, stage */
+@import './styles/backup.css';            /* all clicktracks and their backup */
 @import './styles/tempo-slide.css';       /* the beat plates as a tempo slider */
+@import './styles/tour.css';              /* the guided tour */

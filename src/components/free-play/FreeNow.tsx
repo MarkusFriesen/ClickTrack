@@ -6,7 +6,7 @@ import type { FreeClickState } from './useFreeClick';
 /** The current section with its bar (or the count-in), and the section cued next. */
 export function FreeNow({ click }: { click: FreeClickState }) {
   const { t, section } = useI18n();
-  const { live, kind, cued, playing } = click;
+  const { live, kind, cued } = click;
   return (
     <>
       <div className="now">
@@ -17,15 +17,13 @@ export function FreeNow({ click }: { click: FreeClickState }) {
         </div>
       </div>
       <p className="next">
-        {cued ? (
+        {cued && (
           <>
             <span className="br">[</span>
             <b>{section(cued)}</b>
             <span>{t('cue_jump')}</span>
             <span className="br">]</span>
           </>
-        ) : (
-          <span>{playing ? t('free_cueHint') : t('free_startHint')}</span>
         )}
       </p>
     </>

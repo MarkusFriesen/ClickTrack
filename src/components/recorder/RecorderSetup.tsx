@@ -11,7 +11,7 @@ export function RecorderSetup({ recorder }: { recorder: RecorderState }) {
   return (
     <>
       <TempoControls bpm={recorder.bpm} setBpm={recorder.setBpm} />
-      <div className="rec-mode">
+      <div className="rec-mode" data-tour="rec-mode">
         <Segmented<StartMode>
           label={t('rec_start_label')}
           value={recorder.mode}

@@ -21,7 +21,6 @@ export function SavedServices() {
           <EventRow key={s.event.id} event={s.event} songs={s.songs.length} saved />
         ))}
       </nav>
-      <p className="hint">{t('login_saved_hint')}</p>
     </div>
   );
 }

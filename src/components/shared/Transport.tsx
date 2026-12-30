@@ -26,7 +26,7 @@ export function Transport({
   return (
     <div className="transport-wrap">
       <div className="rail" />
-      <div className="transport">
+      <div className="transport" data-tour="play">
         {onPrev && (
           <button className="tbtn" onClick={onPrev} disabled={prevDisabled} aria-label={t('prevSong')}>
             <IconPrev size={28} />

@@ -45,7 +45,7 @@ export function SectionTable({
             </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody data-tour="rows">
           {rows.map((_, i) => (
             <SectionRow
               key={i}

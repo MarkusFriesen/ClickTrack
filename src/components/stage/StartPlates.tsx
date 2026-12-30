@@ -1,7 +1,6 @@
 'use client';
 
 import { Slot } from '@/components/shared/Slot';
-import { useI18n } from '@/lib/i18n';
 import { type Track, durationSeconds, formatDuration, sectionBpm, sectionMeter } from '@/lib/track';
 import type { SetlistSong } from '@/lib/types';
 import { BpmPlate } from './BpmPlate';
@@ -28,22 +27,21 @@ export function StartPlates({
   bpmChanged: boolean;
   onBpm?: (bpm: number | null) => void;
 }) {
-  const { t } = useI18n();
   const bpm = Math.round(sectionBpm(track, curIndex)),
     meter = sectionMeter(track, curIndex);
   const savedKey = savedTrack ? Math.round(sectionBpm(savedTrack, curIndex)) : '';
   return (
     <>
       <small>
-        {track.sections.length ? formatDuration(durationSeconds(track)) : t('clickOnly')}
+        {track.sections.length > 0 && formatDuration(durationSeconds(track))}
         {bpmChanged && savedBpm !== undefined && onBpm && (
           <>
-            {' '}
-            · <BpmReset savedBpm={savedBpm} onReset={() => onBpm(null)} />
+            {track.sections.length > 0 && ' · '}
+            <BpmReset savedBpm={savedBpm} onReset={() => onBpm(null)} />
           </>
         )}
       </small>
-      <span className="where-plates">
+      <span className="where-plates" data-tour="tempo">
         <Slot value={`${song.songId}-bpm-${savedKey}`}>
           {onBpm ? (
             <BpmPlate

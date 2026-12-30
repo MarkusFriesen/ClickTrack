@@ -31,16 +31,13 @@ export function SettingsGroup({
           { value: 2, label: t('twoBars') },
         ]}
       />
-      <p className="hint">{t('countIn_hint')}</p>
       <Toggle label={t('voice')} checked={settings.voice} onChange={(v) => updateSettings({ voice: v })} />
       <Toggle label={t('cues')} checked={settings.cues} onChange={(v) => updateSettings({ cues: v })} />
-      {!settings.cues && <p className="hint">{t('cues_hint')}</p>}
       <Toggle
         label={t('slideTempo')}
         checked={settings.slideTempo}
         onChange={(v) => updateSettings({ slideTempo: v })}
       />
-      <p className="hint">{t(forAllSongs ? 'slideTempo_hint' : 'slideTempo_hint_free')}</p>
     </div>
   );
 }

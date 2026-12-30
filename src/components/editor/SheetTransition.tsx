@@ -15,15 +15,13 @@ export function SheetTransition({ track, index, onTrack }: SheetGroupProps) {
   const unit8 = countsEighths(sectionMeter(track, index));
   const nextUnit8 = countsEighths(sectionMeter(track, index + 1));
   const ramp = sectionRamp(track, index);
-  let result = '';
-  if (!to.same) {
-    result = ramp
+  const result =
+    !to.same && ramp
       ? plural(ramp.faster ? 'sh_result_faster' : 'sh_result_slower', ramp.bars, {
           from: Math.round(ramp.from),
           to: shown,
         })
-      : t('sh_result_jump', { bpm: shown });
-  }
+      : '';
   return (
     <div className="group" id={RAMP_GROUP_ID}>
       <div className="group-label">{t('sh_transition')}</div>

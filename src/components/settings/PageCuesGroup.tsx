@@ -9,7 +9,7 @@ export function PageCuesGroup({ on, onChange }: { on: boolean; onChange: (on: bo
   return (
     <div className="group">
       <Toggle label={t('pageCues')} checked={on} onChange={onChange} />
-      <p className="hint">{t('pageCues_hint')}</p>
+      {on && <p className="hint">{t('pageCues_hint')}</p>}
     </div>
   );
 }

@@ -22,7 +22,7 @@ export function SheetEnding({
   const { t, plural } = useI18n();
   const ramp = sectionRamp(track, index);
   const to = entered?.to ?? proposedEndTempo(track, index);
-  let result = t('sh_result_end_none');
+  let result = '';
   if (entered) {
     result = ramp
       ? plural(ramp.faster ? 'sh_result_faster' : 'sh_result_slower', ramp.bars, {

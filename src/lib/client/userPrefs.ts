@@ -8,30 +8,40 @@ import { getPref, setPref } from './offline';
 
 const LAST_USER = 'lastUser';
 let currentUser: number | null = null;
-let loaded = false;
+let recall: Promise<void> | null = null;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
+const prefKeyOf = (key: string, user: number | null) => `${key}:${user ?? 'anon'}`;
 
 /** Called when the server confirms who is signed in (null on an explicit sign-out). */
 export function setCurrentUser(id: number | null): void {
-  loaded = true;
+  recall = Promise.resolve();
   if (id === currentUser) return;
   currentUser = id;
   void setPref(LAST_USER, id);
   notify();
 }
 
+/** Finds out once who used this device last, unless the server has said so already. */
+function lastUser(): Promise<void> {
+  recall ??= getPref<number | null>(LAST_USER, null).then((id) => {
+    if (currentUser === null && id !== null) {
+      currentUser = id;
+      notify();
+    }
+  });
+  return recall;
+}
+
+/** The key of a person's own preference outside of components, and whether it is known who that person is. */
+export async function personalKey(key: string): Promise<{ key: string; known: boolean }> {
+  await lastUser();
+  return { key: prefKeyOf(key, currentUser), known: currentUser !== null };
+}
+
 function subscribe(cb: () => void): () => void {
   listeners.add(cb);
-  if (!loaded) {
-    loaded = true;
-    void getPref<number | null>(LAST_USER, null).then((id) => {
-      if (currentUser === null && id !== null) {
-        currentUser = id;
-        notify();
-      }
-    });
-  }
+  void lastUser();
   return () => {
     listeners.delete(cb);
   };
@@ -44,7 +54,7 @@ export function useUserPref<T>(key: string, fallback: T): readonly [T, (value: T
     () => currentUser,
     () => null,
   );
-  const prefKey = `${key}:${user ?? 'anon'}`;
+  const prefKey = prefKeyOf(key, user);
   const [state, setState] = useState<{ key: string; value: T }>({ key: prefKey, value: fallback });
   useEffect(() => {
     let cancelled = false;

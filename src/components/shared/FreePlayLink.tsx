@@ -8,12 +8,11 @@ import { IconMetronome } from './Icons';
 export function FreePlayLink({ marginTop }: { marginTop: number }) {
   const { t } = useI18n();
   return (
-    <div className="group" style={{ marginTop }}>
+    <div className="group" style={{ marginTop }} data-tour="free">
       <button className="menu-item" onClick={() => go('#/free')}>
         <IconMetronome />
         {t('free_title')}
       </button>
-      <p className="hint">{t('free_sub')}</p>
     </div>
   );
 }

@@ -94,6 +94,8 @@ export interface SongDetail {
    * ok: text loaded; missing: no .sng on any arrangement; failed: a .sng exists but could not be downloaded or read.
    */
   lyricsStatus: 'ok' | 'missing' | 'failed';
+  /** May this person change the track? As in SetlistSong. */
+  canEdit: boolean;
   track: Track | null;
   source: TrackSource;
   updatedAt: string | null;

@@ -3,7 +3,6 @@
 import { useCallback, useState } from 'react';
 import type { CountIn } from '@/lib/audio/types';
 import { useI18n } from '@/lib/i18n';
-import { hasOwnValues } from '@/lib/track';
 import { DraftNotice } from './DraftNotice';
 import { SectionSheet } from './SectionSheet';
 import { SectionTable } from './SectionTable';
@@ -52,14 +51,7 @@ export function TrackPanel({
         </p>
       )}
       <DraftNotice recording={recording} track={track} before={edit.beforeRecording} detail={detail} />
-      <SongFields
-        edit={edit}
-        click={click}
-        detail={detail}
-        platesShown={revealed || track.sections.some(hasOwnValues)}
-        playing={playing}
-        defaultCountIn={defaultCountIn}
-      />
+      <SongFields edit={edit} click={click} detail={detail} playing={playing} defaultCountIn={defaultCountIn} />
       <SectionTable
         edit={edit}
         revealed={revealed}

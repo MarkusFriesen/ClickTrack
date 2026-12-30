@@ -49,14 +49,14 @@ export function StageHeader({
         </span>
       )}
       {setlist.songs.length > 0 && (
-        <>
+        <span className="switches" data-tour="switches">
           <button
             className="icon-btn switch-btn"
             aria-pressed={!!track && eighths}
             disabled={!track}
             onClick={onToggleEighths}
             aria-label={t('eighths_short')}
-            title={t('eighths_title')}
+            title={t('eighths_short')}
           >
             <IconEighth size={22} />
           </button>
@@ -66,13 +66,13 @@ export function StageHeader({
             disabled={!hasSections}
             onClick={player.toggleEndless}
             aria-label={t('endless_short')}
-            title={t('endless_title')}
+            title={t('endless_short')}
           >
             <IconInfinity size={24} />
           </button>
-        </>
+        </span>
       )}
-      <button className="icon-btn" onClick={onMenu} aria-label={t('menu')}>
+      <button className="icon-btn" onClick={onMenu} aria-label={t('menu')} data-tour="menu">
         <IconMenu />
       </button>
     </header>

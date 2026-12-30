@@ -14,11 +14,8 @@ export function RevealPlates({ revealed, onChange }: { revealed: boolean; onChan
       </button>
     );
   return (
-    <div className="reveal-note">
-      <span className="hint">{t('tt_reveal_hint')}</span>
-      <button className="btn quiet small" onClick={() => onChange(false)}>
-        {t('tt_hide')}
-      </button>
-    </div>
+    <button className="btn quiet small" onClick={() => onChange(false)}>
+      {t('tt_hide')}
+    </button>
   );
 }

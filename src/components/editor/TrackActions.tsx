@@ -24,7 +24,7 @@ export function TrackActions({
   const hasSections = track.sections.length > 0;
   return (
     <div className="editor-actions">
-      <button className="btn small" onClick={onAdd}>
+      <button className="btn small" onClick={onAdd} data-tour="add-section">
         <IconPlus size={18} />
         {t('addSection')}
       </button>
@@ -42,7 +42,7 @@ export function TrackActions({
           {t('preview')}
         </button>
       )}
-      <button className="btn small" onClick={onRecord}>
+      <button className="btn small" onClick={onRecord} data-tour="record">
         <IconRecord size={18} />
         {t('rec_button')}
       </button>

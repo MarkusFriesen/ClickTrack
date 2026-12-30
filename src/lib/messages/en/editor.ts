@@ -4,19 +4,13 @@ export const editor = {
   // editor
   editor_track: 'Track',
   tempo: 'Tempo (BPM)',
-  meter_simple: 'In {meter} the tempo counts quarter notes, {beats} beats per bar.',
-  meter_compound:
-    'In {meter} the tempo counts 8th notes (as in most metronome apps). All {clicks} 8ths click evenly, only the first is accented.',
-  meter_compound_off:
-    'In {meter} the tempo counts 8th notes (as in most metronome apps). With 8ths off only the {beats} main beats click (every third 8th).',
-  eighths_song: '8th notes for this song (saved at once)',
+  tempo_eighths: 'Tempo (8th notes per minute)',
+  eighths_song: '8th notes for this song',
   ct_has: 'ChurchTools: {bpm} BPM, {meter}.',
   source_saved: 'Saved by {who} on {date}.',
-  source_ct:
-    'Not saved yet: tempo and time come from ChurchTools. Sections exist only once you generate, record or enter them.',
-  source_other:
-    'This track was saved for another arrangement of the song and is used here until you save one of your own. Check it, then save to keep it for this arrangement.',
-  source_empty: 'Nothing is known about this song yet. Enter the tempo, then generate or add the sections.',
+  source_ct: 'Not saved yet. Tempo and time from ChurchTools.',
+  source_other: 'From another arrangement of this song. Save to keep it for this one.',
+  source_empty: 'The tempo of this song is not known yet.',
   col_section: 'Section',
   col_number: 'No.',
   col_bars: 'Bars',
@@ -26,11 +20,10 @@ export const editor = {
   move_up: 'Move up',
   move_down: 'Move down',
   addSection: 'Add section',
-  sections_empty:
-    'No sections yet. Generate them from the lyrics or add them by hand. Saved without sections, the song plays as a plain click at this tempo.',
+  sections_empty: 'No sections yet: the song plays as a plain click.',
   preview: 'Preview',
   preview_from: 'Preview from {name}',
-  reset: 'Remove saved track (use ChurchTools data again)',
+  reset: 'Remove saved track',
   reset_confirm: 'Remove the saved track of this song? It falls back to the data from ChurchTools.',
   undo_deleted: 'Track of “{title}” deleted.',
   undo: 'Undo',
@@ -42,28 +35,22 @@ export const editor = {
   conf_measured: 'measured',
   conf_inferred: 'inferred',
   conf_guessed: 'guessed',
-  conf_measured_hint: 'Start and end were both found in the transcript.',
-  conf_inferred_hint: 'Only part of it was found; the rest was shared out by line count. Check it.',
-  conf_guessed_hint: 'Estimated from the number of lyric lines. Check it.',
   // generator
   gen_title: 'Generate from lyrics and recording',
-  gen_intro:
-    'The section order comes from the lyrics. Bar counts come from when each section starts in the recording, read from its transcript. Every count says how sure it is.',
   gen_lyrics: 'Lyrics with section headings',
   gen_lyrics_ph: '[Verse 1]\nFirst line\nSecond line\n\n[Chorus]\n…',
-  gen_lyrics_from:
-    'Filled in from {file} in ChurchTools, in the sung order. Rename headings (e.g. split a Pre-Chorus off a verse) before generating.',
+  gen_lyrics_from: 'From {file}',
   gen_lyrics_load: 'Load text from ChurchTools',
   gen_lyrics_replace: 'Replace your edited text with the text from ChurchTools?',
   gen_lyrics_failed:
     'ChurchTools has a SongBeamer file for this song, but it could not be loaded. Try again, or paste the lyrics with headings like [Verse 1].',
-  gen_lyrics_none:
-    'No SongBeamer file in ChurchTools. Paste the lyrics with headings like [Verse 1], Chorus: or Strophe 2. Chord lines are ignored.',
+  gen_lyrics_none: 'No SongBeamer file in ChurchTools. Paste the lyrics with headings such as [Verse 1].',
   gen_recording: 'Recording',
   gen_noLink: 'No recording linked in ChurchTools.',
   gen_transcript: 'Transcript (optional)',
   gen_transcript_help:
-    'On YouTube open the video, choose “…” → “Show transcript”, select all lines with their times and copy them, then tap “Paste transcript”. No audio is downloaded.',
+    'On YouTube, open “…” → “Show transcript”, select all lines with their times and copy them. Then tap “Paste transcript”.',
+  gen_transcript_how: 'How to get the transcript',
   gen_openVideo: 'Open video',
   gen_paste: 'Paste transcript',
   gen_paste_done: 'Transcript pasted: {count} timed lines. Now tap “Generate sections”.',
@@ -88,12 +75,4 @@ export const editor = {
     'The transcript’s words do not match the lyrics (another language?). Sections were placed by timing, breaks and repeated choruses: check every count.',
   warn_extraRepeat:
     'The video sings a chorus more often than the lyrics list it. The repeat was added as a section of its own: remove it if you do not sing it.',
-  limits_title: 'What this can and cannot do',
-  limits_1: 'It needs a steady tempo: a recording that speeds up or slows down gives wrong counts.',
-  limits_2:
-    'Instrumental parts have no words, so intro, interludes and endings are measured only between sung lines, or guessed.',
-  limits_3:
-    'Automatic captions are unreliable in loud passages; singers often start a pickup just before the bar line (counts are rounded to the nearest bar).',
-  limits_4:
-    'Section names the chart does not print (like a Pre-Chorus inside a verse) have to be added in the lyrics headings. Always listen through once and correct by hand.',
 };

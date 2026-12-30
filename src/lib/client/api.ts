@@ -1,5 +1,6 @@
 // Fetch wrapper for this app's API (same origin; the server talks to ChurchTools).
 
+import type { RestoreMode, RestoreReport, SavedTrackSummary } from '@/lib/backup';
 import type { PageCue } from '@/lib/page-cue';
 import type { CtEventSummary, LoginResponse, MeResponse, RestoredTrack, Setlist, SongDetail } from '@/lib/types';
 import type { ClickLevel, Track } from '@/lib/track';
@@ -28,6 +29,8 @@ async function request<T>(
   path: string,
   init?: RequestInit,
   timeoutMs: number = appConfig.network.timeoutMs.default,
+  /** Reads the body of a successful answer; errors are always JSON. */
+  read: (res: Response) => Promise<unknown> = (res) => res.json(),
 ): Promise<T> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -42,7 +45,7 @@ async function request<T>(
         signal: ctrl.signal,
       });
       if (res.status === 204) return undefined as T;
-      body = await res.json().catch((err) => {
+      body = await (res.ok ? read(res) : res.json()).catch((err) => {
         if (ctrl.signal.aborted) throw err;
         return null;
       });
@@ -61,6 +64,7 @@ async function request<T>(
 }
 
 const SHORT = appConfig.network.timeoutMs.short; // quick checks: is the server there, is the session valid
+const BACKUP = appConfig.network.timeoutMs.backup;
 const LONG = appConfig.network.timeoutMs.long; // the server gathers data from several ChurchTools calls
 
 export interface SongOptionsPatch {
@@ -122,6 +126,19 @@ export const api = {
       `/api/eventsong/cue/${eventId}`,
       { method: 'POST', body: JSON.stringify(cue), keepalive: true },
       appConfig.network.timeoutMs.pageCue,
+    ),
+  /** Whether this person may use the backup page. */
+  backupAccess: () => request<{ allowed: boolean }>('/api/backup/access'),
+  /** All saved clicktracks, with their song's names from ChurchTools. */
+  savedTracks: () => request<SavedTrackSummary[]>('/api/backup/songs', undefined, BACKUP),
+  /** The zip file with all clicktracks. */
+  backup: () => request<Blob>('/api/backup', undefined, BACKUP, (res) => res.blob()),
+  /** Compares a backup with what is saved ('check'), or restores it. */
+  restoreBackup: (file: Blob, mode: RestoreMode) =>
+    request<RestoreReport>(
+      `/api/backup/restore?mode=${mode}`,
+      { method: 'POST', body: file, headers: { 'Content-Type': 'application/zip' } },
+      BACKUP,
     ),
   /** Undo of resetTrack: brings the deleted track back. */
   restoreTrack: (songId: number, arrangementId: number) =>

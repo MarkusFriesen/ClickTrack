@@ -57,7 +57,7 @@ export function InstallHint() {
         <IconDownload size={20} />
         <div className="notice-body">
           <p>
-            <b>{t('install_prompt')}</b> {t('install_sub')}
+            <b>{t('install_prompt')}</b>
           </p>
           <div className="notice-actions">
             <button className="btn small" onClick={() => void promptInstall()}>
@@ -76,7 +76,7 @@ export function InstallHint() {
         <IconCompass size={20} />
         <div className="notice-body">
           <p>
-            <b>{t('install_ios_inapp')}</b> {t('install_sub')}
+            <b>{t('install_ios_inapp')}</b>
           </p>
           <div className="notice-actions">{laterButton}</div>
         </div>
@@ -105,7 +105,6 @@ export function InstallHint() {
             {t('install_ios_add')}
           </li>
         </ol>
-        <p>{t('install_sub')}</p>
         <div className="notice-actions">{laterButton}</div>
       </div>
     </div>

@@ -3,13 +3,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { EventRow } from '@/components/shared/EventRow';
 import { FreePlayLink } from '@/components/shared/FreePlayLink';
-import { IconCloudOff, IconSignOut } from '@/components/shared/Icons';
+import { IconCloudOff, IconHelp, IconSignOut } from '@/components/shared/Icons';
 import { InstallHint } from '@/components/shared/InstallHint';
 import { UpdateReady } from '@/components/shared/UpdateReady';
 import { Wordmark } from '@/components/shared/Wordmark';
 import { type SavedSetlist, listSavedSetlists, recentSetlists } from '@/lib/client/offline';
+import { restartTour } from '@/lib/client/tour';
 import { useI18n } from '@/lib/i18n';
 import type { AuthState, CtEvent } from '@/lib/types';
+import { BackupLink } from './BackupLink';
 import { EventFilterButton } from './EventFilterButton';
 import { EventFilterSheet } from './EventFilterSheet';
 import { DEFAULT_FILTER, weekdayOf } from './event-filter';
@@ -56,6 +58,15 @@ export function Events({
         <div className="title">
           <Wordmark />
         </div>
+        <button
+          className="icon-btn"
+          onClick={() => void restartTour()}
+          aria-label={t('tour')}
+          title={t('tour')}
+          data-tour="help"
+        >
+          <IconHelp />
+        </button>
         {user && (
           <button className="icon-btn" onClick={onSignOut} aria-label={t('signOut')}>
             <IconSignOut />
@@ -67,7 +78,6 @@ export function Events({
           <h1 className="page-title">{t('events_title')}</h1>
           {online && filter && <EventFilterButton filter={filter} onOpen={() => setFilterOpen(true)} />}
         </div>
-        <p className="page-sub">{online ? t('events_sub') : t('events_offline')}</p>
         <UpdateReady />
         <InstallHint />
         {!online && (
@@ -87,12 +97,13 @@ export function Events({
             <p>{online ? t('events_none', { weeks: filter?.weeks ?? DEFAULT_FILTER.weeks }) : t('events_noneSaved')}</p>
           </div>
         )}
-        <nav aria-label={t('events_title')}>
+        <nav aria-label={t('events_title')} data-tour="services">
           {list.map(({ event, songs }) => (
             <EventRow key={event.id} event={event} songs={songs} saved={savedIds.has(event.id)} />
           ))}
         </nav>
         <FreePlayLink marginTop={24} />
+        <BackupLink user={user} online={online} />
       </main>
       {filterOpen && filter && <EventFilterSheet filter={filter} onChange={setFilter} onClose={closeFilter} />}
     </div>

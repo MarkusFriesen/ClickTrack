@@ -215,6 +215,8 @@ export const appConfig = {
       saveOptions: 10_000,
       /** A page cue for EventSong. */
       pageCue: 5_000,
+      /** The backup of all clicktracks: its download, its restore, and the list of saved clicktracks. */
+      backup: 90_000,
     },
     /** The app re-checks that the sign-in is still valid this often. Unit: ms. */
     authCheckIntervalMs: 20_000,

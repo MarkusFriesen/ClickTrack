@@ -1,0 +1,58 @@
+/* ---- the guided tour ----------------------------------------------------- */
+
+/* driver.js draws it (its own stylesheet comes first, see layout.tsx); here it becomes a board with a brass edge */
+.driver-popover.tour {
+  width: min(344px, 100vw - 2 * var(--gutter)); max-width: none; padding: 16px;
+  background: var(--board); color: var(--enamel); border: 1.5px solid var(--brass); border-radius: var(--r-small);
+  box-shadow: none; font: 16px/1.45 var(--font-text);
+}
+.driver-popover.tour:focus { outline: none; }
+/* what may be used during a step gets the brass outline of the focus ring, no fill */
+:root { --driver-raised-highlight-color: var(--brass); --driver-raised-highlight-background: transparent; }
+.tour .driver-popover-title { padding-right: 48px; font: 700 24px/1.1 var(--font-plate); text-wrap: balance; }
+.tour .driver-popover-title:not([style*='none']) + .driver-popover-description { margin-top: 8px; }
+.tour .driver-popover-description { font: inherit; }
+/* slower and faster at the ends of a brass line; the finger goes there and back, then rests in the middle */
+.tour-swipe { display: flex; align-items: center; gap: 10px; margin: 14px 0 12px; }
+/* bare signs: a box around them would look like a button */
+.tour-swipe .end { flex: none; color: var(--enamel); font: 600 32px/1 var(--font-plate); }
+.tour-swipe .way {
+  flex: 1; display: grid; justify-items: center; align-items: center; height: 44px;
+  background: linear-gradient(var(--brass), var(--brass)) center / 100% 2px no-repeat;
+}
+.tour-swipe svg { color: var(--enamel); translate: 0 9px; }
+.tour-swipe .hand { fill: var(--board); }
+@media (prefers-reduced-motion: no-preference) {
+  .tour-swipe .way { container-type: inline-size; }
+  .tour-swipe svg { animation: tour-swipe 2.4s var(--ease-out) 400ms 3; }
+  @keyframes tour-swipe {
+    0%, 100% { transform: none; }
+    35% { transform: translateX(calc(50cqw - 24px)); }
+    70% { transform: translateX(calc(24px - 50cqw)); }
+  }
+}
+.tour .driver-popover-progress-text {
+  position: absolute; top: 18px; right: 16px; color: var(--enamel-dim); font: 600 17px/1.2 var(--font-plate);
+  font-variant-numeric: tabular-nums;
+}
+.tour .driver-popover-footer { margin-top: 14px; justify-content: flex-start; gap: 6px; }
+.tour .driver-popover-navigation-btns { gap: 6px; }
+.tour .driver-popover-footer button {
+  position: static; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+  width: auto; height: auto; min-height: 44px; margin: 0; padding: 0 12px; border: 1.5px solid transparent;
+  border-radius: var(--r-small); background: none; color: var(--enamel-dim); font: 600 16px var(--font-text);
+  cursor: pointer; transition: none;
+}
+.tour .driver-popover-footer button.driver-popover-close-btn { margin-left: -12px; }
+.tour .driver-popover-footer button:active { background: var(--board-raised); }
+.tour .driver-popover-footer button.driver-popover-next-btn {
+  padding: 0 18px; background: var(--enamel); border-color: var(--enamel); color: var(--ink);
+}
+.tour .driver-popover-footer button.driver-popover-next-btn:active { background: #fffaf0; }
+.tour .driver-popover-footer button:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.tour .driver-popover-footer button[hidden] { display: none; }
+.tour .driver-popover-arrow { border-color: var(--brass); }
+.tour .driver-popover-arrow-side-left { border-color: transparent transparent transparent var(--brass); }
+.tour .driver-popover-arrow-side-right { border-color: transparent var(--brass) transparent transparent; }
+.tour .driver-popover-arrow-side-top { border-color: var(--brass) transparent transparent; }
+.tour .driver-popover-arrow-side-bottom { border-color: transparent transparent var(--brass); }

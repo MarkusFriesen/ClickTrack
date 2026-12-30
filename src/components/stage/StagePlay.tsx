@@ -16,11 +16,14 @@ export function StagePlay({
   tempo,
   eighths,
   onClicks,
+  onTrack,
 }: {
   player: StagePlayer;
   tempo: ServiceTempo;
   eighths: boolean;
   onClicks: (next: ClickLevel[] | null) => void;
+  /** Opens the editor for the shown song; left out where that is not possible now. */
+  onTrack?: () => void;
 }) {
   const { t } = useI18n();
   const { song, index, startIndex, live, playing } = player;
@@ -36,7 +39,11 @@ export function StagePlay({
   return (
     <section className="stage-play" aria-label={t('nowPlaying')}>
       {/* while a song plays, a sideways slide across the plates changes its tempo (taps still set the accents) */}
-      <div className={`slide-zone${tempo.slidable ? ' on' : ''}${slide.sliding ? ' sliding' : ''}`} {...slide.handlers}>
+      <div
+        className={`slide-zone${tempo.slidable ? ' on' : ''}${slide.sliding ? ' sliding' : ''}`}
+        data-tour="beats"
+        {...slide.handlers}
+      >
         <Slot
           block
           key={song ? `${song.songId}-${song.arrangementId}-${index}` : 'none'}
@@ -60,8 +67,16 @@ export function StagePlay({
         bpmChanged={tempo.changed}
         onBpm={track ? tempo.setBpm : undefined}
         slideBpm={playing ? slide.bpm : null}
+        onTrack={onTrack}
       />
-      <SectionStrip track={track} current={curIndex} startIndex={startIndex} live={live} onTap={player.tapSection} />
+      <SectionStrip
+        track={track}
+        current={curIndex}
+        startIndex={startIndex}
+        live={live}
+        onTap={player.tapSection}
+        onTrack={onTrack}
+      />
       <div className="rail mid" style={{ marginTop: 18 }} />
     </section>
   );

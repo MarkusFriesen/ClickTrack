@@ -147,6 +147,12 @@ export const IconDownload = (p: P) => (
   </svg>
 );
 
+export const IconUpload = (p: P) => (
+  <svg {...stroke(p)}>
+    <path d="M12 15V4M7 9l5-5 5 5M5 20h14" />
+  </svg>
+);
+
 export const IconShare = (p: P) => (
   <svg {...stroke(p)}>
     <path d="M12 15V3M8 7l4-4 4 4M8 10H6v10h12V10h-2" />
@@ -254,6 +260,12 @@ export const IconRecord = (p: P) => (
 export const IconRecordDot = (p: P) => (
   <svg {...solid(p)}>
     <circle cx="12" cy="12" r="8" />
+  </svg>
+);
+
+export const IconHelp = (p: P) => (
+  <svg {...stroke(p)}>
+    <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.4 9.6a2.7 2.7 0 1 1 3.9 2.4c-.9.5-1.3 1-1.3 1.9M12 16.8v.1" />
   </svg>
 );
 

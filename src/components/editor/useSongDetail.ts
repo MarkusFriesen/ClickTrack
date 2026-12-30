@@ -1,14 +1,16 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ApiError, api } from '@/lib/client/api';
 import { useI18n } from '@/lib/i18n';
 import type { SetlistSong, SongDetail } from '@/lib/types';
 import { apiErrorText } from './api-error-text';
 
 /** The song as the server has it: track, lyrics from ChurchTools and recording links. */
-export function useSongDetail(song: SetlistSong | undefined) {
+export function useSongDetail(song: SetlistSong | undefined, loaded?: SongDetail | null) {
   const { t } = useI18n();
+  /** Loaded before the editor opened: good for the first load only. */
+  const handedOver = useRef(loaded);
   const [detail, setDetail] = useState<SongDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [linksBusy, setLinksBusy] = useState(false);
@@ -21,7 +23,8 @@ export function useSongDetail(song: SetlistSong | undefined) {
     load: async (): Promise<SongDetail | null> => {
       if (!song) return null;
       try {
-        const d = await api.song(song.songId, song.arrangementId);
+        const d = handedOver.current ?? (await api.song(song.songId, song.arrangementId));
+        handedOver.current = null;
         setLoadError(null);
         setDetail(d);
         return d;

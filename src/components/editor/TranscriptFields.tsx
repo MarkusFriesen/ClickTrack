@@ -31,7 +31,10 @@ export function TranscriptFields({ generator: g }: { generator: Generator }) {
           {g.pasteNote}
         </p>
       )}
-      <p className="hint">{t('gen_transcript_help')}</p>
+      <details className="more">
+        <summary>{t('gen_transcript_how')}</summary>
+        <p>{t('gen_transcript_help')}</p>
+      </details>
       <div className="gen-times">
         <label className="field">
           <span>{t('gen_downbeat')}</span>

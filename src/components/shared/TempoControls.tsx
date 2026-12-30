@@ -13,7 +13,7 @@ export function TempoControls({ bpm, setBpm }: { bpm: number; setBpm: Dispatch<S
   const { t } = useI18n();
   const tap = useTapTempo(setBpm);
   return (
-    <div className="tempo">
+    <div className="tempo" data-tour="set-tempo">
       <RepeatButton className="step" onStep={(n) => setBpm((b) => clampBpm(b - n))} label={t('tempo_down')}>
         <IconMinus />
       </RepeatButton>

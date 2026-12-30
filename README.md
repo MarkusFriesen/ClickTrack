@@ -19,6 +19,8 @@ A **track is data, not audio**: tempo, time signature and the ordered sections w
 - Track editor with automatic generation from the lyrics structure and a pasted YouTube transcript; every bar count is marked *measured*, *inferred* or *guessed*
 - Count-in numbers and section names recorded by the team (a missing word falls back to the generated voice "Nova", Kokoro TTS `af_nova`, Apache 2.0); any word replaceable per device with your own recordings
 - Turns the pages of the chord sheets in EventSong while a song plays (see [Turning pages in EventSong](#turning-pages-in-eventsong))
+- A list of every song that has a clicktrack, and a backup of them all as one zip file, with restore (see [Backup and restore](#backup-and-restore))
+- A short guided tour in English and German the first time a screen is opened (see [The guided tour](#the-guided-tour))
 - Installable PWA, screen kept awake while playing, interface in English and German
 
 ## How it works
@@ -46,7 +48,7 @@ The method is the one that produced the "Shepherd" track by hand:
 2. **Bar counts** come from a transcript pasted from YouTube ("… → Show transcript", select all, copy). Each section's first line is matched to a caption; its start time becomes a bar number at the song's tempo (rounded to the nearest bar, because singers start pickups just before the bar line). Repeated choruses are matched by balancing text similarity against the song's pace, so a chorus heard only once is assigned to the right repeat. When the captions are in another language than the lyrics (an English video for German lyrics), the sections are placed by timing alone: line counts against the sung time, `[Music]` breaks as boundaries, and choruses found as captions that repeat each other; a longer `[Music]` break becomes an interlude, a chorus the video repeats gets its own section, and nothing is marked measured. The transcript panel's copy with the spoken time glued on ("0:033 seconds[Music]") is read as well.
 3. **Gaps** where the captions fail (the loud middle of a song) are filled from what is certain: the total bars between two found starts, a section's own captioned lines, and the line counts of the sections in between. These counts are marked *inferred*.
 
-Limits, also explained in the editor: it needs a steady tempo; instrumental parts have no words; auto captions are unreliable in loud passages; section names the chart does not print (a pre-chorus inside a verse) must be added to the headings by hand. The app never downloads audio and does not fetch YouTube itself (reading captions needs YouTube's own player request; a server-side scraper would be fragile). Hand correction is always the last step, and the editor is built for it: +/- per bar, reorder, preview from any section.
+Limits: it needs a steady tempo; instrumental parts have no words; auto captions are unreliable in loud passages; section names the chart does not print (a pre-chorus inside a verse) must be added to the headings by hand. The app never downloads audio and does not fetch YouTube itself (reading captions needs YouTube's own player request; a server-side scraper would be fragile). Hand correction is always the last step, and the editor is built for it: +/- per bar, reorder, preview from any section.
 
 ### Your own voice
 
@@ -71,6 +73,26 @@ The script finds the words by loudness and writes `public/voices/count/1.wav …
 Everyone who signs in can play and see the tracks of the services they see in ChurchTools. Creating, recording, changing, deleting and restoring a track needs the right to upload files for the song: *edit songcategory* for the song's category in ChurchTools (`GET /api/permissions/global`), the same right EventSongDownloaderJs asks for. The server checks it on every change (`src/lib/server/access.ts`); without it the app hides the editor and the recorder. 8th notes, click pattern and count-in of a song stay open to everyone, because they are set while playing.
 
 A deleted track is kept for 14 days (`server.trackStore.deletedKeptDays` in `app-config.ts`), then its backup is removed. Right after deleting, a notice offers "Undo" for 15 seconds. Later, `POST /api/songs/<song>/<arrangement>/restore` still brings it back, unless a new track was saved. Versions overwritten by saving stay in the table `tracks_history`.
+
+## Backup and restore
+
+Services → "Clicktracks and backup" (`#/backup`) lists every song that has a saved clicktrack, with its title and arrangement from ChurchTools, and downloads or restores the backup. Choosing a song opens its track editor, as from a service; "Back" returns to the list. Songs that ChurchTools no longer has, or that you may not edit there, cannot be opened.
+
+- **Who**: ChurchTools administrators (`churchcore` → *administer settings*) and people who have *edit songcategory* for every song category they see. ChurchTools has no single right for managing songs. The server checks this on every request (`requireBackupRight` in `src/lib/server/access.ts`); everyone else does not see the link.
+- **What is in it**: `clicktrack-backup-<date>.zip` holds one readable JSON file per clicktrack (tempo, meter, sections with their lyrics, who saved it and when), the 8th notes, click pattern and count-in of the songs (`song-options.json`), and `backup.json` with the date and the counts. Not in it: overwritten and deleted versions, and what is kept on the phones (settings, own voice recordings). It contains names and lyrics, so keep it private, and not on the ClickTrack server.
+- **Restore**: pick the zip. The page first compares it with what is saved and shows how many clicktracks are missing, different and the same; nothing is changed yet. Then bring back only the missing ones, or also replace the different ones. Clicktracks that are not in the backup are never touched. A replaced clicktrack is kept in `tracks_history`, replaced playback settings are not. A restore is written completely or not at all; damaged files in the zip are counted and left out.
+- **After losing the server**: set ClickTrack up again with the same ChurchTools, sign in, open the page and restore. Clicktracks belong to ChurchTools song and arrangement ids, so a backup only fits the ChurchTools it was made with. Phones get the restored clicktracks the next time they open a service online.
+
+The backup is made by hand; nothing is saved automatically. For a full copy of the database including the history, back up the data volume (see [Deploy](#deploy)).
+
+## The guided tour
+
+The screens carry no explanations; the tour gives them. The first time someone opens a screen, its features are pointed out one by one (two to eight steps). "Skip tour" ends it on all screens. The question mark on the services screen and "Tour" (German: "Rundgang") in the menus of the stage and of free play start it again.
+
+- What someone has seen is kept per person and device (`src/lib/client/tour.ts`). Raise the number in its `KEY` to show the tour to everyone again.
+- The steps are in `src/lib/tour-steps.ts`, the texts in `src/lib/messages/{en,de}/tour.ts`. A step points at a `data-tour="…"` mark; one whose mark is not on screen is left out. A test checks that every mark exists.
+- Play can be pressed during any step; that ends the tour.
+- [driver.js](https://driverjs.com) (MIT, no dependencies) draws it. It is loaded when a tour starts and saved with the app, so it works offline.
 
 ## Turning pages in EventSong
 
@@ -122,7 +144,7 @@ node scripts/mock-churchtools.mjs      # terminal 1: fake ChurchTools on http://
 npm run dev
 ```
 
-Sign in with `demo` / `demo` (or `totp` / `totp`, code `123456`; `viewer` / `viewer` may play but not change tracks). The mock serves a Sunday service and a Thursday rehearsal every week with five songs; their lyrics are placeholder text. One song has no BPM in ChurchTools and one has no `.sng` file, to show those states.
+Sign in with `demo` / `demo` (or `totp` / `totp`, code `123456`; `viewer` / `viewer` may play but not change tracks; `editor` / `editor` may change tracks but not use the backup; `admin` / `admin` the other way round). The mock serves a Sunday service and a Thursday rehearsal every week with five songs; their lyrics are placeholder text. One song has no BPM in ChurchTools and one has no `.sng` file, to show those states.
 
 The service worker only runs in a production build (`npm run build` and `npm start`). Service workers and the screen wake lock need a secure context: `localhost` works, a phone on your Wi-Fi needs HTTPS (deploy behind the reverse proxy, or use a tunnel).
 
@@ -192,16 +214,19 @@ src/
     api/auth/*              sign-in, 2FA, sign-out, me (from EventSongDownloaderJs)
     api/events/[id]/setlist agenda songs joined with tracks (saved, ChurchTools tempo only, or none)
     api/songs/[songId]/[arrangementId]   song detail for the editor; PUT saves, DELETE resets, POST restore undoes it
+    api/backup/*            all saved clicktracks: list, zip download, restore; who may use it
     api/eventsong/cue/[eventId]          page cues on their way to EventSong
     globals.css, styles/    the stylesheet, one file per part of the app (the order in globals.css matters)
   components/
     app/                    App, Router (screens by address), session and setlist state
     events/ login/ stage/   one folder per screen: its components and its hooks (use*.ts)
     editor/ recorder/ free-play/
+    backup/                 every song with a clicktrack, download and restore of the backup
     settings/               the groups of the menus (used by more than one screen)
     shared/                 parts used by more than one screen: Transport, BeatPlates, Sheet, Icons, ...
   lib/
     routes.ts               the screens and their addresses
+    tour-steps.ts           the steps of the guided tour
     page-cue.ts             page cues for EventSong: the message, what comes next and in how long
     page-cue-tracker.ts     page cues: when to send one (used by components/stage/usePageCues.ts)
     track/                  track model, meters, section tempos, validation (import from "@/lib/track")
@@ -212,6 +237,7 @@ src/
     generate/               lyrics (.sng / text) parsing, transcript parsing, alignment, bar counts (+ tests)
     client/                 API client, IndexedDB, offline copies, player hooks (wake lock)
     server/                 config, session, ChurchTools client, songs/setlist, SQLite store,
+                            backup-zip.ts (the backup file), store-backup.ts (reads and restores the store),
                             page-cue.ts (checks, limits and forwards page cues)
     messages/en, de         interface text
 public/sw.js                service worker, generated by `npm run build` from scripts/sw.src.js (scripts/build-sw.mjs)

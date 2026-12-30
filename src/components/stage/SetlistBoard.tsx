@@ -14,11 +14,14 @@ export function SetlistBoard({
   songs,
   player,
   overrides,
+  onTrack,
 }: {
   setlist: SavedSetlist;
   songs: SetlistSong[];
   player: StagePlayer;
   overrides: BpmOverrides;
+  /** Opens the editor for a song (undefined: not possible for it now). */
+  onTrack: (index: number) => (() => void) | undefined;
 }) {
   const { t, plural, dateTime } = useI18n();
   const { index, played, queued, queueFraction } = player;
@@ -30,7 +33,7 @@ export function SetlistBoard({
     minute: '2-digit',
   });
   return (
-    <section className="board" aria-label={t('setlist')}>
+    <section className="board" aria-label={t('setlist')} data-tour="setlist">
       <div className="board-head">
         <span>{t('setlist')}</span>
         <span>{plural('songs', songs.length)}</span>
@@ -44,6 +47,7 @@ export function SetlistBoard({
           played={played.has(i) && i !== index}
           queueFraction={i === queued ? queueFraction : null}
           onClick={() => player.select(i)}
+          onTrack={onTrack(i)}
           savedBpm={overrides[bpmKey(s)] !== undefined ? setlist.songs[i]?.track?.bpm : undefined}
         />
       ))}

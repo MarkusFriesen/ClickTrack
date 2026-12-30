@@ -39,9 +39,11 @@ table.sections td:nth-child(3) .input { width: 64px; text-align: center; }
   gap: 4px;
 }
 details summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+.more { color: var(--enamel-dim); font-size: 15px; }
+/* a list item, not the flex line above: only that has the marker that says it opens */
+.more summary { display: list-item; min-height: 0; padding: 9px 0; }
+.more p { margin-top: 4px; max-width: 68ch; overflow-wrap: anywhere; }
 details summary::marker { color: var(--brass); }
-.limits { border-top: 1px solid var(--groove); padding-top: 10px; color: var(--enamel-dim); font-size: 15px; }
-.limits p { margin-top: 8px; max-width: 68ch; }
 @media (max-width: 600px) {
   table.sections thead { display: none; }
   table.sections tr {

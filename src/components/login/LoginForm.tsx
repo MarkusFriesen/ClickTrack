@@ -27,12 +27,9 @@ export function LoginForm({ onSignedIn }: { onSignedIn: (user: SessionUser) => v
   return (
     <>
       {step === 'totp' && (
-        <div>
-          <h1 className="page-title" style={{ fontSize: 32 }}>
-            {t('totp_title')}
-          </h1>
-          <p className="hint">{t('totp_sub')}</p>
-        </div>
+        <h1 className="page-title" style={{ fontSize: 32 }}>
+          {t('totp_title')}
+        </h1>
       )}
       <form onSubmit={submit} aria-label={t('login_title')} style={{ display: 'grid', gap: 14 }}>
         {step === 'password' ? (

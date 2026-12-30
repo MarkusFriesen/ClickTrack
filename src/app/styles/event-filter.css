@@ -1,5 +1,5 @@
 /* services filter: a button beside the title opens a sheet with weekday buttons and weeks ahead */
-.page-title-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.page-title-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding-bottom: 14px; }
 .filter-btn {
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; margin-bottom: 2px;
   border: 1.5px solid var(--groove-strong); border-radius: var(--r-small); color: var(--enamel-dim);

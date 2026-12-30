@@ -1,52 +1,330 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-21T12:00:00Z",
+  "generatedAt": "2026-12-29T14:16:48Z",
   "title": "Design System: ClickTrack",
   "extensions": {
     "colorMeta": {
-      "oak": { "role": "neutral", "displayName": "Stained Oak", "canonical": "#1c1712", "tonalRamp": ["#0e0b08", "#1c1712", "#2a2219", "#3a2f23", "#574634", "#7a6550", "#a39079", "#d6cbbb"] },
-      "board": { "role": "neutral", "displayName": "Board", "canonical": "#2a2219", "tonalRamp": ["#14100b", "#1c1712", "#2a2219", "#33291e", "#4a3d2d", "#6e5c47", "#9c8a72", "#d3c8b6"] },
-      "board-raised": { "role": "neutral", "displayName": "Raised Board", "canonical": "#33291e", "tonalRamp": ["#17120c", "#241c14", "#33291e", "#45382a", "#5e4d3a", "#7f6b55", "#a8957d", "#d8cdbc"] },
-      "groove": { "role": "neutral", "displayName": "Groove", "canonical": "#3a2f23", "tonalRamp": ["#18130d", "#2a2219", "#3a2f23", "#4a3c2d", "#574634", "#7a6550", "#a39079", "#d6cbbb"] },
-      "groove-strong": { "role": "neutral", "displayName": "Deep Groove", "canonical": "#574634", "tonalRamp": ["#1f1811", "#33291e", "#45382a", "#574634", "#6e5a44", "#8c7760", "#b3a18a", "#ddd3c3"] },
-      "enamel": { "role": "primary", "displayName": "White Enamel", "canonical": "#efe9dc", "tonalRamp": ["#2a2620", "#4b453c", "#6e675b", "#938b7d", "#bdb3a2", "#d8d0c0", "#efe9dc", "#fffaf0"] },
-      "enamel-pressed": { "role": "primary", "displayName": "Pressed Enamel", "canonical": "#fffaf0", "tonalRamp": ["#2d2a24", "#504a41", "#756e62", "#9b9384", "#c4bba9", "#e0d9ca", "#f5f0e5", "#fffaf0"] },
-      "enamel-dim": { "role": "neutral", "displayName": "Enamel, One Down", "canonical": "#bdb3a2", "tonalRamp": ["#24201a", "#3e382f", "#5b5447", "#7c7364", "#a0967f", "#bdb3a2", "#d8d0c0", "#efe9dc"] },
-      "enamel-faint": { "role": "neutral", "displayName": "Faint Enamel", "canonical": "#a0967f", "tonalRamp": ["#221e17", "#3a3429", "#554d3e", "#746a57", "#8a806b", "#a0967f", "#c2b9a5", "#e3dccd"] },
-      "ink": { "role": "neutral", "displayName": "Oak Ink", "canonical": "#1c1712", "tonalRamp": ["#0e0b08", "#1c1712", "#2a2219", "#3a2f23", "#574634", "#7a6550", "#a39079", "#d6cbbb"] },
-      "brass": { "role": "primary", "displayName": "Hymn-Board Brass", "canonical": "#c9a45c", "tonalRamp": ["#2e2412", "#4d3c1c", "#6e5626", "#8a6a2a", "#a8853f", "#c9a45c", "#ddc08b", "#f1e2c2"] },
-      "brass-deep": { "role": "secondary", "displayName": "Tarnished Brass", "canonical": "#8a6a2a", "tonalRamp": ["#261d0b", "#3f3013", "#5a4419", "#73581f", "#8a6a2a", "#a8853f", "#cbb07a", "#ecdcb8"] },
-      "stop": { "role": "secondary", "displayName": "Stop Red", "canonical": "#d9553f", "tonalRamp": ["#3a140d", "#5e2016", "#842e20", "#ad3d2a", "#d9553f", "#e57a66", "#f0a090", "#f9d3ca"] },
-      "error-text": { "role": "secondary", "displayName": "Error Text", "canonical": "#f0a090", "tonalRamp": ["#3a140d", "#5e2016", "#842e20", "#ad3d2a", "#d9553f", "#e57a66", "#f0a090", "#f9d3ca"] }
+      "oak": {
+        "role": "neutral",
+        "displayName": "Stained Oak",
+        "canonical": "#1c1712",
+        "tonalRamp": [
+          "#0e0b08",
+          "#1c1712",
+          "#2a2219",
+          "#3a2f23",
+          "#574634",
+          "#7a6550",
+          "#a39079",
+          "#d6cbbb"
+        ]
+      },
+      "board": {
+        "role": "neutral",
+        "displayName": "Board",
+        "canonical": "#2a2219",
+        "tonalRamp": [
+          "#14100b",
+          "#1c1712",
+          "#2a2219",
+          "#33291e",
+          "#4a3d2d",
+          "#6e5c47",
+          "#9c8a72",
+          "#d3c8b6"
+        ]
+      },
+      "board-raised": {
+        "role": "neutral",
+        "displayName": "Raised Board",
+        "canonical": "#33291e",
+        "tonalRamp": [
+          "#17120c",
+          "#241c14",
+          "#33291e",
+          "#45382a",
+          "#5e4d3a",
+          "#7f6b55",
+          "#a8957d",
+          "#d8cdbc"
+        ]
+      },
+      "groove": {
+        "role": "neutral",
+        "displayName": "Groove",
+        "canonical": "#3a2f23",
+        "tonalRamp": [
+          "#18130d",
+          "#2a2219",
+          "#3a2f23",
+          "#4a3c2d",
+          "#574634",
+          "#7a6550",
+          "#a39079",
+          "#d6cbbb"
+        ]
+      },
+      "groove-strong": {
+        "role": "neutral",
+        "displayName": "Deep Groove",
+        "canonical": "#574634",
+        "tonalRamp": [
+          "#1f1811",
+          "#33291e",
+          "#45382a",
+          "#574634",
+          "#6e5a44",
+          "#8c7760",
+          "#b3a18a",
+          "#ddd3c3"
+        ]
+      },
+      "enamel": {
+        "role": "primary",
+        "displayName": "White Enamel",
+        "canonical": "#efe9dc",
+        "tonalRamp": [
+          "#2a2620",
+          "#4b453c",
+          "#6e675b",
+          "#938b7d",
+          "#bdb3a2",
+          "#d8d0c0",
+          "#efe9dc",
+          "#fffaf0"
+        ]
+      },
+      "enamel-pressed": {
+        "role": "primary",
+        "displayName": "Pressed Enamel",
+        "canonical": "#fffaf0",
+        "tonalRamp": [
+          "#2d2a24",
+          "#504a41",
+          "#756e62",
+          "#9b9384",
+          "#c4bba9",
+          "#e0d9ca",
+          "#f5f0e5",
+          "#fffaf0"
+        ]
+      },
+      "enamel-dim": {
+        "role": "neutral",
+        "displayName": "Enamel, One Down",
+        "canonical": "#bdb3a2",
+        "tonalRamp": [
+          "#24201a",
+          "#3e382f",
+          "#5b5447",
+          "#7c7364",
+          "#a0967f",
+          "#bdb3a2",
+          "#d8d0c0",
+          "#efe9dc"
+        ]
+      },
+      "enamel-faint": {
+        "role": "neutral",
+        "displayName": "Faint Enamel",
+        "canonical": "#a0967f",
+        "tonalRamp": [
+          "#221e17",
+          "#3a3429",
+          "#554d3e",
+          "#746a57",
+          "#8a806b",
+          "#a0967f",
+          "#c2b9a5",
+          "#e3dccd"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Oak Ink",
+        "canonical": "#1c1712",
+        "tonalRamp": [
+          "#0e0b08",
+          "#1c1712",
+          "#2a2219",
+          "#3a2f23",
+          "#574634",
+          "#7a6550",
+          "#a39079",
+          "#d6cbbb"
+        ]
+      },
+      "brass": {
+        "role": "primary",
+        "displayName": "Hymn-Board Brass",
+        "canonical": "#c9a45c",
+        "tonalRamp": [
+          "#2e2412",
+          "#4d3c1c",
+          "#6e5626",
+          "#8a6a2a",
+          "#a8853f",
+          "#c9a45c",
+          "#ddc08b",
+          "#f1e2c2"
+        ]
+      },
+      "brass-deep": {
+        "role": "secondary",
+        "displayName": "Tarnished Brass",
+        "canonical": "#8a6a2a",
+        "tonalRamp": [
+          "#261d0b",
+          "#3f3013",
+          "#5a4419",
+          "#73581f",
+          "#8a6a2a",
+          "#a8853f",
+          "#cbb07a",
+          "#ecdcb8"
+        ]
+      },
+      "stop": {
+        "role": "secondary",
+        "displayName": "Stop Red",
+        "canonical": "#d9553f",
+        "tonalRamp": [
+          "#3a140d",
+          "#5e2016",
+          "#842e20",
+          "#ad3d2a",
+          "#d9553f",
+          "#e57a66",
+          "#f0a090",
+          "#f9d3ca"
+        ]
+      },
+      "error-text": {
+        "role": "secondary",
+        "displayName": "Error Text",
+        "canonical": "#f0a090",
+        "tonalRamp": [
+          "#3a140d",
+          "#5e2016",
+          "#842e20",
+          "#ad3d2a",
+          "#d9553f",
+          "#e57a66",
+          "#f0a090",
+          "#f9d3ca"
+        ]
+      }
     },
     "typographyMeta": {
-      "display": { "displayName": "Beat Plate", "purpose": "Beat plate numerals; grows to clamp(64px, 15dvh, 150px) on wide screens." },
-      "headline": { "displayName": "Section Name", "purpose": "Current section name on stage; also free-play BPM (64px) and page titles (40px)." },
-      "title": { "displayName": "Readout", "purpose": "Editor headings, bar readout, event day numerals." },
-      "plate": { "displayName": "Plate Numeral", "purpose": "Numerals inside plates and segments: song index, BPM, meter, strip labels." },
-      "body": { "displayName": "Body", "purpose": "Top bar title, setlist titles, menu items, toggles, next-cue line." },
-      "body-small": { "displayName": "Body Small", "purpose": "Hints, field labels, subtitles, banners; 68ch cap for help text." },
-      "label": { "displayName": "Group Label", "purpose": "Uppercase label naming a group of rows or controls; never a kicker above a headline." }
+      "display": {
+        "displayName": "Beat Plate",
+        "purpose": "Beat plate numerals; grows to clamp(64px, 15dvh, 150px) on wide screens."
+      },
+      "headline": {
+        "displayName": "Section Name",
+        "purpose": "Current section name on stage; also free-play BPM (64px) and page titles (40px)."
+      },
+      "title": {
+        "displayName": "Readout",
+        "purpose": "Editor headings, bar readout, event day numerals."
+      },
+      "plate": {
+        "displayName": "Plate Numeral",
+        "purpose": "Numerals inside plates and segments: song index, BPM, meter, strip labels."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Top bar title, setlist titles, menu items, toggles, next-cue line."
+      },
+      "body-small": {
+        "displayName": "Body Small",
+        "purpose": "Hints, field labels, subtitles, banners; 68ch cap for help text."
+      },
+      "label": {
+        "displayName": "Group Label",
+        "purpose": "Uppercase label naming a group of rows or controls; never a kicker above a headline."
+      }
     },
     "shadows": [
-      { "name": "outline-start", "value": "inset 0 0 0 2px #bdb3a2", "purpose": "Start-point outline on a section strip plate (outline, not lift)." },
-      { "name": "outline-cued", "value": "inset 0 0 0 2px #c9a45c", "purpose": "Cued-section outline on strip and cue-grid plates." },
-      { "name": "outline-cued-on-enamel", "value": "inset 0 0 0 2px #8a6a2a", "purpose": "Cue outline on the current (enamel) strip plate." },
-      { "name": "scrim", "value": "rgb(10 8 6 / 0.6)", "purpose": "Warm backdrop behind sheets; the only overlay." }
+      {
+        "name": "outline-start",
+        "value": "inset 0 0 0 2px #bdb3a2",
+        "purpose": "Start-point outline on a section strip plate (outline, not lift)."
+      },
+      {
+        "name": "outline-cued",
+        "value": "inset 0 0 0 2px #c9a45c",
+        "purpose": "Cued-section outline on strip and cue-grid plates."
+      },
+      {
+        "name": "outline-cued-on-enamel",
+        "value": "inset 0 0 0 2px #8a6a2a",
+        "purpose": "Cue outline on the current (enamel) strip plate."
+      },
+      {
+        "name": "outline-inferred",
+        "value": "inset 0 0 0 1.5px #c9a45c",
+        "purpose": "Confidence tag of an inferred bar count."
+      },
+      {
+        "name": "scrim",
+        "value": "rgb(10 8 6 / 0.6)",
+        "purpose": "Warm backdrop behind sheets; the only overlay."
+      }
     ],
     "motion": [
-      { "name": "ease-out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Plate change, sheet entrance, toggle knob." },
-      { "name": "plate-change", "value": "220ms ease-out, translateY(105%) in / translateY(-105%) out", "purpose": "Signature: plates slide through their slot when the song changes; no fade, no overshoot." },
-      { "name": "plate-dark", "value": "90ms linear (background, border, color)", "purpose": "Beat plates and ticks fade only when going dark; lighting is instant." },
-      { "name": "sheet-in", "value": "220ms ease-out, translateY(24px) + opacity from 0", "purpose": "Bottom sheet entrance on phones; none at 720px and up." },
-      { "name": "toggle", "value": "160ms ease-out (left)", "purpose": "Toggle knob travel." },
-      { "name": "reduced-motion", "value": "all motion off", "purpose": "Every animation and transition is gated on prefers-reduced-motion: no-preference." }
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Plate change, sheet entrance, toggle knob."
+      },
+      {
+        "name": "plate-change",
+        "value": "220ms ease-out, translateY(105%) in / translateY(-105%) out",
+        "purpose": "Signature: plates slide through their slot when the song changes; no fade, no overshoot."
+      },
+      {
+        "name": "plate-dark",
+        "value": "90ms linear (background, border, color)",
+        "purpose": "Beat plates and ticks fade only when going dark; lighting is instant."
+      },
+      {
+        "name": "sheet-in",
+        "value": "220ms ease-out, translateY(24px) + opacity from 0",
+        "purpose": "Bottom sheet entrance on phones; none at 720px and up."
+      },
+      {
+        "name": "toggle",
+        "value": "160ms ease-out (left)",
+        "purpose": "Toggle knob travel."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "all motion off",
+        "purpose": "Every animation and transition is gated on prefers-reduced-motion: no-preference."
+      }
     ],
     "breakpoints": [
-      { "name": "short-wide", "value": "600px", "purpose": "Below: editor section table stacks into grid rows." },
-      { "name": "sheet-panel", "value": "720px", "purpose": "Sheets become a centered 560px panel." },
-      { "name": "stage-split", "value": "900px", "purpose": "Stage splits into play column and board column with a vertical brass rail; with min-height 640px plates grow." },
-      { "name": "editor-cols", "value": "960px", "purpose": "Editor goes to two columns." }
+      {
+        "name": "short-wide",
+        "value": "600px",
+        "purpose": "Below: editor section table stacks into grid rows."
+      },
+      {
+        "name": "sheet-panel",
+        "value": "720px",
+        "purpose": "Sheets become a centered 560px panel."
+      },
+      {
+        "name": "stage-split",
+        "value": "900px",
+        "purpose": "Stage splits into play column and board column with a vertical brass rail; with min-height 640px plates grow."
+      },
+      {
+        "name": "editor-cols",
+        "value": "960px",
+        "purpose": "Editor goes to two columns."
+      }
     ]
   },
   "components": [
@@ -64,7 +342,7 @@
       "refersTo": "button-outline",
       "description": "Default button: deep-groove stroke, enamel text. Quiet drops the stroke; danger uses stop red text.",
       "html": "<div style=\"display:flex;gap:8px;background:#1c1712;padding:12px\"><button class=\"ds-btn2\">Preview</button><button class=\"ds-btn2 ds-quiet\">Cancel</button><button class=\"ds-btn2 ds-danger\">Remove track</button></div>",
-      "css": ".ds-btn2 { min-height: 48px; padding: 0 18px; border-radius: 3px; border: 1.5px solid #574634; background: transparent; color: #efe9dc; font: 600 16px 'Barlow', system-ui, sans-serif; cursor: pointer; } .ds-btn2:hover { border-color: #bdb3a2; } .ds-btn2:focus-visible { outline: 2px solid #c9a45c; outline-offset: 2px; } .ds-quiet { border-color: transparent; color: #bdb3a2; } .ds-danger { color: #d9553f; }"
+      "css": ".ds-btn2 { min-height: 48px; padding: 0 18px; border-radius: 3px; border: 1.5px solid #574634; background: transparent; color: #efe9dc; font: 600 16px 'Barlow', system-ui, sans-serif; cursor: pointer; } .ds-btn2:focus-visible { outline: 2px solid #c9a45c; outline-offset: 2px; } .ds-quiet { border-color: transparent; color: #bdb3a2; } .ds-danger { color: #d9553f; }"
     },
     {
       "name": "Transport",
@@ -78,16 +356,16 @@
       "name": "Beat Plates",
       "kind": "custom",
       "refersTo": "beat-plate",
-      "description": "One plate per beat; lit is enamel, unlit is a groove outline; brass accent mark on beat one; tick row below.",
-      "html": "<div class=\"ds-beats-wrap\"><div class=\"ds-beats\"><div class=\"ds-beat ds-lit\"><span class=\"ds-acc\">&gt;</span>1</div><div class=\"ds-beat\">2</div><div class=\"ds-beat\">3</div></div><div class=\"ds-ticks\"><i class=\"ds-on\"></i><i></i><i></i></div></div>",
-      "css": ".ds-beats-wrap { background: #1c1712; padding: 12px 16px; } .ds-beats, .ds-ticks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .ds-beat { position: relative; height: 96px; border-radius: 5px; border: 2px solid #3a2f23; color: #574634; display: grid; place-items: center; font: 700 64px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; font-variant-numeric: tabular-nums; transition: background-color 90ms linear, border-color 90ms linear, color 90ms linear; } .ds-beat.ds-lit { background: #efe9dc; border-color: #efe9dc; color: #1c1712; transition: none; } .ds-acc { position: absolute; top: 6px; left: 10px; font-size: 22px; color: #c9a45c; } .ds-lit .ds-acc { color: #8a6a2a; } .ds-ticks { margin-top: 8px; } .ds-ticks i { height: 4px; border-radius: 2px; background: #3a2f23; } .ds-ticks i.ds-on { background: #efe9dc; }"
+      "description": "One plate per click that sounds as a beat; lit is enamel, unlit is a groove outline; brass accent mark on the first. In x/4 a tick row shows the 8th-note grid; x/8 has none, its plates are the 8ths.",
+      "html": "<div class=\"ds-beats-wrap\"><div class=\"ds-beats\"><div class=\"ds-beat ds-lit\"><span class=\"ds-acc\">&gt;</span>1</div><div class=\"ds-beat\">2</div><div class=\"ds-beat\">3</div><div class=\"ds-beat\">4</div></div><div class=\"ds-ticks\"><i class=\"ds-on\"></i><i class=\"ds-sub\"></i><i></i><i class=\"ds-sub\"></i><i></i><i class=\"ds-sub\"></i><i></i><i class=\"ds-sub\"></i></div></div>",
+      "css": ".ds-beats-wrap { background: #1c1712; padding: 12px 16px; } .ds-beats, .ds-ticks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; } .ds-beat { position: relative; height: 96px; border-radius: 5px; border: 2px solid #3a2f23; color: #574634; display: grid; place-items: center; font: 700 64px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; font-variant-numeric: tabular-nums; transition: background-color 90ms linear, border-color 90ms linear, color 90ms linear; } .ds-beat.ds-lit { background: #efe9dc; border-color: #efe9dc; color: #1c1712; transition: none; } .ds-acc { position: absolute; top: 6px; left: 10px; font-size: 22px; color: #c9a45c; } .ds-lit .ds-acc { color: #8a6a2a; } .ds-ticks { grid-template-columns: repeat(8, 1fr); margin-top: 8px; } .ds-ticks i { height: 4px; border-radius: 2px; background: #3a2f23; } .ds-ticks i.ds-on { background: #efe9dc; } .ds-ticks i.ds-sub { height: 3px; margin-top: 0.5px; }"
     },
     {
       "name": "Setlist Row",
       "kind": "custom",
       "refersTo": "numeral-plate",
       "description": "Index plate, title, BPM and meter plates; only the current song is full contrast with lit plates.",
-      "html": "<div class=\"ds-board\"><div class=\"ds-row\"><span class=\"ds-plate ds-n\">2</span><span class=\"ds-t\">Tag für Tag<small>2 parts · 4 bars</small></span><span class=\"ds-plate ds-p\">120</span><span class=\"ds-plate ds-p\">4/4</span></div><div class=\"ds-row ds-cur\"><span class=\"ds-plate ds-n\">3</span><span class=\"ds-t\">Shepherd<small>7 parts · 144 bars</small></span><span class=\"ds-plate ds-p\">75</span><span class=\"ds-plate ds-p\">6/8</span></div></div>",
+      "html": "<div class=\"ds-board\"><div class=\"ds-row\"><span class=\"ds-plate ds-n\">2</span><span class=\"ds-t\">Tag für Tag<small>2 sections · 4 bars</small></span><span class=\"ds-plate ds-p\">120</span><span class=\"ds-plate ds-p\">4/4</span></div><div class=\"ds-row ds-cur\"><span class=\"ds-plate ds-n\">3</span><span class=\"ds-t\">Shepherd<small>7 sections · 144 bars</small></span><span class=\"ds-plate ds-p\">75</span><span class=\"ds-plate ds-p\">6/8</span></div></div>",
       "css": ".ds-board { background: #2a2219; padding: 4px 16px 16px; font-family: 'Barlow', system-ui, sans-serif; } .ds-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; min-height: 56px; border-top: 1px solid #3a2f23; color: #bdb3a2; } .ds-plate { display: inline-grid; place-items: center; border-radius: 3px; border: 1.5px solid #3a2f23; font: 600 18px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; font-variant-numeric: tabular-nums; } .ds-n { width: 36px; height: 36px; font-size: 24px; font-weight: 700; } .ds-p { min-width: 46px; height: 30px; padding: 0 6px; } .ds-t { font-size: 17px; } .ds-t small { display: block; font-size: 13px; color: #a0967f; } .ds-cur { color: #efe9dc; } .ds-cur .ds-t { font-weight: 600; } .ds-cur .ds-plate { background: #efe9dc; border-color: #efe9dc; color: #1c1712; }"
     },
     {
@@ -112,7 +390,7 @@
       "refersTo": "input",
       "description": "Oak well with a deep-groove stroke; the stroke turns brass on focus.",
       "html": "<label class=\"ds-field\"><span>Tempo (BPM)</span><input class=\"ds-input\" value=\"75\" /></label>",
-      "css": ".ds-field { display: grid; gap: 6px; background: #2a2219; padding: 12px; font-family: 'Barlow', system-ui, sans-serif; } .ds-field > span { color: #bdb3a2; font-size: 14px; font-weight: 500; } .ds-input { min-height: 48px; padding: 10px 12px; border-radius: 3px; background: #1c1712; color: #efe9dc; border: 1.5px solid #574634; font: inherit; font-size: 16px; caret-color: #c9a45c; } .ds-input:hover { border-color: #a0967f; } .ds-input:focus { border-color: #c9a45c; outline: none; }"
+      "css": ".ds-field { display: grid; gap: 6px; background: #2a2219; padding: 12px; font-family: 'Barlow', system-ui, sans-serif; } .ds-field > span { color: #bdb3a2; font-size: 14px; font-weight: 500; } .ds-input { min-height: 48px; padding: 10px 12px; border-radius: 3px; background: #1c1712; color: #efe9dc; border: 1.5px solid #574634; font: inherit; font-size: 16px; caret-color: #c9a45c; } .ds-input:focus { border-color: #c9a45c; outline: none; }"
     },
     {
       "name": "Toggle",
@@ -134,12 +412,36 @@
       "The plate change: outgoing plates slide up out of their slot, incoming ones slide in from below."
     ],
     "rules": [
-      { "name": "The Two-Value Stage Rule", "body": "Anything read while playing is enamel on oak or ink on enamel. No mid-grey type in the play column; secondary stage text steps down once to enamel-dim and no further.", "section": "colors" },
-      { "name": "The Brass Is a Marker Rule", "body": "Brass draws lines, marks and outlines (rail, brackets, accent mark, playhead, focus). It never fills a button, plate or panel.", "section": "colors" },
-      { "name": "The Red Means Stop Rule", "body": "Stop red is reserved for stop and destructive actions. It is never decoration or a second accent.", "section": "colors" },
-      { "name": "The Every-Number-Is-a-Plate Rule", "body": "Numbers a player reads (beat, bar, BPM, meter, song index, section number) are set in Barlow Condensed with tabular figures, usually inside a plate.", "section": "typography" },
-      { "name": "The Labels Name Groups Rule", "body": "The uppercase tracked label only names a group of rows or controls (Setlist, Count-in, Voice, table columns). It never sits above a headline as a kicker.", "section": "typography" },
-      { "name": "The No-Lift Rule", "body": "Nothing floats. A plate is lit, outlined or dark; it is never raised.", "section": "elevation" }
+      {
+        "name": "The Two-Value Stage Rule",
+        "body": "Anything read while playing is enamel on oak or ink on enamel. No mid-grey type in the play column; secondary stage text steps down once to enamel-dim and no further.",
+        "section": "colors"
+      },
+      {
+        "name": "The Brass Is a Marker Rule",
+        "body": "Brass draws lines, marks and outlines (rail, brackets, accent mark, playhead, focus). It never fills a button, plate or panel.",
+        "section": "colors"
+      },
+      {
+        "name": "The Red Means Stop Rule",
+        "body": "Stop red is reserved for stop and destructive actions. It is never decoration or a second accent.",
+        "section": "colors"
+      },
+      {
+        "name": "The Every-Number-Is-a-Plate Rule",
+        "body": "Numbers a player reads (beat, bar, BPM, meter, song index, section number) are set in Barlow Condensed with tabular figures, usually inside a plate.",
+        "section": "typography"
+      },
+      {
+        "name": "The Labels Name Groups Rule",
+        "body": "The uppercase tracked label only names a group of rows or controls (Setlist, Count-in, Voice, table columns). It never sits above a headline as a kicker.",
+        "section": "typography"
+      },
+      {
+        "name": "The No-Lift Rule",
+        "body": "Nothing floats. A plate is lit, outlined or dark; it is never raised.",
+        "section": "elevation"
+      }
     ],
     "dos": [
       "Do put every number a player reads on an enamel plate in Barlow Condensed with tabular figures.",
@@ -158,5 +460,10 @@
       "Don't use the uppercase tracked label as a kicker above a headline; it only names groups.",
       "Don't strobe, pulse or animate anything busy on the stage."
     ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "9a22c79e3a399a3c8b48c165259ab52b81d60e6b17dc1d00ac5838166586b4d9"
   }
 }

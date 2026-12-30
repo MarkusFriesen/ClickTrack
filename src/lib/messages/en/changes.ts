@@ -4,10 +4,7 @@ export const changes = {
   // time and tempo changes inside a song
   change: 'Change',
   tt_reveal: 'Add a time or tempo change',
-  tt_reveal_hint:
-    'Tap a section’s tempo or time. That is also where you set whether it speeds up or slows down into the next section.',
   tt_hide: 'Hide',
-  tt_song_hint: 'Every section plays at this tempo and time unless it has a lit plate.',
   col_tt: 'Tempo · Time',
   tt_tempo_aria: 'Tempo {bpm}{unit}, {whose}{ramp}. Change',
   tt_meter_aria: 'Time {meter}, {whose}. Change',
@@ -30,8 +27,6 @@ export const changes = {
   sh_tempo: 'Tempo',
   sh_tempo_field: 'Tempo of this section',
   sh_meter: 'Time',
-  sh_unit4: 'Counts quarter notes per minute.',
-  sh_unit8: 'Counts 8th notes per minute, like a metronome.',
   sh_family8: '{bpm} 8th notes are as fast as {song} quarter notes in the song ({meter}).',
   sh_family4: '{bpm} quarter notes are as fast as {song} 8th notes in the song ({meter}).',
   sh_transition: 'Transition',
@@ -49,8 +44,6 @@ export const changes = {
   sh_result_faster_other: 'Speed up over the last {count} bars, from {from} to {to}.',
   sh_result_slower_one: 'Slow down over the last bar, from {from} to {to}.',
   sh_result_slower_other: 'Slow down over the last {count} bars, from {from} to {to}.',
-  sh_result_jump: 'The tempo changes to {bpm} at the bar line.',
-  sh_result_end_none: 'The song ends at this section’s tempo.',
   sh_result_end_same: 'The end tempo is the section’s tempo: nothing changes.',
   sh_end_tempo: 'End tempo',
   sh_end_down: 'End tempo slower',
@@ -58,11 +51,6 @@ export const changes = {
   sh_list_one: 'section {last}',
   sh_list_other: 'sections {list} and {last}',
   sh_copy: 'Also for {list} ({kind})',
-  sh_copy_hint_one: 'It still follows the song and then also gets {values}.',
-  sh_copy_hint_other: 'They still follow the song and then also get {values}.',
-  sh_copy_kept_one: '{list} has values of its own and stays as it is.',
-  sh_copy_kept_other: '{list} have values of their own and stay as they are.',
-  sh_copy_first: 'First give this section its own time or tempo.',
   gen_loses_changes:
     'Generating replaces all sections, and this song’s time and tempo changes are lost (Undo brings them back).',
   draft_loses_changes:

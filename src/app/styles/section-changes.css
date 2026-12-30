@@ -1,9 +1,5 @@
 /* ---- time and tempo changes inside a song --------------------------------- */
 
-/* the one quiet way in on a song without changes, and the hint once it is open */
-.reveal-note { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; }
-.reveal-note .btn { flex: none; padding-right: 0; }
-
 /* every section row carries two numeral plates, tempo then time: unlit = follows the song, lit = its own value */
 table.sections td.tt { white-space: nowrap; }
 table.sections td.tt .slot { border-radius: var(--r-small); }

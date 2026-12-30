@@ -5,7 +5,9 @@ import {
   categoryIdOf,
   loadEditableCategories,
   loadEditableCategoriesForDisplay,
+  mayManageBackup,
   mayOfferEditing,
+  requireBackupRight,
   requireEditable,
 } from './access';
 
@@ -63,4 +65,28 @@ test('the editor is offered by category, or to everyone with some edit right whe
   assert.equal(mayOfferEditing(new Set([2]), null), true);
   assert.equal(mayOfferEditing(new Set(), null), false);
   assert.equal(mayOfferEditing(null, 1), true);
+});
+
+/** Rights as ChurchTools states them: the admin right, and the song categories someone may see and edit. */
+const manager = (admin: unknown, view: number[], edit: number[]) =>
+  churchTools({
+    churchcore: { 'administer settings': admin },
+    churchservice: { 'view songcategory': view, 'edit songcategory': edit },
+  });
+
+test('the backup is for administrators and people who may edit every song category they see', async () => {
+  assert.equal(await mayManageBackup(manager(true, [], [])), true);
+  assert.equal(await mayManageBackup(manager(false, [0, 1, 2], [2, 1, 0])), true);
+  assert.equal(await mayManageBackup(manager(false, [0, 1, 2], [1, 2])), false);
+  assert.equal(await mayManageBackup(manager(false, [0, 1, 2], [])), false);
+  assert.equal(await mayManageBackup(manager(false, [], [])), false);
+  assert.equal(await mayManageBackup(manager('yes', [1], [])), false);
+  assert.equal(await mayManageBackup(churchTools({})), false);
+});
+
+test('without the right the backup is refused; an expired login leads to the sign-in page', async () => {
+  await requireBackupRight(manager(true, [1], []));
+  await assert.rejects(requireBackupRight(manager(false, [1, 2], [1])), status(403));
+  await assert.rejects(requireBackupRight(churchTools(rights([]), { id: -1 })), status(401));
+  await assert.rejects(requireBackupRight(churchTools(new Error('status 500'))));
 });

@@ -34,9 +34,9 @@ export function VoiceGroup() {
   return (
     <div className="group">
       <span className="group-label">{t('voices')}</span>
-      <p className="hint">
-        {own && own.length ? t('voices_own', { count: own.length, total: VOICE_WORDS.length }) : t('voices_builtin')}
-      </p>
+      {own && own.length > 0 && (
+        <p className="hint">{t('voices_own', { count: own.length, total: VOICE_WORDS.length })}</p>
+      )}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button className="btn small" onClick={() => input.current?.click()}>
           <IconVoice size={20} />
@@ -71,7 +71,10 @@ export function VoiceGroup() {
           {note}
         </p>
       )}
-      <p className="hint">{t('voices_hint')}</p>
+      <details className="more">
+        <summary>{t('voices_names')}</summary>
+        <p>{t('voices_hint')}</p>
+      </details>
     </div>
   );
 }

@@ -20,7 +20,7 @@ import { RecorderStrip } from './RecorderStrip';
 import { RecorderTransport } from './RecorderTransport';
 import { useRecorder } from './useRecorder';
 
-export function RecorderScreen({ eventId, index, song }: { eventId: number; index: number; song: SetlistSong }) {
+export function RecorderScreen({ song, back, editor }: { song: SetlistSong; back: string; editor: string }) {
   const { t } = useI18n();
   const recorder = useRecorder(song);
   const { phase, live, result } = recorder;
@@ -28,16 +28,16 @@ export function RecorderScreen({ eventId, index, song }: { eventId: number; inde
   const leave = () => {
     if (phase === 'live' && !window.confirm(t('rec_leave_confirm'))) return;
     recorder.stop();
-    go(`#/e/${eventId}`);
+    go(back);
   };
   const discard = async () => {
     if (!window.confirm(t('rec_discard_confirm'))) return;
     await deleteDraft(song.songId, song.arrangementId);
-    go(`#/e/${eventId}`);
+    go(back);
   };
   const review = () => {
     requestApply(song.songId, song.arrangementId);
-    go(`#/e/${eventId}/edit/${index}`);
+    go(editor);
   };
 
   // keyboard: Space start / done, 1-0 sections, Backspace undo, arrows move the click

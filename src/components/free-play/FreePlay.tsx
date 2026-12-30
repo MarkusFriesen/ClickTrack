@@ -10,6 +10,7 @@ import { IconBack, IconEighth, IconMenu } from '@/components/shared/Icons';
 import { Segmented } from '@/components/shared/Segmented';
 import { Sheet } from '@/components/shared/Sheet';
 import { TempoControls } from '@/components/shared/TempoControls';
+import { TourButton } from '@/components/shared/TourButton';
 import { Transport } from '@/components/shared/Transport';
 import { useKeys } from '@/lib/client/useKeys';
 import { usePlayerSettings } from '@/lib/client/usePlayer';
@@ -57,7 +58,7 @@ export function FreePlay() {
           aria-pressed={settings.subdivision}
           onClick={() => updateSettings({ subdivision: !settings.subdivision })}
           aria-label={t('eighths_short')}
-          title={t('eighths_free_title')}
+          title={t('eighths_short')}
         >
           <IconEighth size={22} />
         </button>
@@ -69,6 +70,7 @@ export function FreePlay() {
         {/* while the click runs, a sideways slide across the plates changes the tempo (taps still set the accents) */}
         <div
           className={`slide-zone${settings.slideTempo && playing ? ' on' : ''}${slide.sliding ? ' sliding' : ''}`}
+          data-tour="beats"
           {...slide.handlers}
         >
           <BeatPlates
@@ -90,7 +92,7 @@ export function FreePlay() {
             options={METERS.map((m) => ({ value: m, label: m }))}
           />
         </div>
-        <div className="cue-grid" role="group" aria-label={t('sections')}>
+        <div className="cue-grid" data-tour="cue-grid" role="group" aria-label={t('sections')}>
           {SECTION_KINDS.map((k) => (
             <button
               key={k}
@@ -108,6 +110,9 @@ export function FreePlay() {
           <SettingsGroup settings={settings} updateSettings={updateSettings} />
           <VoiceGroup />
           <LanguageGroup />
+          <div className="group">
+            <TourButton onStart={() => setMenu(false)} />
+          </div>
           <AudioLogGroup />
         </Sheet>
       )}

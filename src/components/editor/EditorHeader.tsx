@@ -34,7 +34,7 @@ export function EditorHeader({
           {song.key ? ` · ${song.key}` : ''}
         </span>
       </div>
-      <button className="btn primary small" onClick={onSave} disabled={saving || !online || !unsaved}>
+      <button className="btn primary small" data-tour="save" onClick={onSave} disabled={saving || !online || !unsaved}>
         {saving ? t('busy') : label}
       </button>
       <span style={{ width: 8 }} />

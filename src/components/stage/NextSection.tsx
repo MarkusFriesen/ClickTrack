@@ -33,7 +33,7 @@ export function NextSection({ track, curIndex, frame }: { track: Track; curIndex
   const part = parts[at];
   const nameOf = (i: number) => section(sections[i].kind, sections[i].n);
 
-  if (!part) return <span className="rest dim">{t('noSections')}</span>;
+  if (!part) return null; // a plain click: nothing comes next
   const plates = (to: number) => <ChangePlates track={track} from={part.start} to={to} />;
   const following = parts[at + 1]?.start ?? null;
   if (!frame) {
@@ -57,7 +57,7 @@ export function NextSection({ track, curIndex, frame }: { track: Track; curIndex
     const changes = bpm !== null || meter !== null;
     return bracket(nameOf(pending), changes ? t('cue_jump_short') : t('cue_jump'), plates(pending));
   }
-  if (frame.hold) return bracket(t('endless'), t('endless_hint'));
+  if (frame.hold) return bracket(t('endless'), '');
   // bars until the next part starts (during the count-in: the rest of the count-in plus this part)
   const rest = part.bars - barsBefore(track, part, curIndex);
   const left = frame.countIn ? 1 - frame.bar + rest : rest - frame.barInSection + 1;

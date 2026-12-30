@@ -1,10 +1,9 @@
 'use client';
 
-import type { SavedSetlist } from '@/lib/client/offline';
 import { useEngineFrame, usePlayer, usePlayerSettings } from '@/lib/client/usePlayer';
 import { useI18n } from '@/lib/i18n';
 import { go } from '@/lib/routes';
-import type { SetlistSong } from '@/lib/types';
+import type { SetlistSong, SongDetail } from '@/lib/types';
 import { EditorHeader } from './EditorHeader';
 import { GeneratorPanel } from './GeneratorPanel';
 import { TrackPanel } from './TrackPanel';
@@ -12,24 +11,30 @@ import { useEditor } from './useEditor';
 
 /** The track editor of one song: its sections on the left, generating them on the right. */
 export function Editor({
-  setlist,
-  index,
+  song,
+  loaded,
+  back,
+  recorder,
   online,
   onSaved,
 }: {
-  setlist: SavedSetlist | null;
-  index: number;
+  /** Missing while it is being loaded. */
+  song: SetlistSong | undefined;
+  /** The song as the server has it, when it was just loaded: then it is not asked for again. */
+  loaded?: SongDetail | null;
+  /** The addresses of the screen before the editor, and of recording this song. */
+  back: string;
+  recorder: string;
   online: boolean;
-  onSaved: (index: number, patch: Partial<SetlistSong>) => void;
+  onSaved: (patch: Partial<SetlistSong>) => void;
 }) {
   const { t } = useI18n();
-  const song = setlist?.songs[index];
-  const editor = useEditor(song, (patch) => onSaved(index, patch));
+  const editor = useEditor(song, onSaved, loaded);
   const [settings] = usePlayerSettings();
   const player = usePlayer(settings);
   const frame = useEngineFrame();
 
-  if (!setlist || !song) {
+  if (!song) {
     return (
       <div className="app">
         <main className="page">
@@ -40,7 +45,6 @@ export function Editor({
   }
 
   const { edit, click, songDetail, generator } = editor;
-  const servicePath = `#/e/${setlist.event.id}`;
   const leave = (to: string) => {
     if (edit.dirty && !window.confirm(t('discard_confirm'))) return;
     player.stop();
@@ -63,7 +67,7 @@ export function Editor({
         unsaved={edit.dirty || songDetail.detail?.source !== 'saved'}
         saving={editor.saving}
         online={online}
-        onBack={() => leave(servicePath)}
+        onBack={() => leave(back)}
         onSave={() => void editor.save()}
       />
       <div className="rail" />
@@ -76,7 +80,7 @@ export function Editor({
           playingRow={player.playing && frame && !frame.countIn ? frame.sectionIndex : -1}
           onPreview={preview}
           onStop={player.stop}
-          onRecord={() => leave(`${servicePath}/record/${index}`)}
+          onRecord={() => leave(recorder)}
         />
         <GeneratorPanel generator={generator} songDetail={songDetail} edit={edit} online={online} />
       </div>

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/client/api';
 import { setDeletedTrack } from '@/lib/client/deletedTrack';
 import { useI18n } from '@/lib/i18n';
-import type { SetlistSong } from '@/lib/types';
+import type { SetlistSong, SongDetail } from '@/lib/types';
 import { apiErrorText } from './api-error-text';
 import { useGenerator } from './useGenerator';
 import { useRecordingDraft } from './useRecordingDraft';
@@ -13,11 +13,15 @@ import { useSongDetail } from './useSongDetail';
 import { useTrackEdit } from './useTrackEdit';
 
 /** Everything the track editor works on for one song, and loading, saving and resetting it. */
-export function useEditor(song: SetlistSong | undefined, onSaved: (patch: Partial<SetlistSong>) => void) {
+export function useEditor(
+  song: SetlistSong | undefined,
+  onSaved: (patch: Partial<SetlistSong>) => void,
+  loaded?: SongDetail | null,
+) {
   const { t } = useI18n();
   const edit = useTrackEdit();
   const click = useSongClick(song, onSaved);
-  const songDetail = useSongDetail(song);
+  const songDetail = useSongDetail(song, loaded);
   const recording = useRecordingDraft(song, edit);
   const generator = useGenerator(songDetail, edit, recording.detach);
   const [saving, setSaving] = useState(false);

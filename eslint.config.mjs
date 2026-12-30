@@ -4,7 +4,7 @@ import nextTs from 'eslint-config-next/typescript';
 
 // The structure of the code (see "Project structure" in README.md).
 
-const SCREENS = ['editor', 'events', 'free-play', 'login', 'recorder', 'stage'];
+const SCREENS = ['backup', 'editor', 'events', 'free-play', 'login', 'recorder', 'stage'];
 
 /** Files under `files` may not import from these folders of src/components. */
 const mayNotImport = (files, folders, message) => ({

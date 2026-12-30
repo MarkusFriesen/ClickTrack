@@ -16,7 +16,7 @@ export function SheetTempo({ track, index, onTrack }: SheetGroupProps) {
   const set = (bpm: number | null) => onTrack(setSectionValues(track, index, { bpm }));
   return (
     <div className="group" id="sh-tempo">
-      <div className="group-label">{t('sh_tempo')}</div>
+      <div className="group-label">{t(unit8 ? 'tempo_eighths' : 'sh_tempo')}</div>
       <div className="sh-tempo-row">
         <div className="seg">
           <button aria-pressed={!ownBpm} onClick={() => set(null)}>
@@ -31,11 +31,11 @@ export function SheetTempo({ track, index, onTrack }: SheetGroupProps) {
           labels={{ field: t('sh_tempo_field'), down: t('tempo_down'), up: t('tempo_up') }}
         />
       </div>
-      <p className="hint">
-        {unit8 ? t('sh_unit8') : t('sh_unit4')}
-        {otherFamily &&
-          ` ${t(unit8 ? 'sh_family8' : 'sh_family4', { bpm: inherited, song: Math.round(track.bpm), meter: track.meter })}`}
-      </p>
+      {otherFamily && (
+        <p className="hint">
+          {t(unit8 ? 'sh_family8' : 'sh_family4', { bpm: inherited, song: Math.round(track.bpm), meter: track.meter })}
+        </p>
+      )}
     </div>
   );
 }

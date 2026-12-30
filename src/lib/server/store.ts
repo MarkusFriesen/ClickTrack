@@ -27,7 +27,8 @@ function pruneDeleted(d: DatabaseSync): void {
   d.prepare("DELETE FROM tracks_history WHERE action = 'delete' AND replaced_at < ?").run(deletedCutoff());
 }
 
-function open(): DatabaseSync {
+/** The database, created or brought up to date on first use. Exported for store-backup.ts. */
+export function open(): DatabaseSync {
   if (db) return db;
   const dir = getDataDir();
   fs.mkdirSync(dir, { recursive: true });
@@ -118,10 +119,10 @@ export function getTrack(songId: number, arrangementId: number): StoredTrack | n
   return toStored(sibling);
 }
 
-type StoreUser = { id: number; name: string };
+export type StoreUser = { id: number; name: string };
 
 /** Copies the current row of this arrangement into tracks_history (no-op when there is none). */
-function archiveRow(
+export function archiveRow(
   d: DatabaseSync,
   songId: number,
   arrangementId: number,
@@ -138,7 +139,7 @@ function archiveRow(
   ).run(new Date().toISOString(), user.id, user.name, action, songId, arrangementId);
 }
 
-function inTransaction(d: DatabaseSync, fn: () => void): void {
+export function inTransaction(d: DatabaseSync, fn: () => void): void {
   d.exec('BEGIN IMMEDIATE');
   try {
     fn();
@@ -227,12 +228,12 @@ function parseClicks(raw: string | null): ClickLevel[] | null {
   }
 }
 
-interface OptionsRow {
+export interface OptionsRow {
   eighths: number;
   count_in: number | null;
   clicks: string | null;
 }
-const toOptions = (row: OptionsRow): SongOptions => ({
+export const toOptions = (row: OptionsRow): SongOptions => ({
   eighths: row.eighths === 1,
   countIn: row.count_in === 0 || row.count_in === 1 || row.count_in === 2 ? row.count_in : null,
   clicks: parseClicks(row.clicks),

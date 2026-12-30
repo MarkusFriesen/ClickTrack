@@ -46,7 +46,7 @@ export function ReadyLine({ eventId }: { eventId: number }) {
       <p className="ready">
         <IconCheck size={16} />
         <span>
-          <b>{t('ready_title')}</b> {t('ready_offline')}
+          <b>{t('ready_title')}</b>
         </span>
       </p>
     );

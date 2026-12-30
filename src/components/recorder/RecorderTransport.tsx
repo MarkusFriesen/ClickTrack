@@ -15,7 +15,7 @@ export function RecorderTransport({ recorder }: { recorder: RecorderState }) {
   return (
     <div className="transport-wrap">
       <div className="rail" />
-      <div className="transport rec">
+      <div className="transport rec" data-tour="rec-button">
         {recording && (
           <RepeatButton className="tbtn" onStep={() => nudge(-1)} label={t('rec_nudge_earlier')}>
             <IconEarlier size={28} />

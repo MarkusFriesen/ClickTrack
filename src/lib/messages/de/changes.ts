@@ -6,10 +6,7 @@ export const changes: Record<keyof typeof en, string> = {
   // Takt- und Tempowechsel innerhalb eines Liedes
   change: 'Ändern',
   tt_reveal: 'Takt- oder Tempowechsel eintragen',
-  tt_reveal_hint:
-    'Tippe bei einem Teil auf sein Tempo oder seinen Takt. Dort stellst du auch ein, ob es zum nächsten Teil hin schneller oder langsamer wird.',
   tt_hide: 'Ausblenden',
-  tt_song_hint: 'Jeder Teil spielt in diesem Tempo und Takt, außer er hat eine helle Tafel.',
   col_tt: 'Tempo · Takt',
   tt_tempo_aria: 'Tempo {bpm}{unit}, {whose}{ramp}. Ändern',
   tt_meter_aria: 'Takt {meter}, {whose}. Ändern',
@@ -32,8 +29,6 @@ export const changes: Record<keyof typeof en, string> = {
   sh_tempo: 'Tempo',
   sh_tempo_field: 'Tempo dieses Teils',
   sh_meter: 'Takt',
-  sh_unit4: 'Zählt Viertel pro Minute.',
-  sh_unit8: 'Zählt Achtel pro Minute, wie im Metronom.',
   sh_family8: '{bpm} Achtel sind so schnell wie {song} Viertel im Lied ({meter}).',
   sh_family4: '{bpm} Viertel sind so schnell wie {song} Achtel im Lied ({meter}).',
   sh_transition: 'Übergang',
@@ -51,8 +46,6 @@ export const changes: Record<keyof typeof en, string> = {
   sh_result_faster_other: 'Schneller werden über die letzten {count} Takte, von {from} auf {to}.',
   sh_result_slower_one: 'Langsamer werden über den letzten Takt, von {from} auf {to}.',
   sh_result_slower_other: 'Langsamer werden über die letzten {count} Takte, von {from} auf {to}.',
-  sh_result_jump: 'Das Tempo wechselt am Taktstrich auf {bpm}.',
-  sh_result_end_none: 'Das Lied endet im Tempo dieses Teils.',
   sh_result_end_same: 'Das Endtempo ist das Tempo des Teils: es ändert sich nichts.',
   sh_end_tempo: 'Endtempo',
   sh_end_down: 'Endtempo langsamer',
@@ -60,11 +53,6 @@ export const changes: Record<keyof typeof en, string> = {
   sh_list_one: 'Teil {last}',
   sh_list_other: 'Teil {list} und {last}',
   sh_copy: 'Auch für {list} ({kind})',
-  sh_copy_hint_one: 'Dieser Teil folgt noch dem Lied und bekommt dann auch {values}.',
-  sh_copy_hint_other: 'Diese Teile folgen noch dem Lied und bekommen dann auch {values}.',
-  sh_copy_kept_one: '{list} hat eigene Werte und bleibt unverändert.',
-  sh_copy_kept_other: '{list} haben eigene Werte und bleiben unverändert.',
-  sh_copy_first: 'Gib diesem Teil zuerst einen eigenen Takt oder ein eigenes Tempo.',
   gen_loses_changes:
     'Teile erzeugen ersetzt alle Teile, dabei gehen die Takt- und Tempowechsel dieses Liedes verloren (Rückgängig holt sie zurück).',
   draft_loses_changes:

@@ -61,6 +61,11 @@ export function Stage({
   };
   const songPath = (screen: 'edit' | 'record') => `#/e/${setlist.event.id}/${screen}/${index}`;
   const mayEdit = song?.canEdit !== false;
+  /** Making a song's track leaves the stage: not while the click runs, where a tap beside the row would stop it. */
+  const trackOf = (i: number) =>
+    online && !player.playing && songs[i]?.canEdit !== false
+      ? () => leaveTo(`#/e/${setlist.event.id}/edit/${i}`)
+      : undefined;
   const slotted = player.queued ?? index;
   return (
     <div className="app fixed">
@@ -80,8 +85,14 @@ export function Stage({
         </main>
       ) : (
         <div className="stage">
-          <StagePlay player={player} tempo={tempo} eighths={options.eighths} onClicks={options.setClicks} />
-          <SetlistBoard setlist={setlist} songs={songs} player={player} overrides={overrides} />
+          <StagePlay
+            player={player}
+            tempo={tempo}
+            eighths={options.eighths}
+            onClicks={options.setClicks}
+            onTrack={trackOf(index)}
+          />
+          <SetlistBoard setlist={setlist} songs={songs} player={player} overrides={overrides} onTrack={trackOf} />
         </div>
       )}
       <Transport

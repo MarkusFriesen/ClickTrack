@@ -14,7 +14,7 @@ export function RecorderCueGrid({ recorder }: { recorder: RecorderState }) {
   const current = phase === 'ready' ? first : sections[curIndex]?.kind;
   const pending = sections.find((s) => s.pending);
   return (
-    <div className="cue-grid" role="group" aria-label={t('sections')}>
+    <div className="cue-grid" data-tour="cue-grid" role="group" aria-label={t('sections')}>
       {SECTION_KINDS.map((k) => (
         <button
           key={k}

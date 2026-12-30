@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { IconPlus } from '@/components/shared/Icons';
 import type { Frame } from '@/lib/audio/types';
 import { useI18n } from '@/lib/i18n';
 import { type Track, partOf, trackParts } from '@/lib/track';
@@ -16,12 +17,15 @@ export function SectionStrip({
   startIndex,
   live,
   onTap,
+  onTrack,
 }: {
   track: Track | null;
   current: number;
   startIndex: number;
   live: Frame | null;
   onTap: (index: number) => void;
+  /** Opens the editor, where the sections are made. */
+  onTrack?: () => void;
 }) {
   const { t } = useI18n();
   const strip = useRef<HTMLElement>(null);
@@ -32,15 +36,18 @@ export function SectionStrip({
     const plate = nav?.children[at] as HTMLElement | undefined;
     if (nav && plate) nav.scrollLeft = plate.offsetLeft - (nav.clientWidth - plate.offsetWidth) / 2;
   }, [track, at]);
-  if (!track?.sections.length) {
+  if (!track) return <div className="strip strip-none" aria-hidden />;
+  if (!track.sections.length) {
+    if (!onTrack) return <div className="strip strip-none">{t('row_clickOnly')}</div>;
     return (
-      <div className="strip strip-none" aria-hidden>
-        <span>{track ? t('row_clickOnly') : t('row_noTrack')}</span>
-      </div>
+      <button className="strip strip-none strip-add" onClick={onTrack}>
+        <IconPlus size={20} />
+        {t('track_create')}
+      </button>
     );
   }
   return (
-    <nav ref={strip} className="strip" aria-label={t('sections')}>
+    <nav ref={strip} className="strip" aria-label={t('sections')} data-tour="sections">
       {parts.map((part, i) => (
         <SectionPlate
           key={part.start}

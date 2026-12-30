@@ -26,11 +26,7 @@ export function BarsField({ row, onChange }: { row: Row; onChange: (bars: number
       <button className="step small" onClick={() => onChange(Math.min(MAX_BARS, bars + 1))} aria-label={t('bars_more')}>
         <IconPlus size={18} />
       </button>
-      {confidence && (
-        <span className={`conf ${confidence}`} title={t(`conf_${confidence}_hint`)}>
-          {t(`conf_${confidence}`)}
-        </span>
-      )}
+      {confidence && <span className={`conf ${confidence}`}>{t(`conf_${confidence}`)}</span>}
     </div>
   );
 }

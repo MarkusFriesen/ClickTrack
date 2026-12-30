@@ -2,6 +2,8 @@ import type { ChurchToolsClient } from '@churchtools/churchtools-client';
 import { describeError, fetchWhoAmI, getStatus } from './churchtools';
 import { HttpError } from './http';
 
+type Permissions = Record<string, Record<string, unknown> | undefined> | null;
+
 /**
  * Who may create, change, delete and restore tracks: people who may upload files to the song in ChurchTools. That is
  * the right "edit songcategory" for the song's category (`GET /permissions/global`, a list of category ids), the same
@@ -15,20 +17,49 @@ export function categoryIdOf(category: unknown): number | null {
   return typeof id === 'number' && Number.isInteger(id) && id >= 0 ? id : null;
 }
 
-/** The song categories the signed-in person may edit. Read afresh each time, so a changed right counts at once. */
-export async function loadEditableCategories(client: ChurchToolsClient): Promise<Set<number>> {
-  const raw = await client.get<{ churchservice?: Record<string, unknown> } | null>('/permissions/global');
-  const ids = raw?.churchservice?.['edit songcategory'];
-  const editable = new Set(
+function categoriesOf(rights: Permissions, right: 'view songcategory' | 'edit songcategory'): Set<number> {
+  const ids = rights?.churchservice?.[right];
+  return new Set(
     Array.isArray(ids) ? ids.map((id) => categoryIdOf({ id })).filter((id): id is number => id !== null) : [],
   );
-  // With an expired login ChurchTools does not answer 401 here but 200 with the (empty) rights of the anonymous
-  // user (id -1). That must lead to the sign-in page, not count as "not allowed".
-  if (editable.size === 0) {
-    const { id } = await fetchWhoAmI(client);
-    if (typeof id !== 'number' || id <= 0) throw new HttpError(401, 'unauthenticated');
-  }
+}
+
+/**
+ * With an expired login ChurchTools does not answer 401 when asked for the rights, but 200 with the (empty) rights of
+ * the anonymous user (id -1). That must lead to the sign-in page, not count as "not allowed".
+ */
+async function requireSignedIn(client: ChurchToolsClient): Promise<void> {
+  const { id } = await fetchWhoAmI(client);
+  if (typeof id !== 'number' || id <= 0) throw new HttpError(401, 'unauthenticated');
+}
+
+/** The song categories the signed-in person may edit. Read afresh each time, so a changed right counts at once. */
+export async function loadEditableCategories(client: ChurchToolsClient): Promise<Set<number>> {
+  const editable = categoriesOf(await client.get<Permissions>('/permissions/global'), 'edit songcategory');
+  if (editable.size === 0) await requireSignedIn(client);
   return editable;
+}
+
+/**
+ * Who may see all clicktracks, download their backup and restore one: ChurchTools administrators ("administer
+ * settings"), and people who may edit songs in every song category they see. ChurchTools has no single right for
+ * managing songs, only the one per category.
+ */
+export async function mayManageBackup(client: ChurchToolsClient): Promise<boolean> {
+  const rights = await client.get<Permissions>('/permissions/global');
+  if (rights?.churchcore?.['administer settings'] === true) return true;
+  const editable = categoriesOf(rights, 'edit songcategory');
+  if (editable.size === 0) {
+    await requireSignedIn(client);
+    return false;
+  }
+  return [...categoriesOf(rights, 'view songcategory')].every((id) => editable.has(id));
+}
+
+/** Guards the backup: 403 unless mayManageBackup. */
+export async function requireBackupRight(client: ChurchToolsClient): Promise<void> {
+  if (!(await mayManageBackup(client)))
+    throw new HttpError(403, 'Only ChurchTools administrators and people who may edit all songs can use the backup');
 }
 
 /** Guards every change to a track: 403 unless the person may edit the song's category. An unknown category is a no. */

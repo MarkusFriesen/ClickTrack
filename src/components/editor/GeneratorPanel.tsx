@@ -30,13 +30,13 @@ export function GeneratorPanel({
       <h2 id="gen-h" className="editor-h">
         {t('gen_title')}
       </h2>
-      <p className="hint">{t('gen_intro')}</p>
       <LyricsField generator={generator} detail={songDetail.detail} online={online} />
       <RecordingLinks songDetail={songDetail} online={online} />
       <TranscriptFields generator={generator} />
       <div className="editor-actions">
         <button
           className="btn primary"
+          data-tour="generate"
           onClick={() => void generator.generate()}
           disabled={lyricsBusy || (!lyrics.trim() && !online)}
         >
@@ -51,13 +51,6 @@ export function GeneratorPanel({
       </div>
       {hasSectionChanges(edit.track) && <p className="hint">{t('gen_loses_changes')}</p>}
       {result && <GeneratorResult result={result} />}
-      <details className="limits">
-        <summary>{t('limits_title')}</summary>
-        <p>{t('limits_1')}</p>
-        <p>{t('limits_2')}</p>
-        <p>{t('limits_3')}</p>
-        <p>{t('limits_4')}</p>
-      </details>
     </section>
   );
 }

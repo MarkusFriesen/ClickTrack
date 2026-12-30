@@ -18,6 +18,7 @@ export function EventFilterButton({ filter, onOpen }: { filter: EventFilter; onO
   return (
     <button
       className="filter-btn"
+      data-tour="filter"
       onClick={onOpen}
       aria-haspopup="dialog"
       aria-label={`${t('events_filter')}: ${summary}`}
