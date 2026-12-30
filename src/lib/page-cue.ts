@@ -1,5 +1,5 @@
 // Page cues for EventSong, the sibling app with the chord sheets: which section sounds now, which one comes next, and
-// when. EventSong scrolls its sheet with them (see "Turning pages in EventSong" in README.md). Pure: this file reads
+// when. EventSong scrolls its sheet with them ("Turning pages in EventSong" in docs/guide.md). Pure: this file reads
 // what the engine has reported (a frame) and never talks to the engine.
 
 import { appConfig } from './app-config';
