@@ -102,6 +102,8 @@ When EventSong runs as an offline hub on the computer that plays the click, ente
 
 In a church with Wi-Fi but no internet, the drummer's phone plays the click and has full control (play, stop, songs, sections, tempo), and the iPads and the projector follow. The installed ClickTrack comes over https, and a browser does not let such a page call a computer on the Wi-Fi. So the computer that runs the EventSong hub also runs this app, in **hub mode**, and the phone opens it there over plain http.
 
+The installer *Songs Hub* of EventSong brings both apps with all settings (its `DOCUMENTATION.md`, "Installing the hub on the church computer"); step 1 is then done. By hand:
+
 1. **Start it** on the computer with `HUB_MODE=offline`, its own `PORT` (EventSong has 3000), `HOSTNAME=0.0.0.0`, `SESSION_SECRET`, `HUB_HANDOVER_ORIGINS=<origin of the online ClickTrack>`, and `EVENTSONG_URL=http://localhost:3000` with `EVENTSONG_CUE_SECRET`. The firewall must let the port in. There is no ChurchTools and no signing in.
 2. **Hand the service over** while the computer has internet: open the online ClickTrack in Chrome or Edge on this computer, with the "Local EventSong hub" set (see above), and open the service. The page then gives its songs, tracks and texts to `<ClickTrack in hub mode>/api/hub/setlist/<event>`; the EventSong hub names that address (`clickTrack` in `GET /api/hub/status`; only an address of this computer counts). The top bar says "Hub and click tracks ready". Every new copy of the service is handed over again; one that did not arrive is tried again every 30 seconds.
 3. **Join with the phone**: `http://<address of the computer>:<port>/join?code=<code>`, best as the QR code on EventSong's hub page. The code is in the server's log, too. Turning the pages in EventSong is on for a phone that has joined (stage menu).
@@ -190,6 +192,36 @@ docker compose up -d --build
 For a server behind Traefik use the compose file in `deploy/docker-compose.yml`; it reads the app's public name from `APP_DOMAIN` in `.env`. The step-by-step guide for a particular server (build and copy the image, DNS, `.env`, backups, redeploying and troubleshooting) names that server's address and login, so it is kept out of the repository: `README.Production.md` is git-ignored.
 
 Anywhere else, run it behind a reverse proxy with HTTPS (required for the service worker and wake lock on phones). The track store lives in the named volume `data`; back it up like any database file. `docker compose -f docker-compose.mock.yml up --build` runs the whole thing against the fake ChurchTools.
+
+## Releases
+
+Every push runs the checks (`.github/workflows/ci.yml`: types, lint, tests, build). A tag `v<version>` makes a release (`release.yml`): the same checks, then the Docker image, then the release page. These pipelines have not run on GitHub yet; the first tag is their first test.
+
+- **Docker image** (linux/amd64): `ghcr.io/<GitHub user>/clicktrack` with the tags `1.0.0`, `1.0` and `latest`, under *Packages* of the GitHub account.
+- **The same image as a file**: `clicktrack-1.0.0-linux-amd64.tar.gz` for `docker load`, and `SHA256SUMS.txt`, under *Releases*.
+
+**Publish a version.** The tag must name the version in `package.json`:
+
+```bash
+npm version 1.1.0 --no-git-tag-version      # package.json and package-lock.json
+git commit -am "Version 1.1.0" && git push  # wait for the green check under "Actions"
+git tag -a v1.1.0 -m "Version 1.1.0" && git push origin v1.1.0
+```
+
+A version such as `1.1.0-rc.1` becomes a pre-release and does not move `latest`.
+
+**On the server** (in the folder with `docker-compose.yml`; the compose file expects the name `clicktrack:latest`):
+
+```bash
+docker login ghcr.io -u <GitHub user>       # once, while the package is private; token (classic) with read:packages
+docker pull ghcr.io/<GitHub user>/clicktrack:1.0.0
+docker tag ghcr.io/<GitHub user>/clicktrack:1.0.0 clicktrack:latest
+docker-compose rm -sf && docker-compose up -d
+```
+
+GitHub makes a new package private. *Packages* → `clicktrack` → *Package settings* → *Change visibility* makes it public, which cannot be undone. Without access to ghcr.io, copy the `.tar.gz` to the server and use `docker load -i`.
+
+**Songs Hub**, the program for the computer at church, contains this app in hub mode. Its installers come from EventSong's repository, which takes the tag of this one that is named in its `hub/clicktrack.version`. So publish here first, then there.
 
 ## On stage
 
