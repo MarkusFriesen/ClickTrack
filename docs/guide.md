@@ -127,7 +127,25 @@ On a computer with a projector as a second, *extended* screen (Chrome or Edge), 
 
 ## Configuration
 
-The variables are listed in the [README](../README.md#configuration).
+Environment variables; [.env.example](../.env.example) explains each one.
+
+| Variable | Required | Default | Description |
+|---|---|---|---|
+| `CHURCHTOOLS_URL` | yes, except in hub mode | – | Base URL of the ChurchTools instance, no trailing slash |
+| `SESSION_SECRET` | yes | – | At least 32 characters; encrypts the session cookie |
+| `COOKIE_SECURE` | no | `true` | Set `false` only for plain-http local testing |
+| `SESSION_TTL_DAYS` | no | `30` | Sign-in lifetime with "Stay signed in" |
+| `SESSION_TTL_HOURS_SHORT` | no | `12` | Sign-in lifetime without it |
+| `CHURCH_NAME` | no | from ChurchTools | Church name next to the ChurchTools mark on the sign-in screen (same variable as EventSong). Default: `siteName` from `<CHURCHTOOLS_URL>/api/info` |
+| `CHURCH_BRANDING` | no | `on` | `off` hides the church name and its ChurchTools mark on the sign-in screen; ChurchTools is then not asked for the name |
+| `EVENTSONG_URL` | no | – | Address of EventSong as this server reaches it, for [turning its pages](#turning-pages-in-eventsong): `https://…`, or `http://` for localhost, a private address or a name in the Docker network. Only together with the next one |
+| `EVENTSONG_CUE_SECRET` | no | – | At least 32 characters, the same value as `CLICKTRACK_CUE_SECRET` in EventSong |
+| `HUB_MODE` | no | – | `offline`: [hub mode](#the-drummers-phone-without-internet), without ChurchTools and over plain http. `CHURCHTOOLS_URL` is then not needed |
+| `HUB_HANDOVER_ORIGINS` | no | – | Hub mode: origins of the online ClickTrack that may hand services over, separated by commas |
+| `HUB_PAIRING_CODE` | no | random | Hub mode: fixed code with which phones join, 6 to 32 letters and digits |
+| `HUB_DATA_DIR` | no | `<DATA_DIR>/hub` | Hub mode: folder of the services handed over, one file per event |
+| `DATA_DIR` | no | `./data` (Docker: `/data`) | Folder of the SQLite track store |
+| `PORT` | no | `3000` | Port inside the container; docker compose publishes the same port and the health check uses it |
 
 ## Settings
 
@@ -178,6 +196,36 @@ docker compose up -d --build
 For a server behind Traefik use the compose file in `deploy/docker-compose.yml`; it reads the app's public name from `APP_DOMAIN` in `.env`. The step-by-step guide for a particular server (build and copy the image, DNS, `.env`, backups, redeploying and troubleshooting) names that server's address and login, so it is kept out of the repository: `README.Production.md` is git-ignored.
 
 Anywhere else, run it behind a reverse proxy with HTTPS (required for the service worker and wake lock on phones). The track store lives in the named volume `data`; back it up like any database file. `docker compose -f docker-compose.mock.yml up --build` runs the whole thing against the fake ChurchTools.
+
+## Releases
+
+Every push runs the checks (`.github/workflows/ci.yml`: types, lint, tests, build). A tag `v<version>` makes a release (`release.yml`): the same checks, then the Docker image, then the release page.
+
+- **Docker image** (linux/amd64): `ghcr.io/markusfriesen/clicktrack` with the tags `1.0.0`, `1.0` and `latest`, under *Packages* of the GitHub account.
+- **The same image as a file**: `clicktrack-1.0.0-linux-amd64.tar.gz` for `docker load`, and `SHA256SUMS.txt`, under *Releases*.
+
+**Publish a version.** The tag must name the version in `package.json`:
+
+```bash
+npm version 1.1.0 --no-git-tag-version      # package.json and package-lock.json
+git commit -am "Version 1.1.0" && git push  # wait for the green check under "Actions"
+git tag -a v1.1.0 -m "Version 1.1.0" && git push origin v1.1.0
+```
+
+A version such as `1.1.0-rc.1` becomes a pre-release and does not move `latest`.
+
+**On the server** (in the folder with `docker-compose.yml`; the compose file expects the name `clicktrack:latest`):
+
+```bash
+docker login ghcr.io -u <GitHub user>       # once, while the package is private; token (classic) with read:packages
+docker pull ghcr.io/markusfriesen/clicktrack:1.0.0
+docker tag ghcr.io/markusfriesen/clicktrack:1.0.0 clicktrack:latest
+docker-compose rm -sf && docker-compose up -d
+```
+
+GitHub makes a new package private. *Packages* → `clicktrack` → *Package settings* → *Change visibility* makes it public, which cannot be undone. Without access to ghcr.io, copy the `.tar.gz` to the server and use `docker load -i`.
+
+**Songs Hub**, the program for the computer at church, contains this app in hub mode. Its installers come from EventSong's repository, which takes the tag of this one that is named in its `hub/clicktrack.version`. So publish here first, then there.
 
 ## On stage
 
