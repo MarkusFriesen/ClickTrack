@@ -16,9 +16,11 @@ export const songOf = (track: Track | null, songId = 1): CueSong => ({
 
 /** Plays through the real scheduler, and passes every frame to the tracker as the stage does. */
 export function play(track: Track, opts: Partial<PlayOptions> = {}, scale = 1) {
-  const h = harness({ track, ...opts });
+  // the engine gets no track without sections, only tempo and meter (song-request.ts)
+  const heard = { track: track.sections.length ? track : null, bpm: track.bpm, meter: track.meter };
+  const h = harness({ ...heard, ...opts });
   const scheduler = schedulerOf(h.engine);
-  scheduler.load({ ...scheduler.opts!, ...opts, track });
+  scheduler.load({ ...scheduler.opts!, ...opts, ...heard });
   scheduler.tempoScale = scale;
   scheduler.startAt(0);
   const tracker = new CueTracker();

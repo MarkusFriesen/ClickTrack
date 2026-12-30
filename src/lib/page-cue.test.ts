@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { QueuedFrame } from './audio/types';
 import { cueSections } from './page-cue';
+import { checkPageCue } from './page-cue-check';
 import { close, play, songOf } from './page-cue-harness';
 import { CueTracker, heartbeatDue } from './page-cue-tracker';
 import { parseMeter, type Track } from './track';
@@ -164,4 +165,20 @@ test('while the click runs a cue goes out every 4 s at least and says so, also w
     const stop = p.tracker.stop()!;
     assert.deepEqual([stop.stop, stop.aliveMs], [true, undefined]);
   }
+});
+
+test('a song with only tempo and meter is cued from its start to its stop, as the hub takes it', () => {
+  const p = play({ bpm: 100, meter: '4/4', sections: [] }, { countIn: 1 });
+  p.run(200);
+  const stop = p.tracker.stop()!;
+  const cues = [...p.cues.map(({ cue }) => cue), stop];
+  assert.deepEqual([cues[0].start, cues[0].sections, cues[0].aliveMs], [true, [], 4000]);
+  assert.ok(cues.length > 5);
+  cues.forEach((cue, i) => {
+    assert.deepEqual([cue.songId, cue.arrangementId, cue.position, cue.play], [1, 10, 1, cues[0].play]);
+    assert.deepEqual([cue.seq, cue.now, cue.next, cue.ahead], [i + 1, undefined, undefined, undefined]);
+    assert.deepEqual(checkPageCue(cue), cue);
+  });
+  p.cues.slice(1).forEach(({ at }, i) => assert.ok(at - p.cues[i].at <= 4000));
+  assert.equal(stop.stop, true);
 });

@@ -68,13 +68,8 @@ export function StageMenu({
       <SettingsGroup settings={settings} updateSettings={updateSettings} forAllSongs />
       {pageCues && <PageCuesGroup {...pageCues} />}
       {!onHub && (
-        <HubGroup
-          address={hub.address}
-          status={hub.state ? t(`hub_${hub.state}_hint`) : undefined}
-          onChange={hub.change}
-        />
+        <HubGroup address={hub.address} status={hub.shown ? t(`hub_${hub.shown}`) : undefined} onChange={hub.change} />
       )}
-      {hub.state && hub.incomplete && <p className="error">{t('hub_incomplete_hint')}</p>}
       <BeamerGroup
         open={beamer.status.open}
         onStart={() => void beamer.show.open()}

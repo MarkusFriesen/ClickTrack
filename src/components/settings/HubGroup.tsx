@@ -11,7 +11,7 @@ export function HubGroup({
   onChange,
 }: {
   address: string;
-  /** How the hub is, in words. */
+  /** How the hub is, in a few words. */
   status?: string;
   onChange: (address: string) => void;
 }) {
@@ -48,7 +48,6 @@ export function HubGroup({
         </p>
       )}
       {!wrong && status && <p>{status}</p>}
-      <p className="hint">{t('hub_hint')}</p>
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { useHandOver } from './useHandOver';
 
 const PREF = 'eventSongHub';
 const NO_HUB = '';
+const CONNECTED: HubState[] = ['connected', 'complete', 'noTracks'];
 
 /**
  * The EventSong hub on this computer: its address (a setting of the device), how it is, and the way to send cues. Where
@@ -56,15 +57,18 @@ export function useEventSongHub(setlist: SavedSetlist | null, songs: SetlistSong
     void setPref(PREF, next);
   }, []);
 
+  const incomplete = songs.some((s) => !canNameSong(s));
+
   return {
     /** Read from the device: before that nobody knows where cues go. */
     ready: address !== undefined,
     address: address ?? NO_HUB,
     change,
-    /** null: no hub. */
-    state: address ? state : null,
-    /** The copy of the service on this device is too old to name every song in a cue. */
-    incomplete: songs.some((s) => !canNameSong(s)),
+    /**
+     * How the hub is, as the screen says it (`hub_…` in the messages); null: no hub. incomplete: connected, but the
+     * copy of the service on this device is too old to name every song in a cue.
+     */
+    shown: !address ? null : incomplete && CONNECTED.includes(state) ? ('incomplete' as const) : state,
     send,
   };
 }
