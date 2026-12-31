@@ -82,7 +82,7 @@ export interface SignInBranding {
 }
 
 export const api = {
-  me: () => request<MeResponse>('/api/auth/me', undefined, SHORT),
+  me: () => request<MeResponse>('/api/auth/me?optional', undefined, SHORT),
   // the server asks ChurchTools for the name at most once an hour (5 s limit), then answers from memory
   branding: () => request<SignInBranding>('/api/branding', undefined, appConfig.network.timeoutMs.branding),
   login: (username: string, password: string, rememberMe: boolean) =>
