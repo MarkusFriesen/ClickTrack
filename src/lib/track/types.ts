@@ -37,7 +37,7 @@ export interface Section {
   /** Verse 1, Chorus 2 …; spoken on beat 2 of the cue bar. */
   n?: number;
   bars: number;
-  /** Lyrics of this section, kept from the generator: for the editor and the beamer (not used by the click). */
+  /** Lyrics of this section, kept from the generator: for the editor (not used by the click). */
   lyrics?: string;
   /** Own time signature; absent = the song's. Never stored equal to the song's (see minimizeTrack). */
   meter?: MeterName;

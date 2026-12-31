@@ -21,7 +21,6 @@ A **track is data, not audio**: tempo, time signature and the ordered sections w
 - Turns the pages of the chord sheets in EventSong while a song plays (see [Turning pages in EventSong](#turning-pages-in-eventsong))
 - A list of every song that has a clicktrack, and a backup of them all as one zip file, with restore (see [Backup and restore](#backup-and-restore))
 - A short guided tour in English and German the first time a screen is opened (see [The guided tour](#the-guided-tour))
-- Shows the words of the section that is being sung on a projector connected as a second screen (see [Beamer display](#beamer-display))
 - Installable PWA, screen kept awake while playing, interface in English and German
 
 ## How it works
@@ -90,10 +89,10 @@ In [hub mode](#the-music-directors-phone-without-internet) there is no ChurchToo
 
 ## The guided tour
 
-The screens carry no explanations; the tour gives them. The first time someone opens a screen, its features are pointed out one by one (two to eight steps). "Skip tour" ends it on all screens. The sign-in screen, joining a hub and the beamer window have no tour. The question mark on the services screen and "Tour" (German: "Rundgang") in the menus of the stage and of free play start it again.
+The screens carry no explanations; the tour gives them. The first time someone opens a screen, its features are pointed out one by one (two to eight steps). "Skip tour" ends it on all screens. The sign-in screen and joining a hub have no tour. The question mark on the services screen and "Tour" (German: "Rundgang") in the menus of the stage and of free play start it again.
 
 - What someone has seen is kept per person and device (`src/lib/client/tour.ts`). Raise the number in its `KEY` to show the tour to everyone again.
-- The steps are in `src/lib/tour-steps.ts`, the texts in `src/lib/messages/{en,de}/tour.ts`. A step points at a `data-tour="…"` mark; one whose mark is not on screen is left out, and `instead` holds what a step says where something else is there (the beamer button, hub mode, a song that may be edited). A test checks that every mark exists.
+- The steps are in `src/lib/tour-steps.ts`, the texts in `src/lib/messages/{en,de}/tour.ts`. A step points at a `data-tour="…"` mark; one whose mark is not on screen is left out, and `instead` holds what a step says where something else is there (hub mode, a song that may be edited). A test checks that every mark exists.
 - Play can be pressed during any step; that ends the tour.
 - [driver.js](https://driverjs.com) (MIT, no dependencies) draws it. It is loaded when a tour starts and saved with the app, so it works offline.
 
@@ -151,17 +150,6 @@ The fallback when EventSong cannot fetch the click tracks: open the online Click
 ### Hub mode without Songs Hub
 
 Start this app on the computer with `HUB_MODE=offline`, its own `PORT` (EventSong has 3000), `HOSTNAME=0.0.0.0`, `SESSION_SECRET`, and `EVENTSONG_URL=http://localhost:3000` with `EVENTSONG_CUE_SECRET`; for the way by hand also `HUB_HANDOVER_ORIGINS=<origin of the online ClickTrack>`. The firewall must let the port in. There is no ChurchTools and no signing in.
-
-## Beamer display
-
-On a computer with a projector as a second, *extended* screen (Chrome or Edge), the congregation sees the words of the current verse or chorus, and the stage stays on the main screen. It works without network once the service was opened online.
-
-- **Start**: the screen button in the top bar, or stage menu → "Start beamer". The first time, the browser asks whether the app may manage windows on all screens: allow it, and the window opens on the projector. Without it (or in another browser) drag the window to the projector. If it does not fill the screen, click it once or press F11.
-- **Timing**: a section's words appear one second before it starts (menu → "Change the words early by", 0 to 3 s). The slides of a section share its length evenly. In the endless click the slide stays; sections without words, the count-in's first bars and a stopped click are black.
-- **By hand**: "Slide back" and "Slide on" (Page Up / Page Down) hold until the next section starts; they also work while nothing plays. "Black" (B) hides the words until it is pressed again. The bar above the transport shows what the beamer shows.
-- **Where the words come from**: the text saved with each section of the track. The song's `.sng` file, which is stored with the service, adds its page breaks (`--`), its copyright line (`#(c)`, `#CCLI`) and the words of sections that have none, matched by name ("Chorus 2"). Texts without page breaks are cut after at most four lines. Of a file in several languages the first is shown.
-- **Limits**: a song without sections shows nothing. Words corrected in ChurchTools after the track was generated appear only when the sections are generated and saved again. A service saved by an earlier version has only the texts in its tracks until it is opened online again.
-- **How**: `src/lib/beamer/` works out the slides from here to the end of the song with the time of each; the stage sends that over a `BroadcastChannel` to the page `/display`, which changes them by its own clock. The audio does not know about it.
 
 ## Configuration
 
@@ -272,7 +260,7 @@ GitHub makes a new package private. *Packages* → `clicktrack` → *Package set
 - The screen stays on while a song plays. On iPhone the click plays even with the silent switch on (Safari 16.4+).
 - If the phone takes the sound away while a song plays (another app plays audio, a call, switching apps on an iPhone), the click stops and a notice says "Ton unterbrochen"; Play starts it again with a fresh audio output. If the phone will not start the sound at all, the notice says "Kein Ton": tap Play again, and if that does not help, close the app completely and reopen it. Best avoided on stage: flight mode and Do Not Disturb, and no other app playing sound.
 - Plug in USB-C audio (an interface or the in-ear transmitter) before pressing Play. On iPhone every Play sets the sound up anew for the output in use; if the click turns scratchy because something was plugged in while it was running, Stop and Play clears it.
-- Keyboard (laptop or a Bluetooth page turner that sends keys): Space play/stop, ← → previous/next song, 1–9 jump to a part on the strip, E or 0 endless click on/off. With the beamer: Page Up / Page Down slide back/on, B black.
+- Keyboard (laptop or a Bluetooth page turner that sends keys): Space play/stop, ← → previous/next song, 1–9 jump to a part on the strip, E or 0 endless click on/off.
 
 ## Install on a phone / offline
 
@@ -306,7 +294,6 @@ Each build gets its own cache, named after a hash of all its files. The phone lo
 ```text
 src/
   app/                      layout, page (single client app), manifest, api/* route handlers
-    display/                the window on the projector
     api/auth/*              sign-in, 2FA, sign-out, me (from EventSong)
     api/events/[id]/setlist agenda songs joined with tracks (saved, ChurchTools tempo only, or none)
     api/songs/[songId]/[arrangementId]   song detail for the editor; PUT saves, DELETE resets, POST restore undoes it
@@ -317,7 +304,7 @@ src/
     globals.css, styles/    the stylesheet, one file per part of the app (the order in globals.css matters)
   components/
     app/                    App, Router (screens by address), session and setlist state
-    events/ login/ stage/ display/   one folder per screen: its components and its hooks (use*.ts)
+    events/ login/ stage/   one folder per screen: its components and its hooks (use*.ts)
     editor/ recorder/ free-play/
     backup/                 every song with a clicktrack, download and restore of the backup
     settings/               the groups of the menus (used by more than one screen)
@@ -330,7 +317,6 @@ src/
     page-cue-check.ts       page cues: the check before one leaves the browser or this server
     page-cue-queue.ts       page cues: in order, and a stop until it has arrived
     page-cue-config.ts      page cues: times and limits (part of app-config.ts)
-    beamer/                 the words on the projector: slides, their times, messages between the windows
     track/                  track model, meters, section tempos, validation (import from "@/lib/track")
     audio/engine.ts         what the screens talk to: start, stop, jumps, cues, live tempo
     audio/scheduler.ts      what sounds on which tick: count-in, sections, tempo changes, cues

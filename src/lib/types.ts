@@ -68,8 +68,9 @@ export interface SetlistSong {
   /** Accent / normal / mute per 8th-note tick of the bar (saved per song); null = first accented, the rest normal. */
   clicks: ClickLevel[] | null;
   /**
-   * The text of the song's SongBeamer file, for the beamer. null: ChurchTools has none. Missing: it could not be
-   * loaded, or the copy on the device is from an earlier version; the beamer then has only the text in the track.
+   * The text of the song's SongBeamer file. This app does not show it; it goes with the setlist to EventSong's server
+   * and to the hub. null: ChurchTools has none. Missing: it could not be loaded, or the copy on the device is from an
+   * earlier version.
    */
   lyrics?: SongLyrics | null;
 }

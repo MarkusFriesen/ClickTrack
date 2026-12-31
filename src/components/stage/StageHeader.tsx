@@ -1,12 +1,11 @@
 'use client';
 
-import { IconBack, IconBeamer, IconCloudOff, IconEighth, IconInfinity, IconMenu } from '@/components/shared/Icons';
+import { IconBack, IconCloudOff, IconEighth, IconInfinity, IconMenu } from '@/components/shared/Icons';
 import type { SavedSetlist } from '@/lib/client/offline';
 import { useI18n } from '@/lib/i18n';
 import { go } from '@/lib/routes';
 import { HubBadge } from './HubBadge';
 import type { EventSongHub } from './useEventSongHub';
-import type { Beamer } from './useBeamer';
 import type { StagePlayer } from './useStagePlayer';
 
 const DAY_AND_TIME = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } as const;
@@ -18,7 +17,6 @@ export function StageHeader({
   player,
   eighths,
   onToggleEighths,
-  beamer,
   hub,
   mayEdit,
   onMenu,
@@ -28,7 +26,6 @@ export function StageHeader({
   player: StagePlayer;
   eighths: boolean;
   onToggleEighths: () => void;
-  beamer: Beamer;
   hub: EventSongHub;
   /** The menu offers to edit and record the shown song. */
   mayEdit: boolean;
@@ -80,17 +77,6 @@ export function StageHeader({
             title={t('endless_short')}
           >
             <IconInfinity size={24} />
-          </button>
-          <button
-            className="icon-btn switch-btn beamer-btn"
-            aria-pressed={beamer.status.open}
-            disabled={beamer.status.open}
-            onClick={() => void beamer.show.open()}
-            aria-label={t('beamer_start')}
-            title={t('beamer_start')}
-            data-tour="beamer"
-          >
-            <IconBeamer size={22} />
           </button>
         </span>
       )}

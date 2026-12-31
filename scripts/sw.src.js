@@ -1,6 +1,6 @@
 // ClickTrack service worker (source). `npm run build` turns this into public/sw.js with scripts/build-sw.mjs,
 // which fills in the three `@build` lines: the build's version, its Next.js build ID and the complete list of files
-// the app needs (the pages, every /_next/static file incl. fonts, the manifest, icons and every voice file).
+// the app needs (the page shell, every /_next/static file incl. fonts, the manifest, icons and every voice file).
 //
 // - Install downloads that whole list into a cache named after the version. Any failed file fails the install, so a
 //   worker never takes over with half a cache; the browser tries again on its next update check.
@@ -21,8 +21,6 @@ const CACHE = PREFIX + VERSION;
 const PRECACHED = new Set(PRECACHE);
 /** How long a page request other than the app shell may take before the cached shell is used. */
 const NAV_TIMEOUT_MS = 3000;
-/** The pages of the app: the app itself, and the window on the projector (/display). */
-const PAGES = ['/', '/display'];
 /** Parallel downloads during install: enough to be quick, few enough for a phone on poor Wi-Fi. */
 const BATCH = 6;
 
@@ -45,11 +43,11 @@ async function precache() {
           // bypass the HTTP cache: the files must be the ones of this build
           let res = await fetch(new Request(url, { cache: 'reload', credentials: 'same-origin' }));
           if (!res.ok || res.type !== 'basic') throw new Error(`precache ${url}: HTTP ${res.status}`);
-          if (PAGES.includes(url)) {
+          if (url === '/') {
             const html = await res.clone().text();
             // the page must belong to this build, or its scripts would not be in this cache
             if (BUILD_ID && !html.includes(BUILD_ID))
-              throw new Error(`precache ${url}: the server sent a page of another build`);
+              throw new Error('precache /: the server sent a page of another build');
             // a redirected response cannot answer a page request (Safari refuses it)
             if (res.redirected) res = new Response(html, { status: res.status, headers: res.headers });
           }
@@ -114,11 +112,11 @@ self.addEventListener('fetch', (event) => {
   if (PRECACHED.has(url.pathname + url.search) || isStatic(url)) event.respondWith(file(req));
 });
 
-/** Page requests: the app's pages at once from this version's cache; anything else from the network, briefly. */
+/** Page requests: the app shell at once from this version's cache; anything else from the network, briefly. */
 async function page(req, url) {
   const cache = await caches.open(CACHE);
-  if (PAGES.includes(url.pathname)) {
-    const shell = await cache.match(url.pathname);
+  if (url.pathname === '/') {
+    const shell = await cache.match('/');
     if (shell) return shell;
   }
   try {

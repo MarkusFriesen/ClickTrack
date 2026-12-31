@@ -144,19 +144,6 @@ export const appConfig = {
     },
   },
 
-  /** The lyrics on the projector. */
-  beamer: {
-    /** The words change this long before they are sung, unless the person chose another of `leadChoices`. Unit: s. */
-    defaultLeadSeconds: 1,
-    leadChoices: [0, 0.5, 1, 1.5, 2, 3],
-    /** A section without page breaks in its file gets a new slide after at most this many lines. */
-    maxLines: 4,
-    /** A page of the file stays one slide up to this many lines. */
-    maxPageLines: 8,
-    /** The beamer is told a new time for a slide when it differs by more than this. Unit: ms. */
-    materialMs: 120,
-  },
-
   /** What a track may contain. */
   limits: {
     /** Slowest tempo. Unit: BPM. */

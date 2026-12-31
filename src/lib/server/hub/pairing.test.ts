@@ -47,7 +47,7 @@ test('the pages that may hand over', () => {
 
 test('after joining only pages of this app open', () => {
   assert.equal(safeReturnPath('/#/e/5'), '/#/e/5');
-  assert.equal(safeReturnPath('/display'), '/display');
+  assert.equal(safeReturnPath('/page'), '/page');
   const elsewhere = [null, '', 'x', 'https://evil.example', '//evil.example', '/\\evil.example', '/\t/evil.example'];
   for (const bad of [...elsewhere, '/.//evil.example', '/join?code=x', '/api/events'])
     assert.equal(safeReturnPath(bad), '/');

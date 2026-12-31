@@ -264,7 +264,7 @@ export class ClickEngine {
     const ahead = lookahead();
     while (!scheduler.ended && scheduler.nextTickTime < ctx.currentTime + ahead)
       scheduler.scheduleTick(scheduler.nextTickTime);
-    // a hidden page is not drawn, but EventSong and the beamer still have to hear where the click is
+    // a hidden page is not drawn, but EventSong still has to hear where the click is
     if (isHidden()) this.frames.update();
   }
 

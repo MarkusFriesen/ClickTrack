@@ -8,13 +8,11 @@ import { usePlayerSettings } from '@/lib/client/usePlayer';
 import { useI18n } from '@/lib/i18n';
 import { go } from '@/lib/routes';
 import type { SetlistSong } from '@/lib/types';
-import { BeamerBar } from './BeamerBar';
 import { SetlistBoard } from './SetlistBoard';
 import { StageHeader } from './StageHeader';
 import { StageLoading } from './StageLoading';
 import { StageMenu } from './StageMenu';
 import { StagePlay } from './StagePlay';
-import { useBeamer } from './useBeamer';
 import { useEventSongHub } from './useEventSongHub';
 import { usePageCues } from './usePageCues';
 import { useServiceTempo } from './useServiceTempo';
@@ -53,8 +51,7 @@ export function Stage({
   const options = useSongOptions(player, onSongChange);
   const savedTrack = setlist?.songs[index]?.track ?? undefined;
   const tempo = useServiceTempo({ player, savedTrack, overrides, setOverride, canSlide: settings.slideTempo });
-  const beamer = useBeamer(songs, player);
-  useStageKeys(player, beamer, menu);
+  useStageKeys(player, menu);
   const hub = useEventSongHub(setlist, songs);
   const eventId = setlist?.event.id ?? null;
   const pageCues = usePageCues({ eventId, songs, player, available: eventSong, online, hub });
@@ -81,7 +78,6 @@ export function Stage({
         player={player}
         eighths={options.eighths}
         onToggleEighths={options.toggleEighths}
-        beamer={beamer}
         hub={hub}
         mayEdit={mayEdit}
         onMenu={() => setMenu(true)}
@@ -104,7 +100,6 @@ export function Stage({
           <SetlistBoard setlist={setlist} songs={songs} player={player} overrides={overrides} onTrack={trackOf} />
         </div>
       )}
-      {beamer.status.active && <BeamerBar beamer={beamer} song={song} />}
       <Transport
         playing={player.playing}
         canPlay={!!song?.track}
@@ -132,7 +127,6 @@ export function Stage({
           onSongCountIn={song ? options.setCountIn : undefined}
           pageCues={pageCues}
           hub={hub}
-          beamer={beamer}
         />
       )}
     </div>

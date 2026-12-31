@@ -47,7 +47,7 @@ export function SavedSong({
     };
   }, [songId, arrangementId, onApiError, round]);
 
-  // the editor takes the words from `detail`; a setlist song has them in another form, for the projector
+  // the editor takes the words from `detail`; a setlist song has them in another form
   const song = useMemo<SetlistSong | undefined>(
     () => (detail ? { ...detail, position: 1, lyrics: undefined } : undefined),
     [detail],

@@ -32,9 +32,6 @@ export const tour = {
   tour_stage_switches: '8ths and endless',
   tour_stage_switches_text:
     'The note adds the 8ths between the beats of this song. The loop keeps the click going, without cues and without an end.',
-  tour_stage_switches_beamer: '8ths, endless, beamer',
-  tour_stage_switches_beamer_text:
-    'The note adds the 8ths between the beats of this song. The loop keeps the click going, without cues and without an end. The screen shows the words of each section on a projector connected as a second screen.',
   tour_stage_menu_text: 'Count-in, cues, your own voice recordings and the language.',
   tour_stage_menu_edit_text:
     'Edit or record the song’s track. Also: count-in, cues, your own voice recordings and the language.',

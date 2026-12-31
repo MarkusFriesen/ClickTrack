@@ -45,12 +45,7 @@ export const TOURS: Record<TourName, { ready: string; steps: TourStep[] }> = {
       { title: 'tour_beats', text: 'tour_beats_text', at: [at('beats')] },
       { title: 'slideTempo', text: 'tour_swipe_text', at: [at('beats')], picture: 'swipe' },
       { title: 'tour_stage_tempo', text: 'tour_stage_tempo_text', at: [at('tempo')] },
-      {
-        title: 'tour_stage_switches',
-        text: 'tour_stage_switches_text',
-        at: [at('switches')],
-        instead: { at: at('beamer'), title: 'tour_stage_switches_beamer', text: 'tour_stage_switches_beamer_text' },
-      },
+      { title: 'tour_stage_switches', text: 'tour_stage_switches_text', at: [at('switches')] },
       {
         title: 'menu',
         text: 'tour_stage_menu_text',

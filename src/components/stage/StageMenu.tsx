@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { AudioLogGroup } from '@/components/settings/AudioLogGroup';
-import { BeamerGroup } from '@/components/settings/BeamerGroup';
 import { LanguageGroup } from '@/components/settings/LanguageGroup';
 import { HubGroup } from '@/components/settings/HubGroup';
 import { SettingsGroup } from '@/components/settings/SettingsGroup';
@@ -19,7 +18,6 @@ import { useI18n } from '@/lib/i18n';
 import { go } from '@/lib/routes';
 import type { SetlistSong } from '@/lib/types';
 import type { EventSongHub } from './useEventSongHub';
-import type { Beamer } from './useBeamer';
 
 export function StageMenu({
   onClose,
@@ -34,7 +32,6 @@ export function StageMenu({
   onSongCountIn,
   pageCues,
   hub,
-  beamer,
 }: {
   onClose: () => void;
   settings: PlayerSettings;
@@ -51,7 +48,6 @@ export function StageMenu({
   /** Turning pages in EventSong; left out when the server is not set up for it. */
   pageCues?: { on: boolean; onChange: (on: boolean) => void };
   hub: EventSongHub;
-  beamer: Beamer;
 }) {
   const { t } = useI18n();
   /** The page comes from a server in hub mode: no editing, no signing out, and the cues go through that server. */
@@ -70,12 +66,6 @@ export function StageMenu({
       {!onHub && (
         <HubGroup address={hub.address} status={hub.shown ? t(`hub_${hub.shown}`) : undefined} onChange={hub.change} />
       )}
-      <BeamerGroup
-        open={beamer.status.open}
-        onStart={() => void beamer.show.open()}
-        lead={beamer.lead}
-        onLead={beamer.setLead}
-      />
       <div className="group">
         {onEdit && (
           <button className="menu-item" onClick={onEdit} disabled={!online}>

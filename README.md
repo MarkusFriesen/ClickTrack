@@ -80,10 +80,6 @@ The count-in numbers and section names come with a recorded voice. Replace it wi
 Connected to [EventSong](https://github.com/MarkusFriesen/EventSong), the chord sheets on the
 band's devices scroll to the next verse or chorus by themselves, a second before it starts.
 
-### 📽️ Words on a projector
-
-On a computer with a second screen, the app shows the text of the section being sung.
-
 ### 📡 Offline hub: no internet at church
 
 A Windows or Mac computer at church runs ClickTrack and EventSong without internet. The Music Director's
@@ -130,7 +126,7 @@ store the app and to keep the screen on.
 
 | | |
 |---|---|
-| [Guide](docs/guide.md) | Using it on stage, installing it on a phone, making tracks, backup, own voices, page turning, church computer, projector |
+| [Guide](docs/guide.md) | Using it on stage, installing it on a phone, making tracks, backup, own voices, page turning, church computer |
 | [Configuration](docs/guide.md#configuration) | All environment variables |
 | [Releases](docs/guide.md#releases) | How a version is published, and how the server gets it |
 | [Design](DESIGN.md) and [product notes](PRODUCT.md) | The design system, and whom the app is for |

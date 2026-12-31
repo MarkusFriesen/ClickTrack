@@ -35,9 +35,6 @@ export const tour: Record<keyof typeof en, string> = {
   tour_stage_switches: 'Achtel und Endlos',
   tour_stage_switches_text:
     'Die Note fügt bei diesem Lied die Achtel zwischen den Schlägen hinzu. Die Schleife lässt den Klick weiterlaufen, ohne Ansagen und ohne Ende.',
-  tour_stage_switches_beamer: 'Achtel, Endlos, Beamer',
-  tour_stage_switches_beamer_text:
-    'Die Note fügt bei diesem Lied die Achtel zwischen den Schlägen hinzu. Die Schleife lässt den Klick weiterlaufen, ohne Ansagen und ohne Ende. Der Bildschirm zeigt den Text jedes Teils auf einem Beamer, der als zweiter Bildschirm angeschlossen ist.',
   tour_stage_menu_text: 'Einzähler, Ansagen, eigene Stimmaufnahmen und Sprache.',
   tour_stage_menu_edit_text:
     'Den Track des Liedes bearbeiten oder aufnehmen. Dazu Einzähler, Ansagen, eigene Stimmaufnahmen und Sprache.',
