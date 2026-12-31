@@ -43,7 +43,8 @@ body {
   padding-right: var(--safe-right);
 }
 
-/* The first paint (Splash.tsx), the same picture as the launch screens: oak with the mark in the middle. It stays
+/* The first paint (Splash.tsx), the same picture as the launch screens: oak with the mark in the middle, and the name
+   below it, out of the layout so that the mark stays exactly where the launch screen has it. It stays
    until the app shows its first screen; if the app never says so, it gives way after 10 s, and without scripts
    at once. */
 #splash {
@@ -51,6 +52,9 @@ body {
   background: var(--oak); animation: splash-gone 0s 10s forwards;
 }
 #splash svg { display: block; width: 160px; height: 160px; }
+#splash span {
+  position: absolute; top: calc(50% + 92px); font: 600 30px/1 var(--font-plate); letter-spacing: 0.02em;
+}
 html[data-ready] #splash { display: none; }
 @keyframes splash-gone { to { visibility: hidden; } }
 ::selection { background: var(--brass); color: var(--ink); }
