@@ -1,6 +1,7 @@
 /**
  * The first paint, before any script runs: oak with the mark, exactly like the launch screens (the iOS launch
- * images are drawn with the mark at this size). The app hides it once it knows what to show (html[data-ready]).
+ * images are drawn with the mark at this size), and the app's name below. The name hangs under the mark without moving
+ * it, so on iOS it only joins the picture. The app hides it all once it knows what to show (html[data-ready]).
  */
 export function Splash() {
   return (
@@ -20,6 +21,7 @@ export function Splash() {
         />
         <rect x="66" y="443" width="380" height="18" rx="2" fill="#c9a45c" />
       </svg>
+      <span>ClickTrack</span>
     </div>
   );
 }
