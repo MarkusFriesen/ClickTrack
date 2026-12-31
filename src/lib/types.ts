@@ -7,9 +7,10 @@ export interface SessionUser {
   lastName: string;
 }
 
-/** GET /api/auth/me */
+/** GET /api/auth/me?optional */
 export interface MeResponse {
-  user: SessionUser;
+  /** null = signed out */
+  user: SessionUser | null;
   /** The server is set up to turn pages in EventSong. */
   eventSong: boolean;
   /** The server runs in hub mode (HUB_MODE=offline). */

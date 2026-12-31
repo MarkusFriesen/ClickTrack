@@ -8,11 +8,17 @@ export const dynamic = 'force-dynamic';
 
 /**
  * The signed-in person, and whether page cues can be sent to EventSong (`eventSong`). In hub mode every answer, also
- * the 401, says `hub: true`: that is how the page knows.
+ * the one for the signed-out, says `hub: true`: that is how the page knows.
+ *
+ * The signed-out get a 401. With `?optional` they get `user: null` instead, which browsers do not log as an error.
+ * Pages of versions up to 1.2.0 ask without it: phones keep the installed version until its next launch.
  */
-export async function GET(): Promise<Response> {
+export async function GET(request: Request): Promise<Response> {
   const user = await getCurrentUser();
   const hub = isHubMode() ? { hub: true as const } : {};
-  if (!user) return json({ error: 'unauthenticated', ...hub }, 401);
-  return json<MeResponse>({ user, eventSong: hasEventSong(), ...hub });
+  if (user) return json<MeResponse>({ user, eventSong: hasEventSong(), ...hub });
+  const optional = new URL(request.url).searchParams.has('optional');
+  return optional
+    ? json<MeResponse>({ user, eventSong: false, ...hub })
+    : json({ error: 'unauthenticated', ...hub }, 401);
 }

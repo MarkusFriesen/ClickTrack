@@ -40,10 +40,13 @@ export function useSession() {
     try {
       const me = await api.me();
       setHubMode(me.hub === true);
-      confirm(me.user);
-      setEventSong(me.eventSong);
+      if (me.user) {
+        confirm(me.user);
+        setEventSong(me.eventSong);
+      } else setUser(null);
       setOnline(true);
     } catch (err) {
+      // the 401 of a server up to 1.2.0, which this page may still meet after a step back to that version
       if (err instanceof ApiError && err.status === 401) setHubMode(err.hub);
       onApiError(err);
     }
